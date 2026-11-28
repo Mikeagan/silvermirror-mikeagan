@@ -4,13 +4,20 @@ Full version history for custom changes built on *Pokémon Silver Mirror*. For a
 
 ---
 
+### Mod Version 27 (Base: SM 1.2.2) — 2026-11-28
+* **Save & Continue Screen UI Layout:**
+  * **Save Confirmation Prompt:** Updated `SaveMenu` / `AskSaveTheGame_yesorno` in `engine/menus/save.asm` to dynamically display both `S.MIRROR` and `MIKEAGAN` version lines from `version.asm` directly above *"Would you like to save the game?"* as four single-spaced lines inside the bottom textbox.
+  * **Save/Continue Info Box:** Shifted `PLAYER`, `BADGES`, `#DEX`, and `TIME` up by 1 tile and raised the bottom border (`menu_coords 0, 0, 15, 8`) in `engine/menus/intro_menu.asm` to eliminate extra padding.
+  * **Yes/No Prompt Positioning:** Lowered `PlaceYesNoBox` (`lb bc, 0, 8`) on the Save screen so `TIME` is completely uncovered and the overworld sprite remains visible in the center gap.
+* **Oak's Lab Aide DV Item Costs:** Updated `OaksAssistant2Script` in `maps/OaksLab.asm` to require and consume **1 Silver Leaf** (`SILVER_LEAF`) to reroll weak DVs (`< 10` → `10–15`) and **1 Gold Leaf** (`GOLD_LEAF`) to maximize solid DVs (`≥ 10` → `15`), giving a use to leaves found by using Headbutt on trees.
+
+
 ### Mod Version 26 (Base: SM 1.2.2) — 2026-11-28
 * **Dynamic Title Screen Version Display (`engine/movie/title.asm`):** Rendered `M.{GAME_VERSION}` directly onto the top-left corner of the Title Screen via custom 1bpp font tiles in VRAM Bank 1, reverting `gfx/title/logo.png` to vanilla upstream so future upstream version bumps never cause binary merge conflicts.
 * **Build Automation & Documentation Split (`Makefile`, `version.asm`, `README.md`, `README_MOD.md`, `CHANGELOG_MOD.md`):**
   * Fixed `sed` and `awk` string extraction in `Makefile` (`SM_VER`, `MOD_VER`, `make bump`, and `make upstream`) to match unescaped `EQUS` syntax in `version.asm`.
   * Updated `make bump` to automatically sync the version banner in `README_MOD.md` and prepend a new dated release heading into `CHANGELOG_MOD.md` on every bump.
   * Restored upstream `README.md` with a top-level link to `README_MOD.md`, and separated the project documentation into `README_MOD.md` (current feature guide) and `CHANGELOG_MOD.md` (full sequential release history).
-
 
 ### Mod Version 25 (Base: SM 1.2.2)
 * **Wild Held Item Drops (`engine/battle/core.asm`, `engine/pokemon/health.asm`):** Added `DropWildMonHeldItem` inside `HandleEnemyMonFaint` (moved to `engine/pokemon/health.asm` and invoked via `farcall` to keep `Battle Core` within bank limits) so defeated wild Pokémon automatically drop their held item (`[wEnemyMonItem]`) directly into the player's bag with a pickup fanfare (`SFX_ITEM`) and confirmation message (`<PLAYER> found [Item]!`), safely skipping if the bag is full.

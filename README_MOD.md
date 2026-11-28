@@ -1,5 +1,5 @@
 # Pokémon Silver Mirror — Custom Mod (Mikeagan)
-**Base Version:** SM 1.2.2 | **Mod Version:** 26
+**Base Version:** SM 1.2.2 | **Mod Version:** 27
 
 A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
 
@@ -9,7 +9,7 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, r
 * **Dual Registered Key Items:** Assign two key items simultaneously from the Pack menu—**Tap `SELECT`** (`TAP.SEL`) to use the primary item, or **Hold `SELECT`** (`HOLD.SEL`) to use the secondary item. Selecting the same slot again unregisters the item.
 * **Upgraded Itemfinder:** When detecting a hidden item nearby, the player automatically turns toward the item's direction (and spins in place twice when standing directly on top of it).
 * **EXP Boost Option:** Added an **EXP Boost (`ON` / `OFF`)** toggle in the in-game Options menu that doubles all battle experience points earned when active.
-* **In-Game Version Display:** Current base and mod versions are displayed dynamically on the Title Screen (`M.26`), Main Menu (`S.MIRROR:1.2.2` / `MIKEAGAN:26`), and Save confirmation prompt.
+* **In-Game Version Display & Save Screen Layout:** Displays current base and mod versions (`S.MIRROR:1.2.2` / `MIKEAGAN:27`) on the Title Screen (`M.27`), Main Menu, and dynamically inside the Save confirmation prompt, alongside a tightened Save/Continue status box (`PLAYER`, `BADGES`, `#DEX`, `TIME`) and repositioned `YES / NO` window so the overworld sprite and clock remain unobstructed.
 * **Summary Screen Happiness Display:** The Pokémon summary screen displays a heart icon alongside the Pokémon's exact friendship value out of **`/255`**.
 * **Full 50-Contact Pokégear Phone:** Expanded Pokégear storage capacity to **50** phone numbers so every contact in the game can be registered without deleting existing entries.
 * **5x Berry & Apricorn Yields:** Increased fruit/apricorn tree harvests across Johto and Kanto to **5** items per tree.
@@ -67,7 +67,7 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, r
 ---
 
 ## World, NPCs & Events
-* **Oak's Lab Aide (Pallet Town):** Evaluates party Pokémon genetics, rerolling any DV below **10** up to **10–15**, and offering to maximize all DVs to **15** once stats are solid (`>= 10`).
+* **Oak's Lab Aide (Pallet Town):** Evaluates party Pokémon genetics and offers to reroll any DV under `10` up to `10–15` in exchange for **1 Silver Leaf**, or maximize all DVs to `15` (Shiny + Female if able, Dark Hidden Power) for Pokémon that already have solid stats in exchange for **1 Gold Leaf** *(both leaves can be found by using Headbutt on trees)*.
 * **Mr. Psychic (Saffron City):** Evaluates any party Pokémon across three screens: **DVs**, **Stat EXP** (all 5 stats out of `65535`), and **Hidden Power type**.
 * **Fighting Dojo (Saffron City):** Both **Hitmonlee** and **Hitmonchan** can be claimed after defeating the Karate Master, and winning the post-rematch battle awards a **Lv. 30 Hitmontop**.
 * **Silph Co. 11F:** The President rewards **5 Master Balls** (up from 1).
@@ -78,6 +78,4 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, r
 ---
 
 ## Future Ideas & Planned Features
-* **Expanded 3-Line Save Textbox:** Expand the save confirmation textbox height by 2 tiles in `engine/menus/save.asm` (changing `hlcoord 0, 12` / `lb bc, 4, 18` to `hlcoord 0, 10` / `lb bc, 6, 18`) and replace `ntag` with standard `text` / `line` / `cont` commands so both `S. MIRROR` and `MIKEAGAN` version lines display inside the box alongside `Save the game?` without scrolling.
-* **Oak's Lab Aide Item Costs:** Require a **Silver Leaf** to reroll bad DVs (`< 10`) up to `10–15`, and a **Gold Leaf** to maximize already-solid DVs (`10+`) to `15`.
-* **Fast Berry & Apricorn Respawns:** Remove the midnight daily reset lock so trees replenish without waiting for the clock rollover.
+* **Fast Berry & Apricorn Respawns:** Possibly remove the midnight daily reset lock so trees replenish without waiting for the clock rollover.
