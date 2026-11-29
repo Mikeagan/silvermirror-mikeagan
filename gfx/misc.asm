@@ -62,3 +62,17 @@ SECTION "Bill's PC Graphics", ROMX
 BillsPC_TileGFX::   INCBIN "gfx/pc/pc.2bpp.lz"
 BillsPC_ObjGFX::    INCBIN "gfx/pc/obj.2bpp.lz"
 BillsPC_CursorGFX:: INCBIN "gfx/pc/cursor.2bpp"
+
+SECTION "DEX GFX 2", ROMX
+
+PokedexLZ::
+INCBIN "gfx/pokedex/pokedex.2bpp.lz"
+
+PokedexSlowpokeLZ::
+INCBIN "gfx/pokedex/slowpoke.2bpp.lz"
+
+Pokedex_ExtraTiles::
+INCBIN "gfx/pokedex/rangi_dex_tiles.2bpp"
+
+Pokedex_PageNumTiles::
+INCBIN "gfx/pokedex/dex_pagenums.2bpp"

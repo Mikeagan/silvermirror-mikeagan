@@ -746,38 +746,43 @@ EvoFlagAction:
 	pop de
 	ret
 
-GetPreEvolution:
+GetPreEvolution::
 ; Find the first mon to evolve into wCurPartySpecies.
-
 ; Return carry and the new species in wCurPartySpecies
 ; if a pre-evolution is found.
-
 	ld c, 0
 .loop ; For each Pokemon...
 	ld hl, EvosAttacksPointers
 	ld b, 0
 	add hl, bc
 	add hl, bc
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
+	ld a, BANK(EvosAttacksPointers)
+	call GetFarWord
 .loop2 ; For each evolution...
-	ld a, [hli]
+	ld a, BANK(EvosAttacksPointers)
+	call GetFarByte
+	inc hl
 	and a
-	jr z, .no_evolve ; If we jump, this Pokemon does not evolve into wCurPartySpecies.
-;	cp EVOLVE_STAT ; This evolution type has the extra parameter of stat comparison.
-;	jr z, .extra_parameter
-	cp EVOLVE_HOLD ; This evolution type has the extra parameter of hold item + time of day.
+	jr z, .no_evolve
+	cp EVOLVE_STAT
+	jr z, .extra_parameter
+	cp EVOLVE_HOLD
+	jr z, .extra_parameter
+	cp EVOLVE_LOCATION
 	jr nz, .no_extra_parameter
-;.extra_parameter
+.extra_parameter
 	inc hl
 .no_extra_parameter
 	inc hl
+	ld a, BANK(EvosAttacksPointers)
+	call GetFarByte
+	ld d, a
 	ld a, [wCurPartySpecies]
-	cp [hl]
+	cp d
 	jr z, .found_preevo
 	inc hl
-	ld a, [hl]
+	ld a, BANK(EvosAttacksPointers)
+	call GetFarByte
 	and a
 	jr nz, .loop2
 

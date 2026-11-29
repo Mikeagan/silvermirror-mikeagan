@@ -394,6 +394,60 @@ FishGroups:
 	db  90 percent, KINGLER,    40 ; 20%
 	db 100 percent, SEADRA,     40 ; 10%
 
+FishGroups_Names::
+; entries correspond to FISHGROUP_* constants
+	table_width 2, FishGroups_Names
+	dw .Pond
+	dw .Remoraid
+	dw .Remoraid_Swarm
+	dw .Lake
+	dw .Chinchou_Lake
+	dw .Qwilfish
+	dw .Qwilfish_Swarm
+	dw .Shore
+	dw .Chinchou_No_Swarm
+	dw .Chinchou
+	dw .Staryu
+	dw .Shellder
+	dw .Staryu_Swarm
+	dw .Shellder_Swarm
+	dw .Corsola_Swarm
+	dw .Chinchou_Swarm
+	dw .Ocean
+	dw .Horsea
+	dw .Horsea_Swarm
+	dw .Gyarados
+	dw .Dratini_No_Swarm
+	dw .Dratini
+	dw .Dratini_Swarm
+	dw .WhirlIslands
+	assert_table_length NUM_FISHGROUPS
+
+.Pond:             db "POND@"
+.Remoraid:         db "REMORAID POND@"
+.Remoraid_Swarm:   db "REMORAID SWARM@"
+.Lake:             db "LAKE / RIVER@"
+.Chinchou_Lake:    db "CHINCHOU LAKE@"
+.Qwilfish:         db "QWILFISH@"
+.Qwilfish_Swarm:   db "QWILFISH SWARM@"
+.Shore:            db "SHORE@"
+.Chinchou_No_Swarm:
+.Chinchou:         db "CHINCHOU@"
+.Staryu:           db "STARYU@"
+.Shellder:         db "SHELLDER@"
+.Staryu_Swarm:     db "STARYU SWARM@"
+.Shellder_Swarm:   db "SHELLDER SWARM@"
+.Corsola_Swarm:    db "CORSOLA SWARM@"
+.Chinchou_Swarm:   db "CHINCHOU SWARM@"
+.Ocean:            db "OCEAN@"
+.Horsea:           db "HORSEA@"
+.Horsea_Swarm:     db "HORSEA SWARM@"
+.Gyarados:         db "GYARADOS@"
+.Dratini_No_Swarm:
+.Dratini:          db "DRATINI@"
+.Dratini_Swarm:    db "DRATINI SWARM@"
+.WhirlIslands:     db "WHIRL ISLANDS@"
+
 TimeFishGroups:
 	;  day              nite
 	db CORSOLA,    20,  STARYU,     20 ; 0

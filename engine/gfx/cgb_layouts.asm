@@ -35,6 +35,8 @@ CGBLayoutJumptable:
 	dw _CGB_PokegearPals
 	dw _CGB_StatsScreenHPPals
 	dw _CGB_Pokedex
+	dw _CGB_Pokedex_EvoPage
+	dw _CGB_Pokedex_PicsPage
 	dw _CGB_SlotMachine
 	dw _CGB_BetaTitleScreen
 	dw _CGB_GSIntro
@@ -49,7 +51,7 @@ CGBLayoutJumptable:
 	dw _CGB_PokedexSearchOption
 	dw _CGB_BetaPoker
 	dw _CGB_Pokepic
-	dw _CGB_MagnetTrain
+	dw _CGB_Unused1E 
 	dw _CGB_PackPals
 	dw _CGB_TrainerCard
 	dw _CGB_TrainerCardKanto
@@ -447,65 +449,96 @@ _CGB_Pokedex:
 	ld a, PREDEFPAL_POKEDEX
 	call GetPredefPal
 	call LoadHLPaletteIntoDE ; dex interface palette
+
 	ld a, [wCurPartySpecies]
 	cp $ff
 	jr nz, .is_pokemon
+	ld de, wBGPals1 palette 1
 	ld hl, PokedexQuestionMarkPalette
-	call LoadHLPaletteIntoDE ; green question mark palette
+	call LoadHLPaletteIntoDE
 	jr .got_palette
 
 .is_pokemon
 	call GetMonPalettePointer
+	ld a, [wPokedexShinyToggle]
+	bit 0, a
+	jr z, .not_shiny
+	inc hl
+	inc hl
+	inc hl
+	inc hl
+.not_shiny
+	ld de, wBGPals1 palette 1
 	call LoadPalette_White_Col1_Col2_Black ; mon palette
-
-; black background for Pal 7
-	ld de, wBGPals1 palette 7 ; First color slot of Pal 7	
-	call LoadSingleBlackPal ; loads black into slot 1 of pal 7, since it is normally white
-							; but pokedex has black background
-; mon type 1	
-	ld a, [wTempSpecies]
-	ld [wCurSpecies], a	
-	call GetBaseData
-	ld a, [wBaseType1]
-	ld c, a ; farcall will clobber a for the bank
-	farcall GetMonTypeIndex
-; load the 1st type pal 
-	; type index is already in c
-	ld de, wBGPals1 palette 7 + 2 ; slot 2 of pal 7
-	farcall LoadMonBaseTypePal	; loads type color into slot 2 of pal 7
-; mon type 2
-	ld a, [wBaseType2]
-	ld c, a ; farcall will clobber a for the bank
-	farcall GetMonTypeIndex
-; load the 2nd type pal 
-	; type index is already in c
-	ld de, wBGPals1 palette 7 + 4 ; slot 3 of pal 7
-	farcall LoadMonBaseTypePal ; loads type color into slot 3 of pal 7
 
 .got_palette
 	call WipeAttrmap
 	hlcoord 1, 1, wAttrmap
 	lb bc, 7, 7
-	ld a, $1 ; green question mark palette
+	ld a, $1 ; mon palette
 	call FillBoxCGB
 
-	; Both mon types
-	; if no 2nd Type, those 4 Squares will appear normally as blank Black Tiles
-	hlcoord 9, 1, wAttrmap
-	lb bc, 1, 8 ; box 1 tile in HEIGHT, 8 tiles in WIDTH
-	ld a, $7 ; mon base type pals
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_LORE
+	jr z, .main_dex_page
+	cp DEXENTRY_BASESTATS
+	jr z, .stats_page
+	cp DEXENTRY_AREA_NONE
+	jr c, .moves_page
+	cp DEXENTRY_EVO
+	jr c, .area_page
+.moves_page
+.area_page
+	hlcoord 1, 9, wAttrmap
+	lb bc, 8, 18
+	ld a, $0 ; text palette
 	call FillBoxCGB
+	jr .skip_type_pals
 
-	call InitPartyMenuOBPals
+.stats_page
+	hlcoord 9, 6, wAttrmap
+	lb bc, 1, 9
+	ld a, $3 ; type 2 palette
+	call FillBoxCGB
+	hlcoord 9, 5, wAttrmap
+	lb bc, 1, 9
+	ld a, $2 ; type 1 palette
+	call FillBoxCGB
+	farcall LoadDexTypePals
+	jr .skip_type_pals
+
+.main_dex_page
+	hlcoord 9, 6, wAttrmap
+	lb bc, 1, 5
+	ld a, $3 ; type 2 palette
+	call FillBoxCGB
+	hlcoord 14, 6, wAttrmap
+	lb bc, 1, 5
+	ld a, $2 ; type 1 palette
+	call FillBoxCGB
+	farcall LoadDexTypePals
+
+.skip_type_pals
+	ld de, wOBPals1
+	ld a, PREDEFPAL_POKEDEX
+	call GetPredefPal
+	call LoadHLPaletteIntoDE ; dex interface palette
+	ld de, wOBPals1 palette 1
 	ld hl, PokedexCursorPalette
-	ld de, wOBPals1 palette 7 ; green cursor palette
-	ld bc, 1 palettes
-	ld a, BANK(wOBPals1)
-	call FarCopyWRAM
+	call LoadHLPaletteIntoDE
+	farcall CheckPokedexColor
 	call ApplyAttrmap
 	call ApplyPals
 	ld a, TRUE
 	ldh [hCGBPalUpdate], a
+	ret
+
+_CGB_Pokedex_EvoPage:
+	farcall _CGB_Pokedex_EvoPage_Far
+	ret
+
+_CGB_Pokedex_PicsPage:
+	farcall _CGB_Pokedex_PicsPage_Far
 	ret
 
 PokedexQuestionMarkPalette:
@@ -513,6 +546,7 @@ INCLUDE "gfx/pokedex/question_mark.pal"
 
 PokedexCursorPalette:
 INCLUDE "gfx/pokedex/cursor.pal"
+
 
 _CGB_BillsPC:
 	newfarcall GetBoxTheme
@@ -580,31 +614,6 @@ BillsPC_PreviewTheme:
 	ld a, TRUE
 	ldh [hCGBPalUpdate], a
 	ret
-
-_CGB_Unknown: ; unreferenced
-	ld hl, BillsPCOrangePalette
-	call LoadHLPaletteIntoDE
-	jr .GotPalette
-
-.GetMonPalette: ; unreferenced
-	ld bc, wTempMonDVs
-	call GetPlayerOrMonPalettePointer
-	call LoadPalette_White_Col1_Col2_Black
-.GotPalette:
-	call WipeAttrmap
-	hlcoord 1, 1, wAttrmap
-	lb bc, 7, 7
-	ld a, $1 ; mon palette
-	call FillBoxCGB
-	call InitPartyMenuOBPals
-	call ApplyAttrmap
-	call ApplyPals
-	ld a, TRUE
-	ldh [hCGBPalUpdate], a
-	ret
-
-BillsPCOrangePalette:
-INCLUDE "gfx/pc/orange.pal"
 
 _CGB_PokedexUnownMode:
 	ld de, wBGPals1
@@ -1680,23 +1689,7 @@ _CGB_Pokepic:
 	call ApplyAttrmap
 	ret
 
-_CGB_MagnetTrain: ; unused
-	ld hl, PalPacket_MagnetTrain + 1
-	call CopyFourPalettes
-	call WipeAttrmap
-	hlcoord 0, 4, wAttrmap
-	lb bc, 10, SCREEN_WIDTH
-	ld a, PAL_BG_GREEN
-	call FillBoxCGB
-	hlcoord 0, 6, wAttrmap
-	lb bc, 6, SCREEN_WIDTH
-	ld a, PAL_BG_RED
-	call FillBoxCGB
-	call ApplyAttrmap
-	call ApplyPals
-	ld a, TRUE
-	ldh [hCGBPalUpdate], a
-	ret
+
 
 _CGB_GamefreakLogo:
 	ld de, wBGPals1
@@ -1801,16 +1794,4 @@ _CGB_MysteryGift:
 .MysteryGiftPalettes:
 INCLUDE "gfx/mystery_gift/mystery_gift.pal"
 
-GS_CGB_MysteryGift: ; unreferenced
-	ld hl, .MysteryGiftPalette
-	ld de, wBGPals1
-	ld bc, 1 palettes
-	ld a, BANK(wBGPals1)
-	call FarCopyWRAM
-	call ApplyPals
-	call WipeAttrmap
-	call ApplyAttrmap
-	ret
 
-.MysteryGiftPalette:
-INCLUDE "gfx/mystery_gift/gs_mystery_gift.pal"

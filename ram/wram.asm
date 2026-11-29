@@ -1599,6 +1599,12 @@ wPokedexStatus::
 wPrevDexEntryBackup:: db
 endc
 wUnusedPokedexByte:: db
+wPokedexShinyToggle:: db
+wPokedexEntryPageNum:: db
+wPokedexEntryType:: db
+wPokedexEvoStage2:: db
+wPokedexEvoStage3:: db
+wCurPokedexColor:: db
 
 NEXTU
 ; pokegear

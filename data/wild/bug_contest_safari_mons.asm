@@ -2,8 +2,10 @@ ContestSafariMonsNormal:
 	;   %, species,   min, max
 
 	map_id NATIONAL_PARK_BUG_CONTEST
+ContestMons::
 .NationalPark
 	table_width 4, .NationalPark
+
 ; default (all times)
 ;	db 20, CATERPIE,    7, 18
 ;	db 20, WEEDLE,      7, 18

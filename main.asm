@@ -203,9 +203,9 @@ SECTION "bank11", ROMX
 
 INCLUDE "engine/events/fruit_trees.asm"
 INCLUDE "engine/battle/ai/move.asm"
-INCLUDE "engine/pokedex/pokedex_2.asm"
+;INCLUDE "engine/pokedex/pokedex_2.asm" ;moved to "Nayru Pokedex"
 ;INCLUDE "engine/pokemon/mail.asm" ;moved to "bank10"
-INCLUDE "engine/pokedex/pokedex.asm" ;moved from "bank10"
+;INCLUDE "engine/pokedex/pokedex.asm" ;moved to "Nayru Pokedex"
 
 
 SECTION "Crystal Features 1", ROMX
@@ -834,6 +834,19 @@ SECTION "VWF", ROMX
 
 INCLUDE "engine/gfx/vwf.asm"
 
+SECTION "Nayru Pokedex", ROMX
+
+INCLUDE "engine/pokedex/pokedex.asm"
+
+
+SECTION "Nayru Pokedex 2", ROMX
+
+INCLUDE "engine/pokedex/pokedex_2.asm"
+
+
+SECTION "Map GroupNums Names", ROMX
+
+INCLUDE "data/maps/map_names.asm"
 
 SECTION "Stadium 2 Checksums", ROMX[$7DE0], BANK[$7F]
 

@@ -22,6 +22,17 @@ TreeMons:
 ; Two tables each (common, rare).
 ; Structure:
 ;	db  %, species, level
+DEF NUM_ROCKSMASH_SETS EQU 5
+EXPORT NUM_ROCKSMASH_SETS
+
+RockSmashMons::
+	table_width 2, RockSmashMons
+	dw TreeMonSet_Rock
+	dw TreeMonSet_Sea_Rock_Kanto
+	dw TreeMonSet_Sea_Rock_Johto
+	dw TreeMonSet_Fire_Rock
+	dw TreeMonSet_Poison_Rock
+	assert_table_length NUM_ROCKSMASH_SETS
 
 TreeMonSet_None:
 ; no encounter data

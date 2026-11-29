@@ -13,6 +13,9 @@
 	charmap "<RED>",     $38 ; wRedsName
 	charmap "<GREEN>",   $39 ; wGreensName
 	charmap "<ENEMY>",   $3f
+	charmap "<DEX_LV>",       $5d
+	charmap "<DEX_LV_VRAM1>", $74
+	charmap "<DEX_⁂>",        $64
 	charmap "<MOM>",     $49 ; wMomsName
 	charmap "<PKMN>",    $4a ; "<PK><MN>"
 	charmap "<_CONT>",   $4b ; implements "<CONT>"

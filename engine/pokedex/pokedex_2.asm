@@ -1,3 +1,67 @@
+	const_def
+	const DEXENTRY_LORE      ; 0 ; bit 0, $1
+	const DEXENTRY_BASESTATS ; 1 ; bit 1, $2
+	const DEXENTRY_LVLUP     ; 2 ; bit 2, $4
+	const DEXENTRY_FIELD     ; 3 ; bit 3, $8
+	const DEXENTRY_EGG		 ; 4 ; bit 4, $10, 16
+	const DEXENTRY_TMS       ; 5 ; bit 5, $20, 32
+	; const DEXENTRY_HMS       ; bit 6, $40, 64
+	const DEXENTRY_MTS       ; 6 ;bit 7, $80, 128
+	const DEXENTRY_EVO		 ; 7
+	const DEXENTRY_PICS      ; 8
+	const DEXENTRY_AREA_NONE	;  9
+	const DEXENTRY_AREA_GRASS_JOHTO   ; 10 / A
+	const DEXENTRY_AREA_GRASS_KANTO   ; 11 / B
+	const DEXENTRY_AREA_GRASS_SWARM   ; 12 / C
+	const DEXENTRY_AREA_SURF_JOHTO    ; 13 / D
+	const DEXENTRY_AREA_SURF_KANTO    ; 14 / E
+	const DEXENTRY_AREA_SURF_SWARM   ; 15 / F
+	const DEXENTRY_AREA_RODS    ; 16 / 0x10
+	const DEXENTRY_AREA_TREES_COMMON   ; 17 / 0x11
+	const DEXENTRY_AREA_TREES_RARE   ; 18 / 0x12
+	const DEXENTRY_AREA_ROCKSMASH   ; 19 / 0x13
+	const DEXENTRY_AREA_CONTEST ; 20 / 0x14
+	const DEXENTRY_AREA_ROAMING ; 21 / 0x15
+	const DEXENTRY_AREA_CASINO ; 22 / 0x16
+	const DEXENTRY_AREA_NPCTRADES ; 23 / 0x17
+	const DEXENTRY_AREA_EVENTWILDMONS ; 24 / 0x18
+	const DEXENTRY_AREA_GIFTMONS ; 25 / 0x19
+	
+EXPORT DEXENTRY_LORE
+EXPORT DEXENTRY_BASESTATS
+EXPORT DEXENTRY_LVLUP
+EXPORT DEXENTRY_FIELD
+EXPORT DEXENTRY_EGG
+EXPORT DEXENTRY_TMS
+; EXPORT DEXENTRY_HMS
+EXPORT DEXENTRY_MTS
+EXPORT DEXENTRY_EVO		 ; 7
+EXPORT DEXENTRY_PICS      ; 8
+
+EXPORT DEXENTRY_AREA_GRASS_JOHTO
+EXPORT DEXENTRY_AREA_GRASS_KANTO
+EXPORT DEXENTRY_AREA_GRASS_SWARM
+
+EXPORT DEXENTRY_AREA_SURF_JOHTO
+EXPORT DEXENTRY_AREA_SURF_KANTO
+EXPORT DEXENTRY_AREA_SURF_SWARM
+
+EXPORT DEXENTRY_AREA_RODS
+EXPORT DEXENTRY_AREA_TREES_COMMON
+EXPORT DEXENTRY_AREA_TREES_RARE
+EXPORT DEXENTRY_AREA_ROCKSMASH
+EXPORT DEXENTRY_AREA_CONTEST
+EXPORT DEXENTRY_AREA_ROAMING
+EXPORT DEXENTRY_AREA_CASINO
+EXPORT DEXENTRY_AREA_NPCTRADES
+EXPORT DEXENTRY_AREA_EVENTWILDMONS
+EXPORT DEXENTRY_AREA_GIFTMONS
+
+EXPORT DEXENTRY_AREA_NONE
+
+DEF NUM_FIELD_MOVES EQU 8 
+DEF MOVESPAGES_CONT_MASK EQU %00000011
+
 AnimateDexSearchSlowpoke:
 	ld hl, .FrameIDs
 	ld b, 25
@@ -76,162 +140,118 @@ DoDexSearchSlowpokeFrame:
 	dbsprite 11, 13, 0, 0, $22, 0
 	db -1
 
+HandlePageNumReset:
+	ld b, a
+	ld a, [wPokedexEntryType]
+	cp b
+	ret z
+	ld a, b
+	ld [wPokedexEntryType], a
+	xor a
+	ld [wPokedexEntryPageNum], a
+	ret
+
 DisplayDexEntry:
-	call Dex_PrintMonTypeTiles
-	call GetPokemonName
-	hlcoord 9, 3
-	call PlaceString ; mon species
+	ld a, [wPokedexEntryType]
+	and a
+	jr nz, .next
+	ld a, DEXENTRY_LORE
+	call HandlePageNumReset
+	hlcoord 8, 1
+	ld a, [wPokedexShinyToggle]
+	bit 0, a
+	jr z, .not_shiny
+	ld [hl], "<DEX_⁂>"
+	jr .next
+.not_shiny
+	ld [hl], " "	
+.next
+	ld a, DEXENTRY_LORE
+	call HandlePageNumReset
+; erase bottom half of page
+	hlcoord 1, 8
+	lb bc, 8, SCREEN_WIDTH - 1
+	call ClearBox
+; take away page num and A press since we're assuming we haven't seen the mon
+; will re-print if we have, later
+	hlcoord 17, 5
+	ld bc, 3 ; box 2 tiles high, 9 wide
+	ld a, $4e ; category box horizontal line
+	call ByteFill
+; skinny horizontal line halfway down page
+	hlcoord 1, 8
+	ld bc, SCREEN_WIDTH - 1
+	ld a, $55
+	call ByteFill
+
 	ld a, [wTempSpecies]
 	ld b, a
 	call GetDexEntryPointer
 	ld a, b
-	push af
-	hlcoord 9, 5
-	call PlaceFarString ; dex species
-	ld h, b
-	ld l, c
-	push de
-; Print dex number
-	hlcoord 2, 8
-	ld a, $5c ; No
-	ld [hli], a
-	ld a, $5d ; .
-	ld [hli], a
-	ld de, wTempSpecies
-	lb bc, PRINTNUM_LEADINGZEROS | 1, 3
-	call PrintNum
-; Check to see if we caught it.  Get out of here if we haven't.
+	hlcoord 9, 6
+	call PlaceFarString ; dex species nickname
+	hlcoord 9, 7
+	ld de, String_pokemon
+	call PlaceString
+
 	ld a, [wTempSpecies]
 	dec a
 	call CheckCaughtMon
-	pop hl
-	pop bc
-	ret z
-; Get the height of the Pokemon.
+	jp z, UncaughtMon_Info_Erase_PageNum ; leave if we haven't caught
+
 	ld a, [wCurPartySpecies]
 	ld [wCurSpecies], a
-	inc hl
+	ld a, [wTempSpecies]
+	ld b, a
+	ld c, 0
+	call GetDexEntryPagePointer
+	; b = bank, de = pointer to dex description text
 	ld a, b
-	push af
-	push hl
-	call GetFarWord
-	ld d, l
-	ld e, h
-	pop hl
-	inc hl
-	inc hl
-	ld a, d
-	or e
-	jr z, .skip_height
-	push hl
-	push de
-; Print the height, with two of the four digits in front of the decimal point
-	ld hl, sp+0
-	ld d, h
-	ld e, l
-	hlcoord 12, 7
-	lb bc, 2, (2 << 4) | 4
-	call PrintNum
-; Replace the decimal point with a ft symbol
-	hlcoord 14, 7
-	ld [hl], $5e
-	pop af
-	pop hl
-
-.skip_height
-	pop af
-	push af
-	inc hl
-	push hl
-	dec hl
-	call GetFarWord
-	ld d, l
-	ld e, h
-	ld a, e
-	or d
-	jr z, .skip_weight
-	push de
-; Print the weight, with four of the five digits in front of the decimal point
-	ld hl, sp+0
-	ld d, h
-	ld e, l
-	hlcoord 11, 8 ;11, 9
-	lb bc, 2, (4 << 4) | 5
-	call PrintNum
-	pop de
-
-.skip_weight
-; Page 1
-;	lb bc, 5, SCREEN_WIDTH - 2
-	lb bc, 6, SCREEN_WIDTH - 1
-	hlcoord 1, 10 ;2, 11 ; Pokedex Entry Text Box
-	call ClearBox
-	hlcoord 1, 9 ;1, 10
-	ld bc, SCREEN_WIDTH - 1
-	ld a, $61 ; horizontal divider
-	call ByteFill
-	; page number
-;	hlcoord 1, 9 ; Horizontal line above P.#
-;	ld [hl], $55
-;	inc hl
-;	ld [hl], $55
-;	hlcoord 1, 10
-;	ld [hl], $56 ; P.
-;	inc hl
-;	ld [hl], $57 ; 1
-	hlcoord 1, 15 ;18, 15
-	ld [hl], $57 ;$ee ; Down Arrow
-;	hlcoord 6, 17
-;	ld [hl], $57 ; Down Arrow
-
-	pop de
-	inc de
-	pop af
-	hlcoord 2, 10 ;2, 11 ; Pokedex Entry Text Start
-	push af
-	call PlaceFarString
-	pop bc
-	ld a, [wPokedexStatus]
-	or a ; check for page 2
-	ret z
-
-; Page 2
-	push bc
-	push de
-;	lb bc, 5, SCREEN_WIDTH - 2
-	lb bc, 6, SCREEN_WIDTH - 1
-	hlcoord 1, 10 ;2, 11 ; Pokedex Entry Text Box
-	call ClearBox
-	hlcoord 1, 9 ;1, 10
-	ld bc, SCREEN_WIDTH - 1
-	ld a, $61 ; horizontal divider
-	call ByteFill
-	; page number
-;	hlcoord 1, 9
-;	ld [hl], $55
-;	inc hl
-;	ld [hl], $55
-;	hlcoord 1, 10
-;	ld [hl], $56 ; P.
-;	inc hl
-;	ld [hl], $58 ; 2
-	hlcoord 1, 10
-	ld [hl], $58 ;$d8 ; Up Arrow
-;	hlcoord 6, 17
-;	ld [hl], $58 ; Up Arrow
-
-	pop de
-	inc de
-	pop af
-	hlcoord 2, 11 ;2, 11 ; Pokedex Entry Text Start
-	call PlaceFarString
+	hlcoord 2, 10
+	call PrintDexEntrySafe
 	ret
 
-POKeString: ; unreferenced
-	db "#@"
+PrintDexEntrySafe:
+; Prints a dex entry string at bank 'a', pointer 'de', to screen 'hl',
+; using GetFarByte so ROMX never unmaps itself and screen ptr 'hl' is preserved.
+	ld b, a
+	push hl
+.loop
+	push hl
+	push bc
+	ld h, d
+	ld l, e
+	ld a, b
+	call GetFarByte
+	pop bc
+	pop hl
+	inc de
+	cp "@"
+	jr z, .done
+	cp "<DEXEND>"
+	jr z, .done_dot
+	cp "<NEXT>"
+	jr z, .next_line
+	ld [hli], a
+	jr .loop
+.next_line
+	pop hl
+	push bc
+	ld bc, 2 * SCREEN_WIDTH
+	add hl, bc
+	pop bc
+	push hl
+	jr .loop
+.done_dot
+	ld [hl], "."
+.done
+	pop hl
+	ret
 
-GetDexEntryPointer:
-; return dex entry pointer b:de
+
+
+GetDexEntryPointer::
+; return dex entry pointer b:de for species b
 	push hl
 	ld hl, PokedexDataPointerTable
 	ld a, b
@@ -240,27 +260,20 @@ GetDexEntryPointer:
 	ld e, a
 	add hl, de
 	add hl, de
-	ld e, [hl]
-	inc hl
-	ld d, [hl]
-	push de
-	rlca
-	rlca
-	maskbits NUM_DEX_ENTRY_BANKS
-	ld hl, .PokedexEntryBanks
-	ld d, 0
-	ld e, a
 	add hl, de
-	ld b, [hl]
-	pop de
+	ld a, BANK(PokedexDataPointerTable)
+	call GetFarByte
+	ld b, a
+	inc hl
+	ld a, BANK(PokedexDataPointerTable)
+	call GetFarWord
+	ld d, h
+	ld e, l
 	pop hl
 	ret
 
-.PokedexEntryBanks:
-	db BANK("Pokedex Entries 001-064")
-	db BANK("Pokedex Entries 065-128")
-	db BANK("Pokedex Entries 129-192")
-	db BANK("Pokedex Entries 193-251")
+String_pokemon::
+	db "POKéMON @"
 
 GetDexEntryPagePointer:
 	call GetDexEntryPointer
@@ -269,8 +282,10 @@ GetDexEntryPagePointer:
 	ld l, e
 ; skip species name
 .loop1
+	push bc
 	ld a, b
 	call GetFarByte
+	pop bc
 	inc hl
 	cp "@"
 	jr nz, .loop1
@@ -278,76 +293,559 @@ GetDexEntryPagePointer:
 rept 4
 	inc hl
 endr
-; if c != 1: skip entry
-	dec c
+; if c == 0: done (page 1)
+	ld a, c
+	and a
 	jr z, .done
 ; skip entry
 .loop2
+	push bc
 	ld a, b
 	call GetFarByte
+	pop bc
 	inc hl
 	cp "@"
 	jr nz, .loop2
-
 .done
 	ld d, h
 	ld e, l
 	pop hl
 	ret
 
-INCLUDE "data/pokemon/dex_entry_pointers.asm"
 
-Dex_PrintMonTypeTiles:
-	ld a, [wTempSpecies]
-	ld [wCurSpecies], a	
+DisplayDexMonType_CustomGFX:
 	call GetBaseData
 	ld a, [wBaseType1]
+
 	ld c, a ; farcall will clobber a for the bank
-	farcall GetMonTypeIndex ; returns adjusted Type Index in 'c'
+	predef GetMonTypeIndex ; returns adjusted Type Index in 'c'
 	ld a, c
 ; load the tiles
-	ld hl, TypeLightIconGFX ; gfx\stats\types_light.png
-	ld bc, 4 * LEN_2BPP_TILE ; Type GFX are 4 Tiles wide
-	call AddNTimes ; increments the TypeLightIconGFX pointer to the right address of the needed Type Tiles
+	ld hl, TypeLightIconGFX
+	ld bc, 4 * LEN_2BPP_TILE
+	call AddNTimes
 	ld d, h
 	ld e, l
-	ld hl, vTiles2 tile $70 ; destination address of the Tile, in this case Tiles $70-$73
-	lb bc, BANK(TypeLightIconGFX), 4 ; Bank in 'b', Number of Tiles being loaded in 'c'
-	call Request2bpp
-; 2nd Type
-	ld a, [wBaseType2]
-	ld c, a ; farcall will clobber a for the bank
-	farcall GetMonTypeIndex ; returns adjusted Type Index in 'c'
-	ld a, c
-; load type 2 tiles
-	ld hl, TypeDarkIconGFX ; gfx\stats\types_dark.png
-	ld bc, 4 * LEN_2BPP_TILE ; Type GFX are 4 Tiles wide
-	call AddNTimes ; increments the TypeDarkIconGFX pointer to the right address of the needed Type Tiles
-	ld d, h
-	ld e, l
-	ld hl, vTiles2 tile $74 ; destination address of the Tile, in this case Tiles $74-$77
-	lb bc, BANK(TypeDarkIconGFX), 4 ; Bank in 'b', Number of Tiles being loaded in 'c'
+
+	ld a, $1
+	ldh [rVBK], a
+	ld hl, vTiles2 tile $77
+	lb bc, BANK(TypeLightIconGFX), 4
 	call Request2bpp
 
-	hlcoord 9, 1
-	ld [hl], $70
+	hlcoord 9, 4
+	ld [hl], $77
 	inc hl
-	ld [hl], $71
+	ld [hl], $78
 	inc hl
-	ld [hl], $72
+	ld [hl], $79
 	inc hl
-	ld [hl], $73
-	inc hl
+	ld [hl], $7a
+
+	ld a, $0
+	ldh [rVBK], a
+
+	; Set VRAM bank 1 ($08) on Type 1 badge tiles (hlcoord 9, 4, 4 tiles wide)
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wAttrmap)
+	ldh [rSVBK], a
+	hlcoord 9, 4, wAttrmap
+	ld c, 4
+.attr_loop1
+	ld a, [hl]
+	or $08
+	ld [hli], a
+	dec c
+	jr nz, .attr_loop1
+	pop af
+	ldh [rSVBK], a
+
+; 2nd Type
 	ld a, [wBaseType1]
 	ld b, a
 	ld a, [wBaseType2]
 	cp b
-	ret z ; pokemon doesnt have a 2nd type
-	ld [hl], $74
+	ret z
+
+	ld c, a ; farcall will clobber a for the bank
+	predef GetMonTypeIndex ; returns adjusted Type Index in 'c'
+	ld a, c
+; load type 2 tiles
+	ld hl, TypeDarkIconGFX
+	ld bc, 4 * LEN_2BPP_TILE
+	call AddNTimes
+	ld d, h
+	ld e, l
+
+	ld a, $1
+	ldh [rVBK], a
+
+	ld hl, vTiles2 tile $7b
+	lb bc, BANK(TypeDarkIconGFX), 4
+	call Request2bpp
+	hlcoord 13, 4
+	ld [hl], $7b
 	inc hl
-	ld [hl], $75
+	ld [hl], $7c
 	inc hl
-	ld [hl], $76
+	ld [hl], $7d
 	inc hl
-	ld [hl], $77
+	ld [hl], $7e
+	ld a, $0
+	ldh [rVBK], a
+
+	; Set VRAM bank 1 ($08) on Type 2 badge tiles (hlcoord 13, 4, 4 tiles wide)
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wAttrmap)
+	ldh [rSVBK], a
+	hlcoord 13, 4, wAttrmap
+	ld c, 4
+.attr_loop2
+	ld a, [hl]
+	or $08
+	ld [hli], a
+	dec c
+	jr nz, .attr_loop2
+	pop af
+	ldh [rSVBK], a
+	ret
+
+
+; DEX_NO_CUSTOM_GFX_PrintType_Short:
+; ; Print type a at hl.
+; 	; shouldnt need to double index
+; 	push hl
+; 	ld hl, .Types
+; 	ld bc, 4 ; since each entry is 4 bytes
+; 	call AddNTimes
+; 	ld d, h
+; 	ld e, l
+; 	pop hl
+; 	jp PlaceString
+
+; .Types
+; 	db "NRM@"
+; 	db "FGT@"
+; 	db "FLY@"
+; 	db "PSN@"
+; 	db "GRD@"
+; 	db "RCK@"
+; 	db "BUG@"
+; 	db "GST@"
+; 	db "STL@"
+; 	db "FIR@"
+; 	db "WTR@"
+; 	db "GRS@"
+; 	db "ELC@"
+; 	db "PSY@"
+; 	db "ICE@"
+; 	db "DRG@"
+; 	db "DRK@"
+
+INCLUDE "data/pokemon/dex_entry_pointers.asm"
+INCLUDE "engine/pokedex/pokedex_evolution_page.asm"
+INCLUDE "engine/pokedex/pokedex_stats_page.asm"
+INCLUDE "engine/pokedex/pokedex_pics_page.asm"
+INCLUDE "engine/pokedex/pokedex_moves_page.asm"
+INCLUDE "engine/pokedex/pokedex_area_page.asm"
+
+Pokedex_Clearbox:
+	lb bc, 7, SCREEN_WIDTH - 1
+	hlcoord 1, 9
+	call ClearBox
+	ret
+
+DexEntry_adjusthlcoord:
+	; given: current printed lines in c
+	push af
+	push de
+	ld a, 20
+	; the num of moves already printed should still be in bc
+	call SimpleMultiply ; uses c as the other number
+	; result in a
+	ld d, 0
+	ld e, a
+	add hl, de ; allows us to print on the proper row lol
+	pop de
+	pop af
+	ret
+
+DexEntry_IncPageNum:
+	ld a, [wPokedexEntryPageNum]
+	inc a
+	ld [wPokedexEntryPageNum], a
+	ret
+
+Pokedex_PrintPageNum:
+	push hl
+; print A > indicator
+	hlcoord 19, 5
+	ld [hl], $60
+	dec hl
+	ld [hl], $6c
+; ; vertical line, right side	
+; 	hlcoord 19, 6
+; 	ld [hl], $6e
+
+; print page num
+	ld a, [wPokedexEntryPageNum]
+	; a = page num, starting with 0 as page 1
+	hlcoord 18, 7
+	ld [hl], $61 ; p. vram1
+	inc hl
+	cp 10 ; if we are past nine pages
+	jr c, .checkdone
+	ld a, 9
+.checkdone
+	add $62 ; this is how we get the page num tile
+	ld [hl], a ; #
+	pop hl
+	ld a, [wPokedexEntryPageNum]
+	ret
+
+DexEntry_NextCategory:
+	ld [wPokedexEntryType], a
+	xor a
+	ld [wPokedexEntryPageNum], a
+	ld [wPokedexStatus], a
+	ret
+
+Print_Category_text:
+	; given: hl is bottom str ptr, de is top string ptr
+	; they all go at 8,6 and 8,7, all strings are 12 chars
+	push hl ; bottom str ptr
+	hlcoord 9, 6
+	; de is already loaded
+	call PlaceString
+	hlcoord 9, 7
+	pop de ; bottom string ptr
+	call PlaceString
+	ret
+
+UncaughtMon_Info_Erase_PageNum:
+; overwrite the A button with plain line
+; erase page num
+	hlcoord 18, 5
+	ld bc, 2
+	ld a, $4e ; category box border
+	call ByteFill
+	hlcoord 18, 7
+	ld bc, 2
+	ld a, " " ; category box border
+	call ByteFill	
+	ret
+
+SECTION "Pokedex CGB Helpers", ROMX
+
+_CGB_Pokedex_EvoPage_Far::
+	ld a, PREDEFPAL_POKEDEX
+	farcall GetPredefPal
+	ld de, wBGPals1
+	ld bc, 1 palettes
+	farcall FarCopyColorWRAM ; dex interface palette
+
+	ld a, [wCurPartySpecies]
+	farcall GetMonPalettePointer
+	ld a, [wPokedexShinyToggle]
+	bit 0, a
+	jr z, .not_shiny
+	inc hl
+	inc hl
+	inc hl
+	inc hl
+.not_shiny
+	ld de, wBGPals1 palette 1
+	call .LoadMonPalFromBank2
+
+	ld a, [wPokedexEvoStage2]
+	and a
+	jr z, .skip_stage2
+	farcall GetMonPalettePointer
+	ld a, [wPokedexShinyToggle]
+	bit 0, a
+	jr z, .not_shiny2
+	inc hl
+	inc hl
+	inc hl
+	inc hl
+.not_shiny2
+	ld de, wBGPals1 palette 2
+	call .LoadMonPalFromBank2
+.skip_stage2
+
+	ld a, [wPokedexEvoStage3]
+	and a
+	jr z, .skip_stage3
+	farcall GetMonPalettePointer
+	ld a, [wPokedexShinyToggle]
+	bit 0, a
+	jr z, .not_shiny3
+	inc hl
+	inc hl
+	inc hl
+	inc hl
+.not_shiny3
+	ld de, wBGPals1 palette 3
+	call .LoadMonPalFromBank2
+.skip_stage3
+
+	farcall WipeAttrmap
+	hlcoord 1, 2, wAttrmap
+	lb bc, 4, 4
+	ld a, $1
+	call FillBoxCGB
+
+	hlcoord 1, 7, wAttrmap
+	lb bc, 4, 4
+	ld a, $2
+	call FillBoxCGB
+
+	hlcoord 1, 12, wAttrmap
+	lb bc, 4, 4
+	ld a, $3
+	call FillBoxCGB
+
+	farcall InitPartyMenuOBPals
+	ld hl, .CursorPalette
+	ld de, wOBPals1 palette 7
+	call .LoadLocalPal
+	call CheckPokedexColor
+	farcall ApplyAttrmap
+	farcall ApplyPals
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
+	ret
+
+.LoadMonPalFromBank2:
+	; hl = 4-byte mon palette in bank2, de = destination in wBGPals1
+	push hl
+	push de
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+	ld a, LOW(PALRGB_WHITE)
+	ld [de], a
+	inc de
+	ld a, HIGH(PALRGB_WHITE)
+	ld [de], a
+	pop af
+	ldh [rSVBK], a
+	pop de
+	pop hl
+	inc de
+	inc de
+	push de
+	ld bc, 4
+	farcall FarCopyColorWRAM
+	pop de
+	inc de
+	inc de
+	inc de
+	inc de
+	farcall LoadSingleBlackPal
+	ret
+
+.LoadLocalPal:
+	; hl = 8-byte palette in current bank, de = destination in wBGPals1/wOBPals1
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+	ld bc, 8
+	call CopyBytes
+	pop af
+	ldh [rSVBK], a
+	ret
+
+.CursorPalette:
+INCLUDE "gfx/pokedex/cursor.pal"
+
+_CGB_Pokedex_PicsPage_Far::
+	ld a, PREDEFPAL_POKEDEX
+	farcall GetPredefPal
+	ld de, wBGPals1
+	ld bc, 1 palettes
+	farcall FarCopyColorWRAM ; dex interface palette
+
+	ld a, [wCurPartySpecies]
+	cp $ff
+	jr nz, .is_pokemon
+	ld hl, .PokedexQuestionMarkPalette
+	ld de, wBGPals1 palette 1
+	call _CGB_Pokedex_EvoPage_Far.LoadLocalPal
+	jr .got_palette
+
+.is_pokemon
+	farcall GetMonPalettePointer
+	ld a, [wPokedexShinyToggle]
+	bit 0, a
+	jr z, .not_shiny
+	inc hl
+	inc hl
+	inc hl
+	inc hl
+.not_shiny
+	ld de, wBGPals1 palette 1
+	call _CGB_Pokedex_EvoPage_Far.LoadMonPalFromBank2
+
+.got_palette
+	farcall WipeAttrmap
+	hlcoord 2, 1, wAttrmap
+	lb bc, 7, 7
+	ld a, $1
+	call FillBoxCGB
+
+	hlcoord 11, 2, wAttrmap
+	lb bc, 6, 6
+	ld a, $1
+	call FillBoxCGB
+
+	farcall InitPartyMenuOBPals
+	ld hl, .CursorPalette
+	ld de, wOBPals1 palette 7
+	call _CGB_Pokedex_EvoPage_Far.LoadLocalPal
+	call CheckPokedexColor
+	farcall ApplyAttrmap
+	farcall ApplyPals
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
+	ret
+
+.PokedexQuestionMarkPalette:
+INCLUDE "gfx/pokedex/question_mark.pal"
+
+.CursorPalette:
+INCLUDE "gfx/pokedex/cursor.pal"
+
+
+
+CheckPokedexColor::
+	ld a, [wCurPokedexColor]
+	and a ; DEXCOLOR_RED
+	ret z
+	ld de, wBGPals1 palette 0 + 2
+	ld hl, PokedexColorPalettes
+	dec a
+	ld b, 0
+	ld c, a
+	add hl, bc
+	add hl, bc
+	add hl, bc
+	add hl, bc
+	ld bc, 4
+	farcall FarCopyColorWRAM
+
+	ld a, [wCurPokedexColor]
+	ld de, wOBPals1 palette 0 + 2
+	ld hl, PokedexColorPalettes
+	dec a
+	ld b, 0
+	ld c, a
+	add hl, bc
+	add hl, bc
+	add hl, bc
+	add hl, bc
+	ld bc, 4
+	farcall FarCopyColorWRAM
+	ret
+
+PokedexColorPalettes:
+	RGB 13, 18, 31, 06, 10, 25 ; DEXCOLOR_BLUE
+	RGB 24, 15, 31, 16, 07, 25 ; DEXCOLOR_PURPLE
+	RGB 26, 20, 12, 18, 12, 05 ; DEXCOLOR_BROWN
+	RGB 13, 28, 13, 05, 19, 05 ; DEXCOLOR_GREEN
+	RGB 31, 18, 25, 25, 09, 17 ; DEXCOLOR_PINK
+	RGB 31, 29, 09, 25, 21, 00 ; DEXCOLOR_YELLOW
+	RGB 12, 29, 30, 04, 20, 22 ; DEXCOLOR_CYAN
+	RGB 23, 23, 23, 14, 14, 14 ; DEXCOLOR_GRAY
+
+LoadDexTypePals::
+	; Loads Type 1 into wBGPals1 palette 2
+	; Loads Type 2 into wBGPals1 palette 3
+	ld a, [wBaseType1]
+	ld c, a
+	farcall GetMonTypeIndex
+	ld de, wBGPals1 palette 2
+	call .LoadSingleDexTypePal
+
+	ld a, [wBaseType2]
+	ld c, a
+	farcall GetMonTypeIndex
+	ld de, wBGPals1 palette 3
+
+
+.LoadSingleDexTypePal:
+	; Slot 1 = White
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+	ld a, LOW(PALRGB_WHITE)
+	ld [de], a
+	inc de
+	ld a, HIGH(PALRGB_WHITE)
+	ld [de], a
+	inc de
+	pop af
+	ldh [rSVBK], a
+
+	; Slot 2 = TypeIconPals[c] (2 bytes)
+	ld hl, TypeIconPals
+	ld a, c
+	add a
+	ld c, a
+	ld b, 0
+	add hl, bc
+	push hl
+	push de
+	ld bc, 2
+	farcall FarCopyColorWRAM
+	pop de
+	inc de
+	inc de
+
+	; Slot 3 = same TypeIconPals[c] (2 bytes)
+	pop hl
+	push de
+	ld bc, 2
+	farcall FarCopyColorWRAM
+	pop de
+	inc de
+	inc de
+
+	; Slot 4 = Black
+	farcall LoadSingleBlackPal
+	ret
+
+EVO_LoadDexTypePals::
+	; b = Type 1 index, c = Type 2 index, de = destination wBGPals1 palette address
+	push bc
+	ld c, b
+	call LoadDexTypePals.LoadSingleDexTypePal
+	pop bc
+	jp LoadDexTypePals.LoadSingleDexTypePal
+
+
+PlaceFrontpicAtHL::
+	xor a
+	ld b, $7
+.row
+	ld c, $7
+	push af
+	push hl
+.col
+	ld [hli], a
+	add $7
+	dec c
+	jr nz, .col
+	pop hl
+	ld de, SCREEN_WIDTH
+	add hl, de
+	pop af
+	inc a
+	dec b
+	jr nz, .row
 	ret

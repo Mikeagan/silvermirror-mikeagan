@@ -513,7 +513,7 @@ CopyPalettes:
 	jr nz, .loop
 	ret
 
-GetPredefPal:
+GetPredefPal::
 	ld l, a
 	ld h, 0
 	add hl, hl
@@ -523,7 +523,7 @@ GetPredefPal:
 	add hl, bc
 	ret
 
-LoadHLPaletteIntoDE:
+LoadHLPaletteIntoDE::
 	ld c, 1 palettes
 LoadHLBytesIntoDE:
 	ldh a, [rSVBK]
@@ -540,7 +540,7 @@ LoadHLBytesIntoDE:
 	ldh [rSVBK], a
 	ret
 
-LoadPalette_White_Col1_Col2_Black:
+LoadPalette_White_Col1_Col2_Black::
 	ldh a, [rSVBK]
 	push af
 	ld a, BANK(wBGPals1)
@@ -623,14 +623,14 @@ ResetBGPals:
 	pop af
 	ret
 
-WipeAttrmap:
+WipeAttrmap::
 	hlcoord 0, 0, wAttrmap
 	ld bc, SCREEN_WIDTH * SCREEN_HEIGHT
 	xor a
 	call ByteFill
 	ret
 
-ApplyPals:
+ApplyPals::
 	ld hl, wBGPals1
 	ld de, wBGPals2
 	ld bc, 16 palettes
@@ -638,7 +638,7 @@ ApplyPals:
 	call FarCopyWRAM
 	ret
 
-ApplyAttrmap:
+ApplyAttrmap::
 	ldh a, [rLCDC]
 	bit rLCDC_ENABLE, a
 	jr z, .UpdateVBank1
@@ -707,7 +707,7 @@ CGB_ApplyPartyMenuHPPals:
 	call FillBoxCGB
 	ret
 
-InitPartyMenuOBPals:
+InitPartyMenuOBPals::
 	ld hl, PartyMenuOBPals
 	ld de, wOBPals1
 	ld bc, 8 palettes
@@ -821,7 +821,7 @@ GetTrainerPalettePointer:
 	add hl, bc
 	ret
 
-GetMonPalettePointer:
+GetMonPalettePointer::
 	call _GetMonPalettePointer
 	ret
 
@@ -1335,8 +1335,8 @@ LoadMonBaseTypePal:
 	add hl, bc
 	ld bc, 2
 	jp FarCopyColorWRAM
-
-LoadSingleBlackPal:
+	
+LoadSingleBlackPal::
 	; Destination address of the Palette and Slot is passed in 'de'
 	ldh a, [rSVBK]
 	push af
@@ -1625,6 +1625,9 @@ RoofPals:
 INCLUDE "gfx/tilesets/roofs.pal"
 	assert_table_length NUM_MAP_GROUPS + 1
 
+SlotMachinePals: 
+INCLUDE "gfx/slots/slots.pal"
+
 DiplomaPalettes:
 INCLUDE "gfx/diploma/diploma.pal"
 
@@ -1648,9 +1651,6 @@ INCLUDE "gfx/pokegear/pokegear_f.pal"
 
 BetaPokerPals:
 INCLUDE "gfx/beta_poker/beta_poker.pal"
-
-SlotMachinePals:
-INCLUDE "gfx/slots/slots.pal"
 
 
 InitPartyMenuStatusPals:
