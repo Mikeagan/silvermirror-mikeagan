@@ -84,4 +84,8 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, r
 - **Kurt Instant & Bulk Apricorn Crafting:** Eliminate Kurt's 1-day waiting period and enable crafting full stacks of custom Poké Balls at once.
 - **Summary Screen DVs / Stat EXP Toggle:** Press `START` on the Pokémon summary screen to cycle between Current Stats, DVs, and Stat EXP in the party menu.
 - **Faster Egg Hatching:** Implement a held-item or ability-based bonus alongside a Day-Care Man dialogue option to check remaining Egg cycles and reduce steps by half.
+- **Pokédex Overhaul (Tabbed Encyclopedia):** Upgrade the Pokédex into a 6-tabbed in-game reference (`INFO`, `STAT`, `MOVES`, `AREA`, `EVO`, `PICS`) inspired by *Pokémon Crystal Legacy*:
+  - **Phase 1 (Quick Wins):** Add a `SELECT ▶ SHINY` palette toggle, a **Base Stats** breakdown (`HP`, `ATK`, `DEF`, `SPA`, `SPD`, `SPE`), and **Wild Held Item** drop percentages (`[23%]` / `[2%]`).
+  - **Phase 2 (Learnsets & Evolutions):** Add scrollable **Moves** pages (Level-Up learnsets, TM/HM compatibility, and Egg Moves) alongside an **Evolution Tree** screen displaying stages, types, levels, and required evolution items.
+  - **Phase 3 (Encounter Rates & Sprite Viewer):** Upgrade the **Area** screen with Morning/Day/Night encounter percentages (scaled to the active difficulty mode) and add a dual-sprite **Pics** viewer showing front/back sprites, mini icons, shiny sparkles, and cry playback.
 
