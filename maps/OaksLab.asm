@@ -549,6 +549,25 @@ OaksAssistantText:
 	line "PROF.OAK's AIDE."
 	done
 
+;OaksAssistantScript:
+;	faceplayer
+;	opentext
+;	writetext OaksAssistantTestLeavesText
+;	yesorno
+;	iffalse .End
+;	verbosegiveitem SILVER_LEAF, 5
+;	verbosegiveitem GOLD_LEAF, 5
+;.End
+;	closetext
+;	end
+
+;OaksAssistantTestLeavesText:
+;	ntag "AIDE:"
+;	text "[TEST] Want 5"
+;	line "SILVER LEAVES and"
+;	cont "5 GOLD LEAVES?"
+;	done
+
 OaksAssistant2Script:
 	faceplayer
 	opentext
@@ -571,6 +590,9 @@ OaksAssistant2Script:
 	writetext OaksAssistant2ConfirmText
 	yesorno
 	iffalse .Declined
+	checkitem SILVER_LEAF
+	iffalse .NoSilverLeaf
+	takeitem SILVER_LEAF
 	callasm RerollLowDVsAsm
 	callasm RecalcAndHealSelectedPartyMon
 	playsound SFX_DEX_FANFARE_50_79
@@ -591,12 +613,27 @@ OaksAssistant2Script:
 	iffalse .Declined
 
 .DoMaxDVs:
+	checkitem GOLD_LEAF
+	iffalse .NoGoldLeaf
+	takeitem GOLD_LEAF
 	callasm MaxSelectedMonDVsAsm
 	callasm RecalcAndHealSelectedPartyMon
 	playsound SFX_DEX_FANFARE_50_79
 	waitsfx
 	callasm ShowTempMonDVsAsm
 	writetext OaksAssistant2PerfectedText
+	waitbutton
+	closetext
+	end
+
+.NoSilverLeaf:
+	writetext OaksAssistant2NoSilverLeafText
+	waitbutton
+	closetext
+	end
+
+.NoGoldLeaf:
+	writetext OaksAssistant2NoGoldLeafText
 	waitbutton
 	closetext
 	end
@@ -624,7 +661,6 @@ OaksAssistant2Script:
 	waitbutton
 	closetext
 	end
-
 
 ShowTempMonDVsAsm:
 	farcall LoadFontsBattleExtra
@@ -1106,8 +1142,10 @@ OaksAssistant2ConfirmText:
 	line "some low potential"
 	cont "stats."
 
-	para "Reroll its weak"
-	line "DVs to at least"
+	para "Give me a"
+	line "SILVER LEAF to"
+	cont "reroll its weak"
+	cont "DVs to at least"
 	cont "10?"
 
 	para "Note: This may"
@@ -1123,8 +1161,9 @@ OaksAssistant2DoneText:
 	text "'s weak"
 	cont "traits improved!"
 
-	para "I can also push"
-	line "all of its DVs to"
+	para "With a GOLD LEAF,"
+	line "I can also push"
+	cont "all of its DVs to"
 	cont "the absolute peak"
 	cont "of 15, though its"
 	cont "HIDDEN POWER will"
@@ -1134,8 +1173,9 @@ OaksAssistant2DoneText:
 	line "become SHINY and"
 	cont "FEMALE (if able)."
 
-	para "Maximize all of"
-	line "@"
+	para "Use a GOLD LEAF"
+	line "to maximize"
+	cont "@"
 	text_ram wStringBuffer3
 	text "'s DVs?"
 	done
@@ -1148,20 +1188,44 @@ OaksAssistant2OfferPerfectText:
 	line "genetics are"
 	cont "already solid!"
 
-	para "I can still push"
-	line "all of its DVs to"
-	cont "15, though its"
-	cont "HIDDEN POWER will"
-	cont "become DARK."
+	para "With a GOLD LEAF,"
+	line "I can push all of"
+	cont "its DVs to 15,"
+	cont "though its HIDDEN"
+	cont "POWER will become"
+	cont "DARK."
 
 	para "It will also"
 	line "become SHINY and"
 	cont "FEMALE (if able)."
 
-	para "Maximize all of"
-	line "@"
+	para "Use a GOLD LEAF"
+	line "to maximize"
+	cont "@"
 	text_ram wStringBuffer3
 	text "'s DVs?"
+	done
+
+OaksAssistant2NoSilverLeafText:
+	ntag "AIDE:"
+	text "You don't have a"
+	line "SILVER LEAF!"
+
+	para "Bring me one if"
+	line "you want me to"
+	cont "boost its weak"
+	cont "traits."
+	done
+
+OaksAssistant2NoGoldLeafText:
+	ntag "AIDE:"
+	text "You don't have a"
+	line "GOLD LEAF!"
+
+	para "Bring me one if"
+	line "you want me to"
+	cont "maximize its"
+	cont "potential."
 	done
 
 OaksAssistant2PerfectedText:

@@ -1,0 +1,91 @@
+# Pokémon Silver Mirror — Custom Mod (Mikeagan)
+**Base Version:** SM 1.2.2 | **Mod Version:** 27
+
+A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
+
+---
+
+## Quality of Life & Controls
+* **Dual Registered Key Items:** Assign two key items simultaneously from the Pack menu—**Tap `SELECT`** (`TAP.SEL`) to use the primary item, or **Hold `SELECT`** (`HOLD.SEL`) to use the secondary item. Selecting the same slot again unregisters the item.
+* **Upgraded Itemfinder:** When detecting a hidden item nearby, the player automatically turns toward the item's direction (and spins in place twice when standing directly on top of it).
+* **EXP Boost Option:** Added an **EXP Boost (`ON` / `OFF`)** toggle in the in-game Options menu that doubles all battle experience points earned when active.
+* **In-Game Version Display & Save Screen Layout:** Displays current base and mod versions (`S.MIRROR:1.2.2` / `MIKEAGAN:27`) on the Title Screen (`M.27`), Main Menu, and dynamically inside the Save confirmation prompt, alongside a tightened Save/Continue status box (`PLAYER`, `BADGES`, `#DEX`, `TIME`) and repositioned `YES / NO` window so the overworld sprite and clock remain unobstructed.
+* **Summary Screen Happiness Display:** The Pokémon summary screen displays a heart icon alongside the Pokémon's exact friendship value out of **`/255`**.
+* **Full 50-Contact Pokégear Phone:** Expanded Pokégear storage capacity to **50** phone numbers so every contact in the game can be registered without deleting existing entries.
+* **5x Berry & Apricorn Yields:** Increased fruit/apricorn tree harvests across Johto and Kanto to **5** items per tree.
+* **Pokémon Center Healing:** The player automatically turns downward away from Nurse Joy after healing.
+
+---
+
+## Experience, Items & Training
+* **Unsplit Active Battle EXP:** Active battle participants always receive **100% unsplit EXP**, even when multiple Pokémon participate or when **EXP. SHARE** / **EXP. ALL** is active.
+* **EXP. SHARE & EXP. ALL Redistribution:**
+  * **EXP. SHARE:** Gifted by the Gentleman in **Mt. Moon Pokémon Center 1F** after purchasing the ¥500 Magikarp (grants **50% EXP** to the holder).
+  * **EXP. ALL:** Toggleable key item awarded by Professor Oak's Aide at **Route 2 Gate** (grants **50% EXP** to all benched party members when toggled `ON`).
+* **Booster Chip (`¥980`):** Available on **Celadon Dept. Store 5F** (`MartVitamins1`). Grants any non-traded Pokémon a permanent **1.5x traded EXP boost** without trade obedience penalties, marked by an upward triangle (**`▲`**) next to `EXP.POINTS` on the summary screen.
+* **Vitamins (`¥980`):** Raised the Stat EXP cap per stat from **100** to **200** and doubled the gain per vitamin from **+10** to **+20**.
+* **PP Up (`¥980`):** Functions like a **PP Max**, instantly applying all 3 PP Ups to a selected move in a single use.
+* **Pokérus Battle Trigger:** Non-Egg party Pokémon holding a **Nugget** have a **~10% chance** of contracting active Pokérus upon entering battle (preserving existing Pokérus or Booster Chip flags).
+* **Wild Held Item Drops:** Defeated wild Pokémon automatically drop their held item directly into the player's bag (if space is available).
+* **Starter Held Items:** All six starter Pokémon in Oak's Lab come holding an **Oran Berry**.
+
+---
+
+## Custom Poké Ball Multipliers & Mechanics
+* **Catch Formula & PC Storage Fixes:** Fixed the High-HP (>341 Max HP) integer overflow bug in the capture formula and resolved a fallthrough bug when sending caught Pokémon to Bill's PC.
+* **Standard & Special Poké Balls:**
+  * **Poké Ball (`¥20`):** `1x` catch rate.
+  * **Great Ball (`¥60`):** Increased from `1.5x` to **`2x`** catch rate.
+  * **Ultra Ball (`¥120`):** Increased from `2x` to **`4x`** catch rate.
+  * **Safari & Park Balls:** Increased to **`8x`** catch rate.
+* **Kurt's Custom Apricorn Balls (`¥1,000` each):** Each ball provides an **`8x` catch rate** on matching target types and sets the captured Pokémon's base friendship to **200** (both in party and PC storage):
+  * **Heavy Ball:** `8x` on **Ground**, **Rock**, and **Steel** types.
+  * **Level Ball:** `8x` on **Flying** and **Ice** types.
+  * **Net Ball:** `8x` on **Water** and **Bug** types.
+  * **Fast Ball:** `8x` on **Electric** and **Fighting** types.
+  * **Friend Ball:** `8x` on **Grass** and **Normal** types.
+  * **Dusk Ball:** `8x` on **Dark**, **Ghost**, and **Poison** types.
+  * **Love Ball:** `8x` on **Dragon**, **Fire**, and **Psychic** types.
+
+---
+
+## Shops & Prize Rebalances
+* **General Item Price Reductions:** Lowered standard prices on **Poké Balls** (`¥20`/`¥60`/`¥120`), **Vitamins** (`¥980`), **PP Up** (`¥980`), and **Rare Candy** (`¥480`).
+* **New 7- & 8-Badge Mart Tiers:** Added 7-badge Poké Ball and 8-badge Medicine tiers across Johto and Kanto Poké Marts and Dept. Stores, making **Master Ball** purchasable after **7 badges** and **Max Revive** / **Full Restore** purchasable after **8 badges**. **Master Ball** may be actually after **8 badges**, will test
+* **Celadon Dept. Store 4F (`MartEvolution1`):** Expanded to stock 11 items including **Fire**, **Thunder**, **Water**, **Leaf**, **Sun**, **Moon**, and **Dusk Stones**, plus **Metal Coat**, **Dragon Scale**, and **Linking Cord**.
+* **Goldenrod Underground Bargain Shop:** Shifted schedule from morning-only on select days to **every night (`NITE`) across all 7 days of the week**.
+* **Buena's Password Prizes:** Reduced prize costs to **1 point** (**Ultra Ball**, **Full Restore**, **Rare Candy**) and **2 points** (**PP Up** and all **Vitamins**).
+
+---
+
+## Pokémon & Move Changes
+* **Stone Evolution Level-Up Movesets:** Added complete post-evolution level-up learnsets to **Raichu**, **Nidoqueen**, **Nidoking**, **Clefable**, **Ninetales**, **Wigglytuff**, **Vileplume**, **Arcanine**, **Poliwrath**, **Victreebel**, **Cloyster**, **Exeggutor**, **Starmie**, **Bellossom**, and **Honchkrow**.
+* **Caterpie, Weedle & Butterfree:** Lowered **Bug Bite** learnset level to **9** on Caterpie and Weedle, and added **Bug Bite** at level **28** to Butterfree.
+* **Abra:** Added **Kinesis** at level **8** and **Disable** at level **10**.
+* **Magikarp & Gyarados:** Updated Magikarp's learnset to **Splash** (Lv. 1), **Flail** (Lv. 5), **Tackle** (Lv. 10), **Water Gun** (Lv. 15), and **Bounce** (Lv. 19) with **Water Gun** TM compatibility, and added **Bounce** (Lv. 50) to Gyarados.
+
+---
+
+## World, NPCs & Events
+* **Oak's Lab Aide (Pallet Town):** Evaluates party Pokémon genetics and offers to reroll any DV under `10` up to `10–15` in exchange for **1 Silver Leaf**, or maximize all DVs to `15` (Shiny + Female if able, Dark Hidden Power) for Pokémon that already have solid stats in exchange for **1 Gold Leaf** *(both leaves can be found by using Headbutt on trees)*.
+* **Mr. Psychic (Saffron City):** Evaluates any party Pokémon across three screens: **DVs**, **Stat EXP** (all 5 stats out of `65535`), and **Hidden Power type**.
+* **Fighting Dojo (Saffron City):** Both **Hitmonlee** and **Hitmonchan** can be claimed after defeating the Karate Master, and winning the post-rematch battle awards a **Lv. 30 Hitmontop**.
+* **Silph Co. 11F:** The President rewards **5 Master Balls** (up from 1).
+* **Lavender Mart:** Added a Cooltrainer dialogue hint pointing to the **Nugget** Pokérus secret.
+* **Celadon Cafe:** Added a hidden **Leftovers** pickup.
+* **Mt. Moon Pokémon Center 1F:** Added a readable Team Rocket newspaper on the table.
+
+---
+
+## Future Ideas and/or Planned Features
+
+- **Fast Berry & Apricorn Respawns:** Remove the midnight daily reset lock so trees replenish dynamically.
+- **Classic Evo Mode:** A third starting mode keeping wild encounters and Kanto trainers restricted to the original 151 Pokémon pre-Elite Four, while permitting Gen 2 evolutions.
+- **Kurt Instant & Bulk Apricorn Crafting:** Eliminate Kurt's 1-day waiting period and enable crafting full stacks of custom Poké Balls at once.
+- **Summary Screen DVs / Stat EXP Toggle:** Press `START` on the Pokémon summary screen to cycle between Current Stats, DVs, and Stat EXP in the party menu.
+- **Faster Egg Hatching:** Implement a held-item or ability-based bonus alongside a Day-Care Man dialogue option to check remaining Egg cycles and reduce steps by half.
+- **Pokédex Overhaul (Tabbed Encyclopedia):** Upgrade the Pokédex into a 6-tabbed in-game reference (`INFO`, `STAT`, `MOVES`, `AREA`, `EVO`, `PICS`) inspired by *Pokémon Crystal Legacy*:
+  - **Phase 1 (Quick Wins):** Add a `SELECT ▶ SHINY` palette toggle, a **Base Stats** breakdown (`HP`, `ATK`, `DEF`, `SPA`, `SPD`, `SPE`), and **Wild Held Item** drop percentages (`[23%]` / `[2%]`).
+  - **Phase 2 (Learnsets & Evolutions):** Add scrollable **Moves** pages (Level-Up learnsets, TM/HM compatibility, and Egg Moves) alongside an **Evolution Tree** screen displaying stages, types, levels, and required evolution items.
+  - **Phase 3 (Encounter Rates & Sprite Viewer):** Upgrade the **Area** screen with Morning/Day/Night encounter percentages (scaled to the active difficulty mode) and add a dual-sprite **Pics** viewer showing front/back sprites, mini icons, shiny sparkles, and cry playback.
+

@@ -490,14 +490,47 @@ Continue_LoadMenuHeader:
 .show_menu
 	call _OffsetMenuHeader
 	call MenuBox
-	call PlaceVerticalMenuItems
+	call MenuBoxCoord2Tile
+	push hl
+	decoord 1, 1, 0
+	add hl, de
+	ld de, .PlayerLabel
+	call PlaceString
+	pop hl
+	push hl
+	decoord 1, 3, 0
+	add hl, de
+	ld de, .BadgesLabel
+	call PlaceString
+	pop hl
+	push hl
+	decoord 1, 5, 0
+	add hl, de
+	ld a, [wStatusFlags]
+	bit STATUSFLAGS_POKEDEX_F, a
+	ld de, .PokedexLabel
+	jr nz, .place_dex_label
+	ld de, .NoDexLabel
+.place_dex_label
+	call PlaceString
+	pop hl
+	decoord 1, 7, 0
+	add hl, de
+	ld de, .TimeLabel
+	call PlaceString
 	ret
+
+.PlayerLabel:  db "PLAYER@"
+.BadgesLabel:  db "BADGES@"
+.PokedexLabel: db "#DEX@"
+.NoDexLabel:   db " @"
+.TimeLabel:    db "TIME@"
 
 .MenuHeader_Dex:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 0, 0, 15, 9
+	menu_coords 0, 0, 15, 8   ; Changed from 0, 0, 15, 9
 	dw .MenuData_Dex
-	db 1 ; default option
+	db 1 ; default option; default option
 
 .MenuData_Dex:
 	db 0 ; flags
@@ -509,14 +542,14 @@ Continue_LoadMenuHeader:
 
 .MenuHeader_NoDex:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 0, 0, 15, 9
+	menu_coords 0, 0, 15, 8   ; Changed from 0, 0, 15, 9
 	dw .MenuData_NoDex
 	db 1 ; default option
 
 .MenuData_NoDex:
 	db 0 ; flags
 	db 4 ; items
-	db "PLAYER <PLAYER>@"
+	db "PLAYER@"
 	db "BADGES@"
 	db " @"
 	db "TIME@"
@@ -524,17 +557,17 @@ Continue_LoadMenuHeader:
 Continue_DisplayBadgesDexPlayerName:
 	call MenuBoxCoord2Tile
 	push hl
-	decoord 13, 4, 0
+	decoord 13, 3, 0        ; Was 13, 4, 0
 	add hl, de
 	call Continue_DisplayBadgeCount
 	pop hl
 	push hl
-	decoord 12, 6, 0
+	decoord 12, 5, 0        ; Was 12, 6, 0
 	add hl, de
 	call Continue_DisplayPokedexNumCaught
 	pop hl
 	push hl
-	decoord 8, 2, 0
+	decoord 8, 1, 0         ; Was 8, 2, 0
 	add hl, de
 	ld de, .Player
 	call PlaceString
@@ -545,13 +578,13 @@ Continue_DisplayBadgesDexPlayerName:
 	db "<PLAYER>@"
 
 Continue_PrintGameTime:
-	decoord 9, 8, 0
+	decoord 9, 7, 0         ; Was 9, 8, 0
 	add hl, de
 	call Continue_DisplayGameTime
 	ret
 
 Continue_UnknownGameTime:
-	decoord 9, 8, 0
+	decoord 9, 7, 0         ; Was 9, 8, 0
 	add hl, de
 	ld de, .three_question_marks
 	call PlaceString

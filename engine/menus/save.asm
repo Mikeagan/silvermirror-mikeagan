@@ -1,11 +1,12 @@
 SaveMenu:
 	call LoadStandardMenuHeader
 	farcall DisplaySaveInfoOnSave
-	call SpeechTextbox
+	hlcoord 0, 12    ;
+	lb bc, 4, 18     ;
+	call Textbox
 	call UpdateSprites
 	farcall SaveMenu_CopyTilemapAtOnce
-	ld hl, WouldYouLikeToSaveTheGameText
-	call SaveTheGame_yesorno
+	call AskSaveTheGame_yesorno
 	jr nz, .refused
 	call AskOverwriteSaveFile
 	jr c, .refused
@@ -95,6 +96,40 @@ AskOverwriteSaveFile:
 .refused
 	scf
 	ret
+
+AskSaveTheGame_yesorno:
+	hlcoord 1, 13
+	ld de, SaveVersionLine1
+	call PlaceString
+	hlcoord 1, 14
+	ld de, SaveVersionLine2
+	call PlaceString
+	hlcoord 1, 15
+	ld de, SavePromptLine1
+	call PlaceString
+	hlcoord 1, 16
+	ld de, SavePromptLine2
+	call PlaceString
+	call LoadMenuTextbox
+	lb bc, 0, 8          ; Changed from 0, 7 (shifts Yes/No box down 1 row)
+	call PlaceYesNoBox
+	ld a, [wMenuCursorY]
+	dec a
+	call CloseWindow
+	push af
+	call GSReloadPalettes
+	pop af
+	and a
+	ret
+
+SaveVersionLine1:
+	db "S.MIRROR:{SM_GAME_VERSION}@"    ; Replace {BASE_VERSION} with your exact version.asm symbol
+SaveVersionLine2:
+	db "MIKEAGAN:{GAME_VERSION}@"   ; Replace {d:MOD_VERSION} with your exact version.asm symbol
+SavePromptLine1:
+	db "Would you like to@"
+SavePromptLine2:
+	db "save the game?@"
 
 SaveTheGame_yesorno:
 	ld b, BANK(WouldYouLikeToSaveTheGameText)
