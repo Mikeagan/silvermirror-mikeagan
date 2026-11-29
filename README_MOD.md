@@ -77,5 +77,7 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, r
 
 ---
 
-## Future Ideas & Planned Features
+## Future Ideas and/or Planned Features
 * **Fast Berry & Apricorn Respawns:** Possibly remove the midnight daily reset lock so trees replenish without waiting for the clock rollover.
+* **Classic Evo Mode:** Add a third starting mode alongside **Classic** and **Gen 2** that keeps wild encounters and Kanto trainers restricted to the original 151 Pokémon until after the Elite Four, while allowing Gen 1 Pokémon to evolve into their Gen 2 evolutions before beating the Elite Four.
+
