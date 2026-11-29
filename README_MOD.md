@@ -78,6 +78,10 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, r
 ---
 
 ## Future Ideas and/or Planned Features
-* **Fast Berry & Apricorn Respawns:** Possibly remove the midnight daily reset lock so trees replenish without waiting for the clock rollover.
-* **Classic Evo Mode:** Add a third starting mode alongside **Classic** and **Gen 2** that keeps wild encounters and Kanto trainers restricted to the original 151 Pokémon until after the Elite Four, while allowing Gen 1 Pokémon to evolve into their Gen 2 evolutions before beating the Elite Four.
+
+- **Fast Berry & Apricorn Respawns:** Remove the midnight daily reset lock so trees replenish dynamically.
+- **Classic Evo Mode:** A third starting mode keeping wild encounters and Kanto trainers restricted to the original 151 Pokémon pre-Elite Four, while permitting Gen 2 evolutions.
+- **Kurt Instant & Bulk Apricorn Crafting:** Eliminate Kurt's 1-day waiting period and enable crafting full stacks of custom Poké Balls at once.
+- **Summary Screen DVs / Stat EXP Toggle:** Press `START` on the Pokémon summary screen to cycle between Current Stats, DVs, and Stat EXP in the party menu.
+- **Faster Egg Hatching:** Implement a held-item or ability-based bonus alongside a Day-Care Man dialogue option to check remaining Egg cycles and reduce steps by half.
 
