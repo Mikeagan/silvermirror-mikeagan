@@ -401,9 +401,9 @@ Pokedex_UpdateDexEntryScreen:
 	ret
 
 Pokedex_Page:
-	ld a, [wPokedexStatus]
-	xor 1 ; toggle page
-	ld [wPokedexStatus], a
+	ld a, [wPokedexEntryPageNum]
+	xor 1 ; toggle page 0 <-> 1
+	ld [wPokedexEntryPageNum], a
 	call Pokedex_GetSelectedMon
 	ld [wPrevDexEntry], a
 	farcall DisplayDexEntry

@@ -184,6 +184,8 @@ DisplayDexEntry:
 	ld a, $55
 	call ByteFill
 
+	call DisplayDexMonType_CustomGFX
+
 	ld a, [wTempSpecies]
 	ld b, a
 	call GetDexEntryPointer
@@ -205,14 +207,23 @@ DisplayDexEntry:
 	inc hl
 	ld [hl], $60
 
+	hlcoord 18, 7
+	ld [hl], $61 ; P.
+	inc hl
+	ld a, [wPokedexEntryPageNum]
+	and $1
+	add $62 ; 1 or 2
+	ld [hl], a
+
 	ld a, [wCurPartySpecies]
 	ld [wCurSpecies], a
 	ld a, [wTempSpecies]
 	ld b, a
-	ld a, [wPokedexStatus]
+	ld a, [wPokedexEntryPageNum]
 	and $1
 	ld c, a
 	call GetDexEntryPagePointer
+
 	; b = bank, de = pointer to dex description text
 	ld a, b
 	hlcoord 2, 10
@@ -299,7 +310,12 @@ String_pokemon::
 	db "POKéMON @"
 
 GetDexEntryPagePointer:
+	push bc
 	call GetDexEntryPointer
+	ld a, b ; preserve returned bank in a
+	pop bc  ; restore c (page num 0 or 1)
+	ld b, a ; put returned bank back in b
+
 	push hl
 	ld h, d
 	ld l, e
@@ -320,6 +336,7 @@ endr
 	ld a, c
 	and a
 	jr z, .done
+
 ; skip entry
 .loop2
 	push bc
@@ -327,6 +344,8 @@ endr
 	call GetFarByte
 	pop bc
 	inc hl
+	cp "<PAGE>"
+	jr z, .done
 	cp "@"
 	jr nz, .loop2
 .done

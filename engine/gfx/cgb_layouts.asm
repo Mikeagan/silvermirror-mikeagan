@@ -521,8 +521,12 @@ _CGB_Pokedex:
 
 .skip_type_pals
 	hlcoord 18, 5, wAttrmap
-	lb bc, 3, 2
-	ld a, $0 | $08 ; VRAM bank 1 for (A)> and P.# tiles
+	lb bc, 1, 2
+	ld a, $0 | $08 ; VRAM bank 1 for (A)> on row 5
+	call FillBoxCGB
+	hlcoord 18, 7, wAttrmap
+	lb bc, 1, 2
+	ld a, $0 | $08 ; VRAM bank 1 for P.# on row 7
 	call FillBoxCGB
 
 	ld de, wOBPals1
