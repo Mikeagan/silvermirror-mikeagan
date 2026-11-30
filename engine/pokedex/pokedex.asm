@@ -475,12 +475,11 @@ Pokedex_ReinitDexEntryScreen:
 	call Pokedex_GetSelectedMon
 	ld [wPrevDexEntry], a
 	ld a, [wPokedexEntryType]
-	cp DEXENTRY_PICS
+	cp DEXENTRY_AREA_NONE
 	jr c, .not_area
-	; find first area entry or none?
+	; find first area entry or none
 	xor a
 	ld [wPokedexEntryPageNum], a
-	ld a, DEXENTRY_PICS
 	ld [wPokedexEntryType], a
 	call Area_Page
 	jr .cont
@@ -742,17 +741,20 @@ Evos_Page:
 	ldh [hBGMapMode], a
 	farcall HDMATransferTilemapToWRAMBank3
 	
+	call DisableLCD
 	ld a, $1
 	ldh [rVBK], a
 	ld de, Pokedex_ExtraTiles ; tile 19
 	ld hl, vTiles2 tile $62
-	lb bc, BANK(Pokedex_ExtraTiles), 31 ; 30 ; 10
-	call Request2bpp
+	lb bc, BANK(Pokedex_ExtraTiles), 31
+	call Get2bpp
 
 	call Pokedex_LoadInversedFont
 	ld a, $0
 	ldh [rVBK], a
+	call EnableLCD
 	call DelayFrame
+
 	
 	ld a, SCGB_POKEDEX_EVO
 	call Pokedex_GetSGBLayout
@@ -905,6 +907,7 @@ Pics_Page:
 	ld a, $90
 	ldh [hWY], a
 
+	call DisableLCD
 	ld a, $1
 	ldh [rVBK], a ; Switch to VRAM 1
 
@@ -912,20 +915,22 @@ Pics_Page:
 	ld de, Pokedex_ExtraTiles tile 37
 	ld hl, vTiles2 tile $7e ; same as EVO page
 	lb bc, BANK(Pokedex_ExtraTiles), 1
-	call Request2bpp
+	call Get2bpp
 	ld de, Pokedex_ExtraTiles tile 19
 	ld hl, vTiles2 tile $6e
 	lb bc, BANK(Pokedex_ExtraTiles), 2
-	call Request2bpp	
+	call Get2bpp
 
 ; 1x1 inner corner and x1 white + x1 black vertical + horiz line
 	ld de, Pokedex_ExtraTiles tile 21
 	ld hl, vTiles2 tile $70
 	lb bc, BANK(Pokedex_ExtraTiles), 8
-	call Request2bpp
-	
+	call Get2bpp
+
 	ld a, $0
 	ldh [rVBK], a
+	call EnableLCD
+
 
 	ld a, [wCurPartySpecies]
 	ld [wCurSpecies], a
@@ -1764,7 +1769,7 @@ Pokedex_DrawDexEntryScreenBG:
 ; place species name
 	ld a, [wTempSpecies]
 	ld [wCurSpecies], a
-	farcall DisplayDexMonType_CustomGFX
+	;farcall DisplayDexMonType_CustomGFX
 	call GetPokemonName
 	hlcoord 9, 3
 	call PlaceString ; mon species	

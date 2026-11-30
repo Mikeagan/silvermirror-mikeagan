@@ -106,7 +106,7 @@ DisplayDexMonMoves::
 	ret
 
 Pokedex_Calc_LvlMovesPtr:
-	ld a, [wTempSpecies]
+	ld a, [wCurPartySpecies]
 	dec a
 	ld b, 0
 	ld c, a
@@ -115,23 +115,35 @@ Pokedex_Calc_LvlMovesPtr:
 	add hl, bc
 	ld a, BANK(EvosAttacksPointers)
 	call GetFarWord
-.SkipEvoBytes	
+.SkipEvoBytes
 	ld a, BANK("Evolutions and Attacks")
 	call GetFarByte
 	inc hl
 	and a ; cp 0
-	jr nz, .SkipEvoBytes
+	jr z, .CalcPageoffset
+	cp EVOLVE_STAT
+	jr z, .extra_skip
+	cp EVOLVE_HOLD
+	jr z, .extra_skip
+	cp EVOLVE_LOCATION
+	jr nz, .no_extra_skip
+.extra_skip
+	inc hl
+.no_extra_skip
+	inc hl
+	inc hl
+	jr .SkipEvoBytes
 .CalcPageoffset
 	call Pokedex_PrintPageNum ; page num is also returned in a
 	ld c, MAX_NUM_MOVES
 	call SimpleMultiply 
 	; double this num and add to first byte after Evo's 0
-	; for p16, triple the num
 	ld b, 0
 	ld c, a
 	add hl, bc
 	add hl, bc
 	ret
+
 
 Pokedex_Print_NextLvlMoves:
 ; Print No more than MAX_NUM_MOVES moves
@@ -435,12 +447,18 @@ Pokedex_CheckLvlUpMoves: ; used by pokedex field moves
 	and a
 	jr z, .find_move ; found end
 	cp EVOLVE_STAT
+	jr z, .extra_skip
+	cp EVOLVE_HOLD
+	jr z, .extra_skip
+	cp EVOLVE_LOCATION
 	jr nz, .no_extra_skip
+.extra_skip
 	inc hl
 .no_extra_skip
 	inc hl
 	inc hl
 	jr .skip_evo_bytes
+
 .find_move
 	ld a, BANK(EvosAttacksPointers)
 	call GetFarByte

@@ -1503,7 +1503,7 @@ Print_casinomon:
 	and a
 	jr z, .first_print_coins
 	hlcoord 2, 13
-	jr .print_map_id
+	jr .print_coins
 .first_print_coins
 	hlcoord 2, 11
 .print_coins
@@ -1516,8 +1516,11 @@ Print_casinomon:
 	ld de, .coins_text
 	call PlaceString
 
+	ld a, 1
+	ld [wPokedexEvoStage2], a
 	pop hl ; current casinomon species ptr
 	ret
+
 .coins_text:
 	db "COINS@"
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; CASINO END ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

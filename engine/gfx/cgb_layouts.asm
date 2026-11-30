@@ -496,27 +496,28 @@ _CGB_Pokedex:
 	jr .skip_type_pals
 
 .stats_page
-	hlcoord 9, 6, wAttrmap
-	lb bc, 1, 9
-	ld a, $3 ; type 2 palette
-	call FillBoxCGB
 	hlcoord 9, 5, wAttrmap
 	lb bc, 1, 9
-	ld a, $2 ; type 1 palette
+	ld a, $2 | $08 ; type 1 palette + VRAM bank 1
+	call FillBoxCGB
+	hlcoord 9, 6, wAttrmap
+	lb bc, 1, 9
+	ld a, $3 | $08 ; type 2 palette + VRAM bank 1
 	call FillBoxCGB
 	farcall LoadDexTypePals
 	jr .skip_type_pals
 
 .main_dex_page
-	hlcoord 9, 6, wAttrmap
-	lb bc, 1, 5
-	ld a, $3 ; type 2 palette
+	hlcoord 9, 4, wAttrmap
+	lb bc, 1, 4
+	ld a, $2 | $08 ; type 1 palette + VRAM bank 1
 	call FillBoxCGB
-	hlcoord 14, 6, wAttrmap
-	lb bc, 1, 5
-	ld a, $2 ; type 1 palette
+	hlcoord 13, 4, wAttrmap
+	lb bc, 1, 4
+	ld a, $3 | $08 ; type 2 palette + VRAM bank 1
 	call FillBoxCGB
 	farcall LoadDexTypePals
+
 
 .skip_type_pals
 	ld de, wOBPals1

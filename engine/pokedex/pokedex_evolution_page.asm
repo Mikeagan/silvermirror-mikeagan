@@ -125,6 +125,7 @@ DisplayDexMonEvos:
 	ld a, BANK(EvosAttacksPointers)
 	call GetFarByte ; species
 	ld [wNamedObjectIndex], a
+	ld [wTempSpecies], a
 	call GetPokemonName ; uses NamedObjectIndex
 	call EVO_gethlcoord
 	call PlaceString

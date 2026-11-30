@@ -256,21 +256,35 @@ GetDexEntryPointer::
 	ld hl, PokedexDataPointerTable
 	ld a, b
 	dec a
+	push af
 	ld d, 0
 	ld e, a
 	add hl, de
 	add hl, de
-	add hl, de
-	ld a, BANK(PokedexDataPointerTable)
-	call GetFarByte
-	ld b, a
-	inc hl
 	ld a, BANK(PokedexDataPointerTable)
 	call GetFarWord
 	ld d, h
 	ld e, l
+	pop af
+	rlca
+	rlca
+	maskbits NUM_DEX_ENTRY_BANKS
+	ld hl, .PokedexEntryBanks
+	ld b, 0
+	ld c, a
+	add hl, bc
+	ld a, BANK(PokedexDataPointerTable)
+	call GetFarByte
+	ld b, a
 	pop hl
 	ret
+
+.PokedexEntryBanks:
+	db BANK("Pokedex Entries 001-064")
+	db BANK("Pokedex Entries 065-128")
+	db BANK("Pokedex Entries 129-192")
+	db BANK("Pokedex Entries 193-251")
+
 
 String_pokemon::
 	db "POKéMON @"
@@ -609,7 +623,7 @@ _CGB_Pokedex_EvoPage_Far::
 
 	farcall InitPartyMenuOBPals
 	ld hl, .CursorPalette
-	ld de, wOBPals1 palette 7
+	ld de, wOBPals1 palette 1
 	call .LoadLocalPal
 	call CheckPokedexColor
 	farcall ApplyAttrmap
@@ -705,7 +719,7 @@ _CGB_Pokedex_PicsPage_Far::
 
 	farcall InitPartyMenuOBPals
 	ld hl, .CursorPalette
-	ld de, wOBPals1 palette 7
+	ld de, wOBPals1 palette 1
 	call _CGB_Pokedex_EvoPage_Far.LoadLocalPal
 	call CheckPokedexColor
 	farcall ApplyAttrmap

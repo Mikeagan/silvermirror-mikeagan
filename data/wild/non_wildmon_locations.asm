@@ -14,6 +14,7 @@ ENDM
 
 CasinoMons::
 	; Goldenrod Game Corner
+	map_id GOLDENROD_GAME_CORNER
 	table_width 3
 	casinomon DUNSPARCE, 2000
 	casinomon MURKROW,   3000
@@ -21,11 +22,13 @@ CasinoMons::
 	casinomon LARVITAR,  6000
 	db -1
 	; Celadon Game Corner
+	map_id CELADON_GAME_CORNER
 	casinomon CLEFAIRY,  2000
 	casinomon DRATINI,   4000
 	casinomon CHANSEY,   6000
 	casinomon PORYGON,   8000
 	db -1
+
 
 
 NPCTradeMons_Locations::
