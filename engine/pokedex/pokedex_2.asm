@@ -199,17 +199,26 @@ DisplayDexEntry:
 	call CheckCaughtMon
 	jp z, UncaughtMon_Info_Erase_PageNum ; leave if we haven't caught
 
+	; print (A) > indicator for caught mon
+	hlcoord 18, 5
+	ld [hl], $6c
+	inc hl
+	ld [hl], $60
+
 	ld a, [wCurPartySpecies]
 	ld [wCurSpecies], a
 	ld a, [wTempSpecies]
 	ld b, a
-	ld c, 0
+	ld a, [wPokedexStatus]
+	and $1
+	ld c, a
 	call GetDexEntryPagePointer
 	; b = bank, de = pointer to dex description text
 	ld a, b
 	hlcoord 2, 10
 	call PrintDexEntrySafe
 	ret
+
 
 PrintDexEntrySafe:
 ; Prints a dex entry string at bank 'a', pointer 'de', to screen 'hl',

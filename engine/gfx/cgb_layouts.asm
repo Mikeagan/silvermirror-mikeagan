@@ -520,6 +520,11 @@ _CGB_Pokedex:
 
 
 .skip_type_pals
+	hlcoord 18, 5, wAttrmap
+	lb bc, 3, 2
+	ld a, $0 | $08 ; VRAM bank 1 for (A)> and P.# tiles
+	call FillBoxCGB
+
 	ld de, wOBPals1
 	ld a, PREDEFPAL_POKEDEX
 	call GetPredefPal
@@ -533,6 +538,7 @@ _CGB_Pokedex:
 	ld a, TRUE
 	ldh [hCGBPalUpdate], a
 	ret
+
 
 _CGB_Pokedex_EvoPage:
 	farcall _CGB_Pokedex_EvoPage_Far
