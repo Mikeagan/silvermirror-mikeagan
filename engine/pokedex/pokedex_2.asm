@@ -861,47 +861,55 @@ LoadDexTypePals::
 
 
 .LoadSingleDexTypePal:
-	; Slot 1 = White
-	ldh a, [rSVBK]
-	push af
-	ld a, BANK(wBGPals1)
-	ldh [rSVBK], a
-	ld a, LOW(PALRGB_WHITE)
-	ld [de], a
-	inc de
-	ld a, HIGH(PALRGB_WHITE)
-	ld [de], a
-	inc de
-	pop af
-	ldh [rSVBK], a
-
-	; Slot 2 = TypeIconPals[c] (2 bytes)
+	; Look up 2-byte RGB color at TypeIconPals[c] in BANK(TypeIconPals)
 	ld hl, TypeIconPals
 	ld a, c
 	add a
 	ld c, a
 	ld b, 0
 	add hl, bc
-	push hl
-	push de
-	ld bc, 2
-	farcall FarCopyColorWRAM
-	pop de
+	ld a, BANK(TypeIconPals)
+	call GetFarWord ; returns 2-byte RGB color in hl
+
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+
+	; Slot 1 = White
+	ld a, LOW(PALRGB_WHITE)
+	ld [de], a
 	inc de
+	ld a, HIGH(PALRGB_WHITE)
+	ld [de], a
 	inc de
 
-	; Slot 3 = same TypeIconPals[c] (2 bytes)
-	pop hl
-	push de
-	ld bc, 2
-	farcall FarCopyColorWRAM
-	pop de
+	; Slot 2 = TypeIconPals[c]
+	ld a, l
+	ld [de], a
 	inc de
+	ld a, h
+	ld [de], a
+	inc de
+
+	; Slot 3 = same TypeIconPals[c]
+	ld a, l
+	ld [de], a
+	inc de
+	ld a, h
+	ld [de], a
 	inc de
 
 	; Slot 4 = Black
-	farcall LoadSingleBlackPal
+	xor a
+	ld [de], a
+	inc de
+	ld [de], a
+
+	pop af
+	ldh [rSVBK], a
 	ret
+
 
 EVO_LoadDexTypePals::
 	; b = Type 1 index, c = Type 2 index, de = destination wBGPals1 palette address
