@@ -513,7 +513,7 @@ Pokedex_InitAnimatedMonIcon:
 	jr nz, .evo_page
 	ld a, -1
 	ld [wStatsScreenFlags], a
-	ld d, $88
+	ld d, $78
 	ld e, $78
 	jr .setxdone
 .evo_page

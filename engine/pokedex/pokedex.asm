@@ -905,24 +905,22 @@ Pics_Page:
 	ld [wTempSpecies], a
 	call .LoadSafeBackpic
 
-	; Load "▶ CRY" (3 tiles starting at tile 25 of rangi_dex_tiles.png) into VRAM Bank 1 ($70-$72)
-	ld a, $1
-	ldh [rVBK], a
-	ld de, Pokedex_ExtraTiles tile 25
-	ld hl, vTiles2 tile $70
-	lb bc, BANK(Pokedex_ExtraTiles), 3
-	call Request2bpp
-	xor a
-	ldh [rVBK], a
+	; Place "▶CRY" at (13, 0) using standard VRAM Bank 0 font characters
+	; Place "T▶CRY" at (12, 0) to replace tile $43's vertical bar with clean "START▶CRY"
+	; Place "T▶CRY)" cleanly from (12, 0) to (17, 0)
+	hlcoord 12, 0
+	ld a, "T"
+	ld [hli], a
+	ld a, "▶"
+	ld [hli], a
+	ld a, "C"
+	ld [hli], a
+	ld a, "R"
+	ld [hli], a
+	ld a, "Y"
+	ld [hli], a
+	ld [hl], $58 ; curved text border, right at col 17
 
-	; Place "▶ CRY" at (13, 0) right after "START"
-	hlcoord 13, 0
-	ld a, $70
-	ld [hli], a
-	inc a
-	ld [hli], a
-	inc a
-	ld [hl], a
 
 	; Clear the description area (rows 9..15)
 	hlcoord 1, 9
@@ -932,7 +930,7 @@ Pics_Page:
 	; Place 6x6 Backpic directly below the Frontpic at (2, 10)
 	ld a, $20
 	ldh [hGraphicStartTile], a
-	hlcoord 2, 10
+	hlcoord 2, 9
 	lb bc, 6, 6
 	predef PlaceGraphic
 
@@ -1007,10 +1005,15 @@ Pokedex_CleanupFromPics:
 	ld a, [wPokedexEntryType]
 	cp DEXENTRY_PICS
 	ret nz
+	xor a
+	ld [wPokedexEntryType], a
 	call ClearSprites
 	callfar ClearSpriteAnims
 	call Pokedex_DrawDexEntryScreenBG
+	ld a, SCGB_POKEDEX
+	call Pokedex_GetSGBLayout
 	ret
+
 
 ;.MapText:
 ;	db "MAP@"

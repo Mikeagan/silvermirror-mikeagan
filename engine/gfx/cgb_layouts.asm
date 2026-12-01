@@ -495,17 +495,13 @@ _CGB_Pokedex:
 	ld a, $0 ; text palette
 	call FillBoxCGB
 
-	; On PICS page, color the 6x6 back sprite at (2, 10) and enable VRAM bank 1 for "▶ CRY" at (13, 0)
+	; On PICS page, color the 6x6 back sprite at (2, 10) with mon palette 1 + VRAM bank 1
 	ld a, [wPokedexEntryType]
 	cp DEXENTRY_PICS
 	jr nz, .not_pics_page
-	hlcoord 2, 10, wAttrmap
+	hlcoord 2, 9, wAttrmap
 	lb bc, 6, 6
 	ld a, $1 | $08 ; mon palette + VRAM bank 1
-	call FillBoxCGB
-	hlcoord 13, 0, wAttrmap
-	lb bc, 1, 3
-	ld a, $0 | $08 ; dex palette + VRAM bank 1
 	call FillBoxCGB
 .not_pics_page
 
