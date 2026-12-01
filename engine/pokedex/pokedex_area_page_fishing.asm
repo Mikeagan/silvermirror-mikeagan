@@ -106,11 +106,11 @@ Pokedex_DetailedArea_rods:
 	add hl, de
 	add hl, de
 	ld a, BANK(FishGroups_Names)
-	call GetFarWord ;; 
-	ld d, h 
+	call GetFarWord
+	ld d, h
 	ld e, l
 	ld a, BANK(FishGroups_Names)
-	hlcoord 8 , 9 ; we want allllll the chars we can have
+	hlcoord 5, 9 ; 15 tiles available (cols 5..19) so long names like "QWILFISH SWARM" fit on 1 line
 	pop bc ; line counter, rod in b, maps in c
 	push bc
 	call PlaceFarString
@@ -119,7 +119,7 @@ Pokedex_DetailedArea_rods:
 	push bc
 	push de
 	push hl
-	hlcoord 2, 9
+	hlcoord 1, 9
 	ld de, .group_text
 	call PlaceString
 	pop hl
@@ -174,7 +174,7 @@ Pokedex_DetailedArea_rods:
 .rods_text:
 	db " RODS    @"
 .group_text:
-	db "GROUP:@"
+	db "GRP:@"
 Fishing_Print_Rod:
 	; day (e) /nite (d) encounter rates
 	ld a, [wPokedexEvoStage3]
@@ -466,8 +466,6 @@ Dex_FishTimeGroupsGet:
 	ret
 
 Adjust_percent_fish:
-	; hMultiplicand 
-	; hMultiplier. Result in hProduct.
 	push hl
 	push bc
 	push de
@@ -475,8 +473,6 @@ Adjust_percent_fish:
 	ld a, 100
 	ldh [hMultiplier], a
 	call Multiply
-	; Divide hDividend length b (max 4 bytes) by hDivisor. Result in hQuotient.
-	; All values are big endian.
 	ld b, 2
 	ld a, 255
 	ldh [hDivisor], a
@@ -484,13 +480,13 @@ Adjust_percent_fish:
 	pop de
 	pop bc
 	pop hl
+	ldh a, [hRemainder]
+	cp 128
 	ldh a, [hQuotient + 3]
-	cp 100
-	ret z
-	cp 0
-	ret z
+	ret c
 	inc a
 	ret
+
 
 Fishing_MonIndex_Addr:
 	; clobbers bc and de

@@ -767,12 +767,11 @@ GetPreEvolution::
 	cp EVOLVE_STAT
 	jr z, .extra_parameter
 	cp EVOLVE_HOLD
-	jr z, .extra_parameter
-	cp EVOLVE_LOCATION
 	jr nz, .no_extra_parameter
 .extra_parameter
 	inc hl
 .no_extra_parameter
+
 	inc hl
 	ld a, BANK(EvosAttacksPointers)
 	call GetFarByte
@@ -789,7 +788,7 @@ GetPreEvolution::
 .no_evolve
 	inc c
 	ld a, c
-	cp NUM_POKEMON
+	cp CELEBI;cp NUM_POKEMON
 	jr c, .loop
 	and a
 	ret

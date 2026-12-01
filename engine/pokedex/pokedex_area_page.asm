@@ -295,81 +295,70 @@ Dex_FindFirstList:
 	ld a, DEXENTRY_AREA_GIFTMONS
 	ret
 
-
 Print_area_entry:
-; morn,day,nite,space,map name
-; time of day
-	push hl ; pointer to map groupnum/name
-	push bc ; b has morn encounter rate, c is current print line?
-	push de ; day (e) /nite (d) encounter rates
-	hlcoord 2, 10 ; same position regardless
-	call DexEntry_adjusthlcoord ; current print line needs to be in c
-	ld [hl], $65 ; day icon tile
-	ld de, 6
-	add hl, de
+; day (e), nite (d), map name (hl)
+	push hl ; pointer to map group/num
+	push bc ; c = current print line
+	push de ; e = day %, d = nite %
+
+	hlcoord 3, 10
+	call DexEntry_adjusthlcoord
 	ld [hl], $6b ; day icon tile
+	ld de, 8
 	add hl, de
-	ld [hl], $6c ; nite icon tile 
-	hlcoord 6, 10
-	call DexEntry_adjusthlcoord ; current print line needs to be in c
+	ld [hl], $6c ; nite icon tile
+
+	hlcoord 7, 10
+	call DexEntry_adjusthlcoord
 	ld [hl], "<%>"
-	ld de, 6
+	ld de, 8
 	add hl, de
 	ld [hl], "<%>"
-	add hl, de
-	ld [hl], "<%>"
-.time_done
-	pop de ; nite encounter %
-	push de
-; encounter % for nite
-	ld a, d
-	ld [wTextDecimalByte], a
-	ld de, wTextDecimalByte
-	hlcoord 15, 10
-	call DexEntry_adjusthlcoord ; current print line needs to be in c
-	lb bc, 1, 3
-	call PrintNum
-; encounter rate for day
-	pop de
-	pop bc
+
+	pop de ; e = day %, d = nite %
+	pop bc ; c = current print line
 	push bc
+	push de
+
+; encounter % for day (e)
 	ld a, e
 	ld [wTextDecimalByte], a
 	ld de, wTextDecimalByte
-	hlcoord 9, 10
-	call DexEntry_adjusthlcoord ; current print line needs to be in c
+	hlcoord 4, 10
+	call DexEntry_adjusthlcoord
 	lb bc, 1, 3
 	call PrintNum
-; encounter rate for morn
-	pop bc
+
+	pop de ; e = day %, d = nite %
+	pop bc ; c = current print line
 	push bc
-	ld a, b
+
+; encounter % for nite (d)
+	ld a, d
 	ld [wTextDecimalByte], a
 	ld de, wTextDecimalByte
-	hlcoord 3, 10
-	call DexEntry_adjusthlcoord ; current print line needs to be in c
+	hlcoord 12, 10
+	call DexEntry_adjusthlcoord
 	lb bc, 1, 3
 	call PrintNum
-	pop bc
 
-; map name
-	ld a, BANK(JohtoGrassWildMons)
-	pop hl
+	pop bc ; c = current print line
+	pop hl ; pointer to map group/num
 	push bc
+	ld a, BANK(JohtoGrassWildMons)
 	call GetFarWord
 	pop bc
-	ld d, h 
+	ld d, h
 	ld e, l
 	farcall GetMapGroupNum_Name
-	; map name ptr is in de
-	hlcoord 2 , 9
-	call DexEntry_adjusthlcoord ; current print line needs to be in c
+	hlcoord 2, 9
+	call DexEntry_adjusthlcoord
 	ld a, BANK(MapGroupNum_Names)
 	push bc
 	call PlaceFarString
 	ld c, 4
 	call DelayFrames
-	pop bc ; line counter
+	pop bc
 	ret
 
 DexArea_IncWildMonIndex:
@@ -453,19 +442,14 @@ Pokedex_DetailedArea_grass:
 	inc hl
 	inc hl ; should now point to lvl of encounter slot
 	inc hl ; now pointing to species
-; morn
-	ld a, 0 ; morn
-	call Pokedex_Parse_grass ; encounter % in a
-	ld b, a
-	ld a, 1 ; day
+; day (index 0 in Silver Mirror)
+	xor a ; day
 	call Pokedex_Parse_grass ; encounter % in a
 	ld e, a
-	ld a, 2 ; nite
+; nite (index 1 in Silver Mirror)
+	ld a, 1 ; nite
 	call Pokedex_Parse_grass ; encounter % in a
 	ld d, a
-	ld a, b
-	and a
-	jr nz, .print
 	ld a, e
 	and a
 	jr nz, .print
@@ -528,28 +512,26 @@ Pokedex_DetailedArea_grass:
 	; db "GRASS/WALKING@"
 
 Pokedex_Parse_grass:
-	push hl ; first species byte in morn
+	push hl ; first species byte in day
 	push bc ; current print line
-	ld c, 14 ; 7 entries * 2 bytes
+	ld c, NUM_GRASSMON * 2 ; 10 entries * 2 bytes = 20 in Silver Mirror
 	call SimpleMultiply
 	ld b, 0
 	ld c, a ; time of day adjustment
 	add hl, bc
-	ld c, 0; up to NUM_GRASSMON ; * 3 ; total mon entries, morn/day/nite, 7 per
+	ld c, 0 ; up to NUM_GRASSMON (10)
 	ld b, 0 ; for calcing encounter %
-	; 30%, 30%, 20%, 10%, 5%, 4%, 1%
 	push bc ; % and NUM_GRASSMON
 .map_loop
 	ld a, BANK(JohtoGrassWildMons)
-	call GetFarByte ; bkup hl and change to getfarword for pk16?
+	call GetFarByte
 	; a is species
 	inc hl ; pointing to next mon lvl
 	inc hl ; pointing to next mon species
-	; a is mon species 
 	ld d, a
 	ld a, [wCurSpecies]
 	pop bc ; % and NUM_GRASSMON
-	cp d ; mon species 
+	cp d ; mon species
 	jr nz, .not_match
 	call Add_encounter_percent_grass
 	add b
@@ -559,15 +541,16 @@ Pokedex_Parse_grass:
 	push bc ; % and NUM_GRASSMON
 	ld a, c
 	cp NUM_GRASSMON
-	jr z, .map_loop_end ; end of day group
+	jr z, .map_loop_end ; end of time-of-day group
 	jr .map_loop
 
-.map_loop_end ; reach end of day group
+.map_loop_end
 	pop bc ; % and NUM_GRASSMON
 	ld a, b ; %
 	pop bc ; print line, do not modify
-	pop hl ; first species byte in morn
+	pop hl ; first species byte in day
 	ret
+
 
 Grass_check_any_remaining:
 	push hl ; pointing to next index's first entry byte: map group/num
@@ -578,20 +561,15 @@ Grass_check_any_remaining:
 	ld bc, 6
 	add hl, bc
 	push hl ; now pointing to species
-; morn
-	ld a, 0 ; morn
-	call Pokedex_Parse_grass ; encounter % in a
-	ld b, a
-	ld a, 1 ; day
+; day
+	xor a
 	call Pokedex_Parse_grass ; encounter % in a
 	ld e, a
-	ld a, 2 ; nite
+; nite
+	ld a, 1
 	call Pokedex_Parse_grass ; encounter % in a
 	ld d, a
-	ld a, b
 	pop hl ; now pointing to species
-	and a
-	jr nz, .entries_remaining
 	ld a, e
 	and a
 	jr nz, .entries_remaining
@@ -599,23 +577,22 @@ Grass_check_any_remaining:
 	and a
 	jr nz, .entries_remaining
 	ld b, 0
-	ld c, GRASS_WILDDATA_LENGTH - 6 ; to be at the right pointer to read the -1 if it's there, aka the mapgroup/num ptr
-	add hl, bc ; increment index without touching our wram index
-	; check to see if we've reached the end of the wild data file, -1
+	ld c, GRASS_WILDDATA_LENGTH - 6
+	add hl, bc
 	ld a, BANK(JohtoGrassWildMons)
 	call GetFarByte ; hl is preserved
 	cp -1
 	jr nz, .landmark_loop
-	xor a ; ret with 0 means none left, shift to next area category
+	xor a
 .done
 	pop bc
 	pop de
 	pop hl
 	ret
 .entries_remaining
-; since we've been incrementing the index, it now doesn't have to do so much searching to "find" this pointer again
-	ld a, 1 ; if a is not 0 when we return, it means that the pokemon is ahead in an upcoming entry, increment page and index
+	ld a, 1
 	jr .done
+
 
 Add_encounter_percent_grass:
 	; total in b
@@ -930,29 +907,26 @@ Dex_Check_Grass:
 	ret
 
 Pokedex_LookCheck_grass:
-	ld bc, 0; up to NUM_GRASSMON ; * 3 ; total mon entries, morn/day/nite, 7 per
-	; push bc ; up to NUM_GRASSMON * 3
+	ld bc, 0 ; up to NUM_GRASSMON * 2 (day / nite)
 	push af ; bank
 .map_loop
 	pop af
 	push af
 	push bc
-	call GetFarByte ; bkup hl and change to getfarword for pk16?
+	call GetFarByte
 	; a is species
 	inc hl ; pointing to next mon lvl
 	inc hl ; pointing to next mon species
-	; a is mon species 
 	ld d, a
 	ld a, [wCurSpecies]
 	pop bc
 	cp d
 	jr z, .found
-	; pop bc ; % and NUM_GRASSMON
 	inc c
-	push bc ; % and NUM_GRASSMON
+	push bc
 	ld a, c
-	cp NUM_GRASSMON * 3
-	jr z, .map_loop_end ; end of wildmon entry, species not found in any time
+	cp NUM_GRASSMON * 2
+	jr z, .map_loop_end ; end of wildmon entry, species not found in day or nite
 	pop bc
 	jr .map_loop
 .map_loop_end
@@ -964,6 +938,8 @@ Pokedex_LookCheck_grass:
 	pop af
 	xor a
 	ret
+
+
 
 Dex_Check_Surf:
 	; hl is JohtoGrassWildMons, KantoGrassWildMons, or SwarmGrassWildMons
@@ -1043,36 +1019,26 @@ Pokedex_LookCheck_surf:
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; BUG CATCHING CONTEST ;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 Dex_Check_bugcontest:
 	ld hl, ContestMons
-; ContestMons:
-; 	;   %, species,   min, max
-; 	db 20, CATERPIE,    7, 18
-
-; given 'hl', point in ContestMons, check for any further matching mons
-; return zero in 'a' if found, else 1 in 'a'
+	ld b, 10 ; Silver Mirror has 10 ContestMons entries (no -1 terminator before Safari1)
 .loop
-	ld a, BANK(ContestMons)
-	call GetFarByte ;; will be -1 at the end, otherwise it's the % chance to encounter
-	cp -1
-	jr z, .notfound
-	; we arent at the end, so increment ptr by 1 and check species, that's all we care about
 	inc hl
 	ld a, BANK(ContestMons)
-	call GetFarByte ;; will be -1 at the end, otherwise it's the % chance to encounter
-	ld c, a ; pokemon species of entry in ContestMons
-	ld a, [wCurSpecies] ; current pokedex entry species
+	call GetFarByte
+	ld c, a ; pokemon species
+	ld a, [wCurSpecies]
 	cp c
 	jr z, .found
-	; species didnt match, inc hl by 3, need to check for -1
 	inc hl
 	inc hl
 	inc hl
-	jr .loop
+	dec b
+	jr nz, .loop
+	ld a, 1
+	ret
 .found
 	xor a
 	ret
-.notfound
-	ld a, 1
-	ret
+
 
 Pokedex_DetailedArea_bugcontest:
 	call Dex_Check_bugcontest
@@ -1103,28 +1069,26 @@ Pokedex_DetailedArea_bugcontest:
 
 	ld hl, ContestMons
 	ld e, 0
+	ld b, 10 ; Silver Mirror has 10 ContestMons entries before Safari1
 .loop
 	ld a, BANK(ContestMons)
-	call GetFarByte ;; will be -1 at the end, otherwise it's the % chance to encounter
+	call GetFarByte
 	ld d, a ; encounter %
-	cp -1
-	jr z, .done
-	; we arent at the end, so increment ptr by 1 and check species, that's all we care about
 	inc hl
 	ld a, BANK(ContestMons)
-	call GetFarByte ;; will be -1 at the end, otherwise it's the % chance to encounter
-	ld c, a ; pokemon species of entry in ContestMons
-	ld a, [wCurSpecies] ; current pokedex entry species
+	call GetFarByte
+	ld c, a ; pokemon species
+	ld a, [wCurSpecies]
 	cp c
 	jr z, .found
-	; species didnt match, inc hl by 3, need to check for -1
 .continue
 	inc hl
 	inc hl
 	inc hl
-	jr .loop
+	dec b
+	jr nz, .loop
+	jr .done
 .found
-	; 'e' is the accumulated %, in case of multiple species entries
 	ld a, d
 	add e
 	ld e, a
@@ -1153,33 +1117,30 @@ Pokedex_DetailedArea_bugcontest:
 .String_Saturday:
 	db " Saturdays@"
 
+
 BugContest_Print:
-	ld b, e ; encounter %
-	hlcoord 2, 14 ; same position regardless
-	ld [hl], $65 ; day icon tile
-	ld de, 6
-	add hl, de
-	ld [hl], $6b ; day icon tile
-	add hl, de
-	ld [hl], $6c ; nite icon tile 
-	hlcoord 6, 14
-	ld [hl], "<%>"
-	ld de, 6
-	add hl, de
-	ld [hl], "<%>"
-	add hl, de
-	ld [hl], "<%>"
-	ld a, b ; encounter %
+	ld a, e ; encounter %
 	ld [wTextDecimalByte], a
+	hlcoord 3, 14
+	ld [hl], $6b ; day icon tile
+	ld de, 8
+	add hl, de
+	ld [hl], $6c ; nite icon tile
+	hlcoord 7, 14
+	ld [hl], "<%>"
+	ld de, 8
+	add hl, de
+	ld [hl], "<%>"
 	ld de, wTextDecimalByte
-	hlcoord 15, 14
+	hlcoord 4, 14
 	lb bc, 1, 3
 	call PrintNum
-	hlcoord 9, 14
-	call PrintNum
-	hlcoord 3, 14
+	ld de, wTextDecimalByte
+	hlcoord 12, 14
+	lb bc, 1, 3
 	call PrintNum
 	ret
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; CONTEST END ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; ROAMING ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; wRoamMon1:: roam_struct wRoamMon1

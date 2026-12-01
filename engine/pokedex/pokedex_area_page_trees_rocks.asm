@@ -169,57 +169,48 @@ AnyRemaining_trees:
 Print_Trees_Rocksmash:
 ; map info in de, encounter % in wPokedexEvoStage3
 	farcall GetMapGroupNum_Name ; map info needs to be in de
-	; map name ptr is in de
-	hlcoord 2 , 9
+	hlcoord 2, 9
 	ld a, [wPokedexEvoStage2] ; lines printed
 	ld c, a
-	call DexEntry_adjusthlcoord ; current print line needs to be in c
+	call DexEntry_adjusthlcoord
 	ld a, BANK(MapGroupNum_Names)
 	call PlaceFarString
 
-	hlcoord 2, 10 ; same position regardless
+	hlcoord 3, 10
 	ld a, [wPokedexEvoStage2] ; lines printed
-	ld c, a	
-	call DexEntry_adjusthlcoord ; current print line needs to be in c
-	ld [hl], $65 ; day icon tile
-	ld de, 6
-	add hl, de
+	ld c, a
+	call DexEntry_adjusthlcoord
 	ld [hl], $6b ; day icon tile
+	ld de, 8
 	add hl, de
-	ld [hl], $6c ; nite icon tile 
-	hlcoord 6, 10
+	ld [hl], $6c ; nite icon tile
+
+	hlcoord 7, 10
 	ld a, [wPokedexEvoStage2] ; lines printed
-	ld c, a		
-	call DexEntry_adjusthlcoord ; current print line needs to be in c
+	ld c, a
+	call DexEntry_adjusthlcoord
 	ld [hl], "<%>"
-	ld de, 6
-	add hl, de
-	ld [hl], "<%>"
+	ld de, 8
 	add hl, de
 	ld [hl], "<%>"
 
 	ld de, wPokedexEvoStage3 ; encounter %
-	hlcoord 3, 10
+	hlcoord 4, 10
 	ld a, [wPokedexEvoStage2] ; lines printed
-	ld c, a	
-	call DexEntry_adjusthlcoord ; current print line needs to be in c
+	ld c, a
+	call DexEntry_adjusthlcoord
 	lb bc, 1, 3
 	call PrintNum
 
-	hlcoord 9, 10
+	ld de, wPokedexEvoStage3 ; encounter %
+	hlcoord 12, 10
 	ld a, [wPokedexEvoStage2] ; lines printed
-	ld c, a		
-	call DexEntry_adjusthlcoord ; current print line needs to be in c
-	lb bc, 1, 3
-	call PrintNum
-
-	hlcoord 15, 10
-	ld a, [wPokedexEvoStage2] ; lines printed
-	ld c, a		
-	call DexEntry_adjusthlcoord ; current print line needs to be in c
+	ld c, a
+	call DexEntry_adjusthlcoord
 	lb bc, 1, 3
 	call PrintNum
 	ret
+
 
 Print_TreeTitle:
 	ld a, [wPokedexEntryType]
@@ -386,7 +377,7 @@ Pokedex_DetailedArea_rocksmash:
 	ld a, BANK(RockMonMaps)
 	call GetFarByte ; ROCKSMASH_SETS index
 	; set up hl based on index
-	ld hl, RockSmashMons
+	ld hl, TreeMons;ld hl, RockSmashMons
 	ld bc, 2 ; table of ptrs
 	call AddNTimes  	
 	; check the set for species match
@@ -470,7 +461,7 @@ AnyRemaining_RockSmash:
 	ld a, BANK(RockMonMaps)
 	call GetFarByte ; ROCKSMASH_SETS index
 	; set up hl based on index
-	ld hl, RockSmashMons
+	ld hl, TreeMons;ld hl, RockSmashMons
 	ld bc, 2 ; table of ptrs
 	call AddNTimes  	
 	; check the set for species match	

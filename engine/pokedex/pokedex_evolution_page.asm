@@ -35,6 +35,8 @@ DisplayDexMonEvos:
 .dont_arrow_stage1	
 	hlcoord 6, 2
 	call EVO_sethlcoord
+	ld a, [wCurPartySpecies]
+	ld [wNamedObjectIndex], a
 	call GetPokemonName
 	call PlaceString
 	ld a, -1
@@ -115,8 +117,6 @@ DisplayDexMonEvos:
 	jr z, .extra_byte1
 	cp EVOLVE_HOLD
 	jr z, .extra_byte1
-	cp EVOLVE_LOCATION
-	jr nz, .no_extra1
 .extra_byte1
 	inc hl
 .no_extra1
@@ -149,6 +149,8 @@ DisplayDexMonEvos:
 	call EVO_place_Mon_Types
 	call EVO_place_Mon_Icon
 	call EVO_inchlcoord
+	ld hl, wStatsScreenFlags
+	inc [hl]
 
 ; done printing species
 	pop hl ; manner of evo byte +1
@@ -179,8 +181,6 @@ DisplayDexMonEvos:
 	cp EVOLVE_STAT
 	jr z, .extra_byte2
 	cp EVOLVE_HOLD
-	jr z, .extra_byte2
-	cp EVOLVE_LOCATION
 	jr nz, .no_extra2
 .extra_byte2
 	inc hl
@@ -224,8 +224,6 @@ DisplayDexMonEvos:
 	cp EVOLVE_STAT
 	jr z, .extra_byte3
 	cp EVOLVE_HOLD
-	jr z, .extra_byte3
-	cp EVOLVE_LOCATION
 	jr nz, .no_extra3
 .extra_byte3
 	inc hl
@@ -865,8 +863,6 @@ EVO_set_multi_page_ptr:
 	jr z, .extra_byte_m1
 	cp EVOLVE_HOLD
 	jr z, .extra_byte_m1
-	cp EVOLVE_LOCATION
-	jr nz, .no_extra1
 .extra_byte_m1
 	inc hl
 .no_extra1
@@ -882,8 +878,6 @@ EVO_set_multi_page_ptr:
 	jr z, .extra_byte_m2
 	cp EVOLVE_HOLD
 	jr z, .extra_byte_m2
-	cp EVOLVE_LOCATION
-	jr nz, .no_extra2
 .extra_byte_m2
 	inc hl
 .no_extra2
@@ -1011,6 +1005,8 @@ EVO_Draw_border:
 	hlcoord 19, 17
 	ld [hl], $40
 
+	xor a
+	ldh [rVBK], a
 	call WaitBGMap
 	ret
 .back_page_text:

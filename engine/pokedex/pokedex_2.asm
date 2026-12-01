@@ -640,32 +640,38 @@ _CGB_Pokedex_EvoPage_Far::
 	call .LoadMonPalFromBank2
 .skip_stage3
 
-	farcall WipeAttrmap
-	hlcoord 1, 2, wAttrmap
-	lb bc, 4, 4
-	ld a, $1
+	; Entire EVO screen uses VRAM Bank 1 ($08) for FontInversed, ExtraTiles, borders, and type badges
+	hlcoord 0, 0, wAttrmap
+	lb bc, SCREEN_HEIGHT, SCREEN_WIDTH
+	ld a, $08 ; palette 0 + VRAM bank 1
 	call FillBoxCGB
 
-	hlcoord 1, 7, wAttrmap
-	lb bc, 4, 4
-	ld a, $2
+	; Slot 0 (Stage 1, rows 2..3, cols 16..19): type badges use palette 1 + VRAM bank 1
+	hlcoord 16, 2, wAttrmap
+	lb bc, 2, 4
+	ld a, $1 | $08
 	call FillBoxCGB
 
-	hlcoord 1, 12, wAttrmap
-	lb bc, 4, 4
-	ld a, $3
+	; Slot 1 (rows 6..7, cols 16..19): type badges use palette 2 + VRAM bank 1
+	hlcoord 16, 6, wAttrmap
+	lb bc, 2, 4
+	ld a, $2 | $08
+	call FillBoxCGB
+
+	; Slot 2 (rows 10..11, cols 16..19): type badges use palette 3 + VRAM bank 1
+	hlcoord 16, 10, wAttrmap
+	lb bc, 2, 4
+	ld a, $3 | $08
+	call FillBoxCGB
+
+	; Slot 3 (rows 14..15, cols 16..19): type badges use palette 4 + VRAM bank 1
+	hlcoord 16, 14, wAttrmap
+	lb bc, 2, 4
+	ld a, $4 | $08
 	call FillBoxCGB
 
 	farcall InitPartyMenuOBPals
-	ld hl, .CursorPalette
-	ld de, wOBPals1 palette 1
-	call .LoadLocalPal
-	call CheckPokedexColor
-	farcall ApplyAttrmap
-	farcall ApplyPals
-	ld a, TRUE
-	ldh [hCGBPalUpdate], a
-	ret
+
 
 .LoadMonPalFromBank2:
 	; hl = 4-byte mon palette in BANK(PokemonPalettes), de = destination in wBGPals1
