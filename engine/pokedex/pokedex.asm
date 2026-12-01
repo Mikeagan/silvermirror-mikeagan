@@ -373,7 +373,7 @@ Pokedex_UpdateDexEntryScreen:
 	jr nz, .do_menu_action
 	ld a, [hl] ;
 	and START ;
-	jp nz, Area_Page_map ; .toCry ;
+	jr nz, .start_pressed;jp nz, Area_Page_map ; .toCry ;
 	ld a, [hl]
 	and SELECT ;
 	call nz, Pokedex_toggle_shininess_Entry
@@ -387,6 +387,14 @@ Pokedex_UpdateDexEntryScreen:
 	ld hl, DexEntryScreen_MenuActionJumptable
 	call Pokedex_LoadPointer
 	jp hl
+	
+.start_pressed
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jp nz, Area_Page_map
+	call Pokedex_GetSelectedMon
+	call PlayMonCry
+	ret
 
 .return_to_prev_screen
 	ld a, [wLastVolume]
@@ -402,6 +410,23 @@ Pokedex_UpdateDexEntryScreen:
 	ret
 
 Pokedex_Page:
+	call Pokedex_CleanupFromPics
+	ld a, [wPokedexEntryType]
+	and a
+	jr z, .toggle_lore_page
+	xor a
+	ld [wPokedexEntryType], a
+	ld [wPokedexEntryPageNum], a
+	hlcoord 1, 9
+	lb bc, 7, 18
+	call ClearBox
+	call Pokedex_GetSelectedMon
+	ld [wPrevDexEntry], a
+	farcall DisplayDexEntry
+	call WaitBGMap
+	ret
+
+.toggle_lore_page
 	hlcoord 9, 6
 	lb bc, 2, 11 ; clears cols 9..19 on rows 6..7 (or use lb bc, 2, 9 to keep cols 18..19)
 	call ClearBox
@@ -413,6 +438,7 @@ Pokedex_Page:
 	farcall DisplayDexEntry
 	call WaitBGMap
 	ret
+
 
 Pokedex_toggle_shininess_Entry:
 	call Pokedex_toggle_shininess1
@@ -628,12 +654,14 @@ Handle_Button_Banner:
 	ret
 
 BaseStat_Page:
+	call Pokedex_CleanupFromPics
 	call Handle_Button_Banner
 	call Pokedex_GetSelectedMon
 	farcall DisplayDexMonStats
 	ret
 
 Moves_Page:
+	call Pokedex_CleanupFromPics
 	call Handle_Button_Banner
 	call Pokedex_GetSelectedMon
 	farcall DisplayDexMonMoves
@@ -644,6 +672,7 @@ Moves_Page:
 	ret
 
 Area_Page:
+	call Pokedex_CleanupFromPics
 	ld a, [wPrevDexEntryJumptableIndex] ; same ram as wStatsScreenFlags
 	push af
 	call Pokedex_GetSelectedMon
@@ -853,161 +882,61 @@ Evos_Page:
 	ld [wCurDamage], a
 	jp .nextpage_jump
 
-; SpriteAnim:
+
+
 Pics_Page:
-	ld a, [wPrevDexEntryJumptableIndex] ; same ram as wStatsScreenFlags
-	ld b, a
-	ld a, [wPokedexEntryType]
-	ld c, a
-	ld a, [wPokedexEntryPageNum]
-	ld d, a
-	push bc
-	push de
-	ld a, [wLastDexMode]
-	cp -1
-	jr z, .handle_recursed
-	cp -2
-	jr z, .skip
-	ld a, [wCurDexMode]
-	ld [wLastDexMode], a
-	jr .skip
-.handle_recursed
-	ld a, -2
-	ld [wLastDexMode], a
-.skip
-	call LoadTilemapToTempTilemap
-	hlcoord 0, 0
-	lb bc, SCREEN_HEIGHT, SCREEN_WIDTH
-	call ClearBox	
-	call Pokedex_BlackOutBG
-	farcall HDMATransferTilemapToWRAMBank3	
-	call ClearSprites
-	call DisableSpriteUpdates
-	callfar ClearSpriteAnims2
+	; Switch entry type to DEXENTRY_PICS so UP/DOWN scrolling stays on PICS
+	ld a, DEXENTRY_PICS
+	ld [wPokedexEntryType], a
 	xor a
+	ld [wPokedexEntryPageNum], a
 	ldh [hBGMapMode], a
-	ldh [hSCX], a
-	ld a, $7
-	ldh [hWX], a
-	ld a, $90
-	ldh [hWY], a
 
+	; Clear any leftover sprite animations before redrawing
+	call ClearSprites
+	callfar ClearSpriteAnims
+
+	; Redraw the standard INFO frame & top header (frontpic, name, number, divider, bottom bar)
+	call Pokedex_DrawDexEntryScreenBG
+	call Pokedex_LoadSelectedMonTiles
+
+	; Load 6x6 Backpic into VRAM Bank 1 (vTiles2 tile $00-$23) so ZERO UI/border tiles are overwritten!
+	call Pokedex_GetSelectedMon
+	ld [wTempSpecies], a
+	call .LoadSafeBackpic
+
+	; Load "▶ CRY" (3 tiles starting at tile 25 of rangi_dex_tiles.png) into VRAM Bank 1 ($70-$72)
 	ld a, $1
-	ldh [rVBK], a ; Switch to VRAM 1
-
-; Load skinny side color border
-	ld de, Pokedex_ExtraTiles tile 37
-	ld hl, vTiles2 tile $7e ; same as EVO page
-	lb bc, BANK(Pokedex_ExtraTiles), 1
-	call Request2bpp
-	ld de, Pokedex_ExtraTiles tile 19
-	ld hl, vTiles2 tile $6e
-	lb bc, BANK(Pokedex_ExtraTiles), 2
-	call Request2bpp
-
-; 1x1 inner corner and x1 white + x1 black vertical + horiz line
-	ld de, Pokedex_ExtraTiles tile 21
+	ldh [rVBK], a
+	ld de, Pokedex_ExtraTiles tile 25
 	ld hl, vTiles2 tile $70
-	lb bc, BANK(Pokedex_ExtraTiles), 8
+	lb bc, BANK(Pokedex_ExtraTiles), 3
 	call Request2bpp
-
-	ld a, $0
+	xor a
 	ldh [rVBK], a
 
-	ld a, [wCurPartySpecies]
-	ld [wCurSpecies], a
-	ld [wTempSpecies], a
-	ld [wTempMonSpecies], a
-	call GetBaseData
-	ld a, SCGB_POKEDEX_PICS
-	call Pokedex_GetSGBLayout
-	call Pokedex_GetSelectedMon
+	; Place "▶ CRY" at (13, 0) right after "START"
+	hlcoord 13, 0
+	ld a, $70
+	ld [hli], a
+	inc a
+	ld [hli], a
+	inc a
+	ld [hl], a
 
-	hlcoord 0, 0
-	lb bc, SCREEN_HEIGHT, SCREEN_WIDTH
-	call ClearBox	
+	; Clear the description area (rows 9..15)
+	hlcoord 1, 9
+	lb bc, 7, 18
+	call ClearBox
 
-	hlcoord 6, 11
-	call GetPokemonName
-	call PlaceString	
-	farcall Pokedex_PlaceBackPic
-	xor a
-	ld [wStatsScreenFlags], a
-	farcall Pokedex_PlaceAnimatedFrontpic
-	farcall Dex_Pics_DrawBorder	
-	call WaitBGMap
-	farcall Pokedex_place_Mon_Icon
-	callfar PlaySpriteAnimations
-	farcall Pokedex_PlayMonCry_AnimateFrontpic
-.spritepage_loop
-	callfar PlaySpriteAnimations
-	call JoyTextDelay
-	ld hl, hJoyPressed
-	ld a, [hl]
-	and SELECT ; toggle shininess
-	jp nz, .toggle_shininess
-	ld a, [hl]
-	and START
-	call nz, .toCry
-	ld a, [hl]
-	bit B_BUTTON_F, a
-	jr nz, .sprite_b
-	ld hl, hJoyLast
-	ld a, [hl]
-	and D_UP
-	jr nz, .up_or_down_pressed
-	ld a, [hl]
-	and D_DOWN
-	jr nz, .up_or_down_pressed
-	call DelayFrame
-	jr .spritepage_loop
-.up_or_down_pressed
-	ld a, -1
-	ld [wLastDexMode], a
-	call Pokedex_NextOrPreviousDexEntry
-	call Pokedex_GetSelectedMon
-	ld [wCurPartySpecies], a
-	pop de
-	pop bc
-	ld a, b
-	ld [wPrevDexEntryJumptableIndex], a ; same ram as wStatsScreenFlags
-	ld a, c
-	ld [wPokedexEntryType], a
-	ld a, d
-	ld [wPokedexEntryPageNum], a
-	jp Pics_Page
-.sprite_b
-	call Pokedex_BlackOutBG
-	call DelayFrame
-	xor a
-	ldh [hBGMapMode], a
-	call ClearSprites
-	call Pokedex_LoadCurrentFootprint
-	call Pokedex_DrawFootprint
-	call Pokedex_LoadPageNums
-	ld a, $90
-	ldh [hWY], a
-	ld a, POKEDEX_SCX
-	ldh [hSCX], a
-	farcall DrawDexEntryScreenRightEdge
-	call DelayFrame
-	call Pokedex_RedisplayDexEntry
-	call Pokedex_LoadSelectedMonTiles
-	call Pokedex_GetSelectedMon
-	ld [wCurPartySpecies], a
-	ld a, SCGB_POKEDEX
-	call Pokedex_GetSGBLayout
-	pop de
-	pop bc
-	ld a, b
-	ld [wPrevDexEntryJumptableIndex], a ; same ram as wStatsScreenFlags
-	ld a, c
-	ld [wPokedexEntryType], a
-	ld a, d
-	ld [wPokedexEntryPageNum], a
-	ld a, [wLastDexMode]
-	cp -2
-	jp z, Pokedex_ReinitDexEntryScreen
+	; Place 6x6 Backpic directly below the Frontpic at (2, 10)
+	ld a, $20
+	ldh [hGraphicStartTile], a
+	hlcoord 2, 10
+	lb bc, 6, 6
+	predef PlaceGraphic
+
+	; Restore shiny star icon if active
 	hlcoord 8, 1
 	ld a, [wPokedexShinyToggle]
 	bit 0, a
@@ -1018,25 +947,80 @@ Pics_Page:
 	ld [hl], " "
 .shiny_done
 	call WaitBGMap
-	ret
-.toggle_shininess:
+	ld a, SCGB_POKEDEX
+	call Pokedex_GetSGBLayout
+
+	; Load Party Menu Mon Icon cleanly at bottom-right (where back sprite used to be)
+	call Pokedex_GetSelectedMon
+	ld [wTempSpecies], a
+	ld [wTempIconSpecies], a
 	xor a
-	ldh [hBGMapMode], a
-	call Pokedex_toggle_shininess_Pics
+	ld [wCurIconTile], a
+	ld a, 12 ; bottom-right coordinates in Pokedex_InitAnimatedMonIcon
+	ld [wStatsScreenFlags], a
 	xor a
 	ldh [hObjectStructIndex], a
-	farcall SetDexMonIconColor_SpritePage
-	call WaitBGMap
-	jp .spritepage_loop
-
-.toCry:
-	call Pokedex_GetSelectedMon
-	ld a, [wTempSpecies]
-	call GetCryIndex
-	ld e, c
-	ld d, b
-	call PlayCry
+	ld hl, LoadMenuMonIcon
+	ld a, BANK(LoadMenuMonIcon)
+	ld e, MONICON_UNUSED
+	rst FarCall
+	callfar PlaySpriteAnimations
 	ret
+
+.LoadSafeBackpic:
+	ld a, BANK(sScratch)
+	call OpenSRAM
+	ld a, [wTempSpecies]
+	ld [wCurPartySpecies], a
+	ld hl, PokemonPicPointers
+	dec a
+	ld bc, 6
+	call AddNTimes
+	ld bc, 3
+	add hl, bc
+	ld a, BANK(PokemonPicPointers)
+	call GetFarByte
+	push af
+	inc hl
+	ld a, BANK(PokemonPicPointers)
+	call GetFarWord
+	ld de, sScratch
+	pop af
+	call FarDecompress
+
+	; Transfer 6x6 tiles into VRAM Bank 1 (vTiles2 tile $00) via VBlank-safe Request2bpp
+	ld a, $1
+	ldh [rVBK], a
+	ld de, sScratch
+	ld hl, vTiles2 tile $20
+	lb bc, BANK(@), 6 * 6
+	call Request2bpp
+	xor a
+	ldh [rVBK], a
+	call CloseSRAM
+	ret
+
+;.CryText:
+;	db "CRY@"
+
+Pokedex_CleanupFromPics:
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	ret nz
+	call ClearSprites
+	callfar ClearSpriteAnims
+	call Pokedex_DrawDexEntryScreenBG
+	ret
+
+;.MapText:
+;	db "MAP@"
+
+
+
+
+
+
+
 
 Pokedex_RedisplayDexEntry:
 	call Pokedex_DrawDexEntryScreenBG

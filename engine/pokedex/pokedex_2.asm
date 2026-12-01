@@ -726,29 +726,21 @@ _CGB_Pokedex_EvoPage_Far::
 INCLUDE "gfx/pokedex/cursor.pal"
 
 _CGB_Pokedex_PicsPage_Far::
-	ld a, PREDEFPAL_POKEDEX
-	farcall GetPredefPal
-	ldh a, [rSVBK]
-	push af
-	ld a, BANK(wBGPals1)
-	ldh [rSVBK], a
-	ld a, BANK(GetPredefPal)
 	ld de, wBGPals1
-	ld bc, 1 palettes
-	call FarCopyBytes ; dex interface palette
-	pop af
-	ldh [rSVBK], a
+	ld a, PREDEFPAL_POKEDEX
+	call GetPredefPal
+	call LoadHLPaletteIntoDE ; dex interface palette (pal 0)
 
 	ld a, [wCurPartySpecies]
 	cp $ff
 	jr nz, .is_pokemon
-	ld hl, .PokedexQuestionMarkPalette
 	ld de, wBGPals1 palette 1
-	call _CGB_Pokedex_EvoPage_Far.LoadLocalPal
+	ld hl, PokedexQuestionMarkPalette
+	call LoadHLPaletteIntoDE
 	jr .got_palette
 
 .is_pokemon
-	farcall GetMonPalettePointer
+	call GetMonPalettePointer
 	ld a, [wPokedexShinyToggle]
 	bit 0, a
 	jr z, .not_shiny
@@ -758,27 +750,49 @@ _CGB_Pokedex_PicsPage_Far::
 	inc hl
 .not_shiny
 	ld de, wBGPals1 palette 1
-	call _CGB_Pokedex_EvoPage_Far.LoadMonPalFromBank2
+	call LoadPalette_White_Col1_Col2_Black ; mon palette (pal 1)
 
 .got_palette
-	farcall WipeAttrmap
+	; Default entire screen to Palette 0 + VRAM Bank 1 ($08) for black/border tiles
+	hlcoord 0, 0, wAttrmap
+	ld bc, SCREEN_WIDTH * SCREEN_HEIGHT
+	ld a, $0 | $08
+	call ByteFill
+
+	; Frontpic (top-left 7x7): Palette 1 + VRAM Bank 0
 	hlcoord 2, 1, wAttrmap
 	lb bc, 7, 7
 	ld a, $1
 	call FillBoxCGB
 
+	; Backpic (top-right 6x6): Palette 1 + VRAM Bank 0
 	hlcoord 11, 2, wAttrmap
 	lb bc, 6, 6
 	ld a, $1
 	call FillBoxCGB
 
-	farcall InitPartyMenuOBPals
-	ld hl, .CursorPalette
+	; Caught Pokeball + Species Name on middle red bar: Palette 0 + VRAM Bank 0
+	hlcoord 5, 11, wAttrmap
+	lb bc, 1, 12
+	ld a, $0
+	call FillBoxCGB
+
+	; Bottom button prompt text (SELECT>SHINY / START>CRY): Palette 0 + VRAM Bank 0
+	hlcoord 2, 17, wAttrmap
+	lb bc, 1, 16
+	ld a, $0
+	call FillBoxCGB
+
+	ld de, wOBPals1
+	ld a, PREDEFPAL_POKEDEX
+	call GetPredefPal
+	call LoadHLPaletteIntoDE
 	ld de, wOBPals1 palette 1
-	call _CGB_Pokedex_EvoPage_Far.LoadLocalPal
-	call CheckPokedexColor
-	farcall ApplyAttrmap
-	farcall ApplyPals
+	ld hl, PokedexCursorPalette
+	call LoadHLPaletteIntoDE
+	farcall CheckPokedexColor
+	call ApplyAttrmap
+	call ApplyPals
 	ld a, TRUE
 	ldh [hCGBPalUpdate], a
 	ret

@@ -495,6 +495,22 @@ _CGB_Pokedex:
 	ld a, $0 ; text palette
 	call FillBoxCGB
 
+	; On PICS page, color the 6x6 back sprite at (2, 10) and enable VRAM bank 1 for "▶ CRY" at (13, 0)
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr nz, .not_pics_page
+	hlcoord 2, 10, wAttrmap
+	lb bc, 6, 6
+	ld a, $1 | $08 ; mon palette + VRAM bank 1
+	call FillBoxCGB
+	hlcoord 13, 0, wAttrmap
+	lb bc, 1, 3
+	ld a, $0 | $08 ; dex palette + VRAM bank 1
+	call FillBoxCGB
+.not_pics_page
+
+
+
 .skip_type_pals
 	hlcoord 16, 1, wAttrmap
 	ld [hl], $0 ; keep caught Poké Ball icon on UI palette 0

@@ -501,11 +501,20 @@ Pokedex_InitAnimatedMonIcon:
 
 	ld a, [wStatsScreenFlags]
 	cp 11
-	jr nz, .evo_page
+	jr nz, .check_pics_bottom_right
 	ld a, -1
 	ld [wStatsScreenFlags], a
 	ld d, $88
 	ld e, $20
+	jr .setxdone
+
+.check_pics_bottom_right
+	cp 12
+	jr nz, .evo_page
+	ld a, -1
+	ld [wStatsScreenFlags], a
+	ld d, $88
+	ld e, $78
 	jr .setxdone
 .evo_page
 	ld a, [wStatsScreenFlags]

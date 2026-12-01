@@ -92,8 +92,6 @@ Pokedex_PlayMonCry_AnimateFrontpic:
 	ret
 
 Pokedex_PlaceBackPic:
-	ld a, $1
-	ldh [rVBK], a
 	ld a, [wCurSpecies]
 	ld [wCurPartySpecies], a
 	ld [wTempSpecies], a
@@ -101,16 +99,13 @@ Pokedex_PlaceBackPic:
 	call GetBaseData
 	ld hl, wTempMonDVs
 	predef GetUnownLetter
-	ld de, vTiles0 tile $80
+	ld de, vTiles2 tile $31
 	predef GetMonBackpic
-	ld a, $80
+	ld a, $31
 	ldh [hGraphicStartTile], a
 	lb bc, 6, 6
 	hlcoord 11, 2
 	predef PlaceGraphic
-
-	ld a, $0
-	ldh [rVBK], a
 	ret
 
 Pokedex_place_Mon_Icon:
