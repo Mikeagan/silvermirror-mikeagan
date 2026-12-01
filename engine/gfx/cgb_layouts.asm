@@ -495,17 +495,19 @@ _CGB_Pokedex:
 	ld a, $0 ; text palette
 	call FillBoxCGB
 
-	; On PICS page, color the 6x6 back sprite at (2, 10) with mon palette 1 + VRAM bank 1
+	; On PICS page, color the 7x6 back sprite at (1, 9) and white icon backdrop at (13, 6)
 	ld a, [wPokedexEntryType]
 	cp DEXENTRY_PICS
 	jr nz, .not_pics_page
-	hlcoord 2, 9, wAttrmap
-	lb bc, 6, 6
+	hlcoord 1, 9, wAttrmap
+	lb bc, 6, 7
 	ld a, $1 | $08 ; mon palette + VRAM bank 1
 	call FillBoxCGB
+	hlcoord 13, 6, wAttrmap
+	lb bc, 2, 3
+	ld a, $1 ; mon palette (Color 0 = pure white)
+	call FillBoxCGB
 .not_pics_page
-
-
 
 .skip_type_pals
 	hlcoord 16, 1, wAttrmap
@@ -526,6 +528,12 @@ _CGB_Pokedex:
 	ld de, wOBPals1 palette 1
 	ld hl, PokedexCursorPalette
 	call LoadHLPaletteIntoDE
+	; Load party menu icon palettes (red, blue, green, brown, pink, silver) into wOBPals1 on PICS!
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr nz, .not_pics_obpals
+	call InitPartyMenuOBPals
+.not_pics_obpals
 	farcall CheckPokedexColor
 	call ApplyAttrmap
 	call ApplyPals

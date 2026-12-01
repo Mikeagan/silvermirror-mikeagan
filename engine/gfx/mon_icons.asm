@@ -513,8 +513,8 @@ Pokedex_InitAnimatedMonIcon:
 	jr nz, .evo_page
 	ld a, -1
 	ld [wStatsScreenFlags], a
-	ld d, $78
-	ld e, $78
+	ld d, $48 ; Y coordinate (middle-right slot between the two orange bars)
+	ld e, $77 ; X coordinate (centered under GRASS POISON)
 	jr .setxdone
 .evo_page
 	ld a, [wStatsScreenFlags]

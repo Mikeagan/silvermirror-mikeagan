@@ -898,6 +898,8 @@ Pics_Page:
 
 	; Redraw the standard INFO frame & top header (frontpic, name, number, divider, bottom bar)
 	call Pokedex_DrawDexEntryScreenBG
+	call Pokedex_DrawFootprint
+	farcall DisplayDexMonType_CustomGFX
 	call Pokedex_LoadSelectedMonTiles
 
 	; Load 6x6 Backpic into VRAM Bank 1 (vTiles2 tile $00-$23) so ZERO UI/border tiles are overwritten!
@@ -926,12 +928,24 @@ Pics_Page:
 	hlcoord 1, 9
 	lb bc, 7, 18
 	call ClearBox
+	
+	; Draw 2x3 white background box behind the party menu icon at (13, 6)
+	xor a
+	hlcoord 13, 6
+	ld [hli], a
+	ld [hli], a
+	ld [hl], a
+	hlcoord 13, 7
+	ld [hli], a
+	ld [hli], a
+	ld [hl], a
 
-	; Place 6x6 Backpic directly below the Frontpic at (2, 10)
+
+	; Place 7x6 Backpic directly below the 7x7 Frontpic at (1, 9)
 	ld a, $20
 	ldh [hGraphicStartTile], a
-	hlcoord 2, 9
-	lb bc, 6, 6
+	hlcoord 1, 9
+	lb bc, 7, 6
 	predef PlaceGraphic
 
 	; Restore shiny star icon if active
@@ -963,6 +977,7 @@ Pics_Page:
 	ld e, MONICON_UNUSED
 	rst FarCall
 	callfar PlaySpriteAnimations
+	farcall SetDexMonIconColor_NoShiny
 	ret
 
 .LoadSafeBackpic:
@@ -991,7 +1006,7 @@ Pics_Page:
 	ldh [rVBK], a
 	ld de, sScratch
 	ld hl, vTiles2 tile $20
-	lb bc, BANK(@), 6 * 6
+	lb bc, BANK(@), 6 * 7
 	call Request2bpp
 	xor a
 	ldh [rVBK], a
