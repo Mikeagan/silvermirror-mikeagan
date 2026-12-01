@@ -478,36 +478,7 @@ _CGB_Pokedex:
 	ld a, $1 ; mon palette
 	call FillBoxCGB
 
-	ld a, [wPokedexEntryType]
-	cp DEXENTRY_LORE
-	jr z, .main_dex_page
-	cp DEXENTRY_BASESTATS
-	jr z, .stats_page
-	cp DEXENTRY_AREA_NONE
-	jr c, .moves_page
-	cp DEXENTRY_EVO
-	jr c, .area_page
-.moves_page
-.area_page
-	hlcoord 1, 9, wAttrmap
-	lb bc, 8, 18
-	ld a, $0 ; text palette
-	call FillBoxCGB
-	jr .skip_type_pals
-
-.stats_page
-	hlcoord 9, 5, wAttrmap
-	lb bc, 1, 9
-	ld a, $2 | $08 ; type 1 palette + VRAM bank 1
-	call FillBoxCGB
-	hlcoord 9, 6, wAttrmap
-	lb bc, 1, 9
-	ld a, $3 | $08 ; type 2 palette + VRAM bank 1
-	call FillBoxCGB
-	farcall LoadDexTypePals
-	jr .skip_type_pals
-
-.main_dex_page
+	; Type badges at row 4 (cols 9..16) are shown on INFO, STAT, MOVES, and AREA
 	hlcoord 9, 4, wAttrmap
 	lb bc, 1, 4
 	ld a, $2 | $08 ; type 1 palette + VRAM bank 1
@@ -518,8 +489,15 @@ _CGB_Pokedex:
 	call FillBoxCGB
 	farcall LoadDexTypePals
 
+	; Bottom half (rows 9..16) uses text palette 0
+	hlcoord 1, 9, wAttrmap
+	lb bc, 8, 18
+	ld a, $0 ; text palette
+	call FillBoxCGB
 
 .skip_type_pals
+	hlcoord 16, 1, wAttrmap
+	ld [hl], $0 ; keep caught Poké Ball icon on UI palette 0
 	hlcoord 18, 5, wAttrmap
 	lb bc, 1, 2
 	ld a, $0 | $08 ; VRAM bank 1 for (A)> on row 5

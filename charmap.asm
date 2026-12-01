@@ -139,7 +139,7 @@
 	charmap "<?>",       $c7 ; non-bold "?"
 	charmap "<HP>",      $c8 ; HP character
 	charmap "+",         $c9
-;	charmap "<ca>",      $ca
+	charmap "◀", 		 $ca ;NEW LEFT ARROW
 ;	charmap "<cb>",      $cb
 	charmap "<ID>",      $cc
 	charmap "№",         $cd

@@ -350,6 +350,7 @@ Pokedex_InitDexEntryScreen:
 	call Pokedex_GetSelectedMon
 	ld [wPrevDexEntry], a
 	call Pokedex_DrawFootprint
+	call Pokedex_LoadPageNums ; <-- ADD THIS LINE!
 	farcall DisplayDexEntry
 	call WaitBGMap
 	ld a, $a7
@@ -401,6 +402,9 @@ Pokedex_UpdateDexEntryScreen:
 	ret
 
 Pokedex_Page:
+	hlcoord 9, 6
+	lb bc, 2, 11 ; clears cols 9..19 on rows 6..7 (or use lb bc, 2, 9 to keep cols 18..19)
+	call ClearBox
 	ld a, [wPokedexEntryPageNum]
 	xor 1 ; toggle page 0 <-> 1
 	ld [wPokedexEntryPageNum], a
@@ -426,6 +430,7 @@ Pokedex_toggle_shininess_Entry:
 .shinyicon_set
 	ld [hl], " "
 .done
+	call WaitBGMap
 	call Pokedex_toggle_shininess2
 	ret
 
@@ -604,22 +609,22 @@ DexEntryScreen_MenuActionJumptable:
 	dw Pics_Page ; .SpriteAnim
 
 Handle_Button_Banner:
-	hlcoord 2, 0
-	ld a, [hl]
-	cp $41 ; first tile of START > MAP button banner
-	ret nz
+;	hlcoord 2, 0
+;	ld a, [hl]
+;	cp $41 ; first tile of START > MAP button banner
+;	ret nz
 ; overwrite the button banner
-	ld a, $48 ; SELECT 1
-	ld [hli], a
-	inc a ; $49, SELECT 2
-	ld [hli], a
-	inc a ; $4a, SELECT 3
-	ld [hli], a
-	ld a, $61 ; SHINY 1
-	ld [hli], a
-	inc a ; $62, SHINY 2
-	ld [hli], a
-	ld [hl], $63 ; SHINY 2
+;	ld a, $48 ; SELECT 1
+;	ld [hli], a
+;	inc a ; $49, SELECT 2
+;	ld [hli], a
+;	inc a ; $4a, SELECT 3
+;	ld [hli], a
+;	ld a, $61 ; SHINY 1
+;	ld [hli], a
+;	inc a ; $62, SHINY 2
+;	ld [hli], a
+;	ld [hl], $63 ; SHINY 2
 	ret
 
 BaseStat_Page:
@@ -644,27 +649,6 @@ Area_Page:
 	call Pokedex_GetSelectedMon
 	xor a
 	ldh [hBGMapMode], a
-	; print button banner based on the current category being displayed
-	; only print map banner when you've pressed AREA first
-; print map button banner, START > MAP
-	; START > $41, $42, $43
-	; > MAP $5e, $5f, $60
-	hlcoord 2, 0
-	ld a, [hl]
-	cp $48 ; first tile of SELECT > SHINY
-	jr nz, .button_done
-	ld a, $41 ; START #1
-	ld [hli], a
-	inc a ; $42, START #2
-	ld [hli], a
-	inc a ; $43, START #3
-	ld [hli], a
-	ld a, $5e ; MAP #1
-	ld [hli], a
-	inc a ; $5f, MAP #2
-	ld [hli], a
-	ld [hl], $60 ; MAP #3
-.button_done
 	farcall Pokedex_DetailedArea
 	call WaitBGMap
 	pop af
@@ -745,20 +729,17 @@ Evos_Page:
 	ldh [hBGMapMode], a
 	farcall HDMATransferTilemapToWRAMBank3
 	
-	call DisableLCD
 	ld a, $1
 	ldh [rVBK], a
 	ld de, Pokedex_ExtraTiles ; tile 19
 	ld hl, vTiles2 tile $62
 	lb bc, BANK(Pokedex_ExtraTiles), 31
-	call Get2bpp
+	call Request2bpp
 
 	call Pokedex_LoadInversedFont
 	ld a, $0
 	ldh [rVBK], a
-	call EnableLCD
 	call DelayFrame
-
 	
 	ld a, SCGB_POKEDEX_EVO
 	call Pokedex_GetSGBLayout
@@ -911,7 +892,6 @@ Pics_Page:
 	ld a, $90
 	ldh [hWY], a
 
-	call DisableLCD
 	ld a, $1
 	ldh [rVBK], a ; Switch to VRAM 1
 
@@ -919,22 +899,20 @@ Pics_Page:
 	ld de, Pokedex_ExtraTiles tile 37
 	ld hl, vTiles2 tile $7e ; same as EVO page
 	lb bc, BANK(Pokedex_ExtraTiles), 1
-	call Get2bpp
+	call Request2bpp
 	ld de, Pokedex_ExtraTiles tile 19
 	ld hl, vTiles2 tile $6e
 	lb bc, BANK(Pokedex_ExtraTiles), 2
-	call Get2bpp
+	call Request2bpp
 
 ; 1x1 inner corner and x1 white + x1 black vertical + horiz line
 	ld de, Pokedex_ExtraTiles tile 21
 	ld hl, vTiles2 tile $70
 	lb bc, BANK(Pokedex_ExtraTiles), 8
-	call Get2bpp
+	call Request2bpp
 
 	ld a, $0
 	ldh [rVBK], a
-	call EnableLCD
-
 
 	ld a, [wCurPartySpecies]
 	ld [wCurSpecies], a
@@ -1723,8 +1701,10 @@ Pokedex_DrawDexEntryScreenBG:
 ; SELECT > SHINY, START > MAP
 	; SELECT > $48, $49, $4a
 	; > SHINY $61-63
-	hlcoord	1, 0
-	ld [hl], $57 ; new curved text border, left
+	; START > $41, $42, $43
+	; > MAP $5e, $5f, $60
+	hlcoord 1, 0
+	ld [hl], $57 ; curved text border, left
 	inc hl
 	ld a, $48 ; SELECT 1
 	ld [hli], a
@@ -1736,9 +1716,26 @@ Pokedex_DrawDexEntryScreenBG:
 	ld [hli], a
 	inc a ; $62, SHINY 2
 	ld [hli], a
-	inc a ; $63, SHINY 2
+	inc a ; $63, SHINY 3
 	ld [hli], a
-	ld [hl], $58 ; new curved text border, right
+	ld [hl], $58 ; curved text border, right
+	inc hl
+	ld [hl], $57 ; curved text border, left
+	inc hl
+	ld a, $41 ; START 1
+	ld [hli], a
+	inc a ; $42, START 2
+	ld [hli], a
+	inc a ; $43, START 3
+	ld [hli], a
+	ld a, $5e ; MAP 1
+	ld [hli], a
+	inc a ; $5f, MAP 2
+	ld [hli], a
+	inc a ; $60, MAP 3
+	ld [hli], a
+	ld [hl], $58 ; curved text border, right
+
 ; clear the row for bottom menu
 	hlcoord 1, 17
 	ld bc, SCREEN_WIDTH - 2
@@ -3371,8 +3368,7 @@ Pokedex_LoadInversedFont:
 	ld hl, vTiles1
 	lb bc, BANK(FontInversed), 128 ; $80 tiles
 	ld de, FontInversed
-	ld a, BANK(FontInversed)
-	call Get1bpp
+	call Request1bpp
 
 	ld a, $0
 	ldh [rVBK], a

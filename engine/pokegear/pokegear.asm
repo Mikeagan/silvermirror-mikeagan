@@ -3012,16 +3012,22 @@ Pokedex_GetArea:
 	ld c, 4
 	call Request2bpp
 	call LoadTownMapGFX
-;	call FillKantoMap
 	call FillJohtoMap
 	call .PlaceString_MonsNest
 	call TownMapPals
+	hlcoord 5, 2, wAttrmap
+	ld bc, 10
+	ld a, $02 ; $01 = cream badge, $04 = brown/gold
+	call ByteFill
 	hlbgcoord 0, 0, vBGMap1
 	call TownMapBGUpdate
-;	call FillJohtoMap    ;silvermirror- (dreams897 dex area changes)
 	call FillKantoMap
 	call .PlaceString_MonsNest
 	call TownMapPals
+	hlcoord 5, 2, wAttrmap
+	ld bc, 10
+	ld a, $02 ; $01 = cream badge, $04 = brown/gold
+	call ByteFill
 	hlbgcoord 0, 0
 	call TownMapBGUpdate
 	ld b, SCGB_POKEGEAR_PALS
@@ -3029,15 +3035,14 @@ Pokedex_GetArea:
 	call SetPalettes
 	xor a
 	ldh [hBGMapMode], a
-;;	xor a ; JOHTO_REGION ;silvermirror- (dreams897 dex area changes)
-;	ld a, KANTO_REGION   ;silvermirror+ (dreams897 dex area changes)
+
 
 ; Check which region to show first
 	ld a, [wTownMapPlayerIconLandmark]
 	cp KANTO_LANDMARK
 	jr nc, .KantoNests
 
-;JohtoNests
+; JohtoNests
 	call .left ; Show Johto nests
 	jr .loop
 
@@ -3081,7 +3086,6 @@ Pokedex_GetArea:
 	jr nz, .right
 	ret
 
-;.left
 .right
 	ldh a, [hWY]
 	cp SCREEN_HEIGHT_PX
@@ -3089,24 +3093,18 @@ Pokedex_GetArea:
 	call ClearSprites
 	ld a, SCREEN_HEIGHT_PX
 	ldh [hWY], a
-;	xor a ; JOHTO_REGION
-	ld a, KANTO_REGION ;silvermirror+
+	ld a, KANTO_REGION
 	call .GetAndPlaceNest
 	ret
 
-;.right
 .left
-	ld a, [wStatusFlags]
-	bit STATUSFLAGS_HALL_OF_FAME_F, a
-	ret z
 	ldh a, [hWY]
 	and a
 	ret z
 	call ClearSprites
 	xor a
 	ldh [hWY], a
-;	ld a, KANTO_REGION
-	xor a ; JOHTO_REGION ;silvermirror+
+	xor a ; JOHTO_REGION
 	call .GetAndPlaceNest
 	ret
 
@@ -3147,10 +3145,35 @@ Pokedex_GetArea:
 	ld l, c
 	ld de, .String_SNest
 	call PlaceString
+; Draw "SELECT ▶ YOU" banner at top-left of map (row 2, col 1)
+	hlcoord 5, 2
+	ld de, .String_SelectYou
+	call PlaceString
 	ret
 
 .String_SNest:
 	db "'s NEST@"
+
+.String_SelectYou:
+	db "SELECT▶YOU@"
+
+.PlaceJohtoMapTabs:
+	hlcoord 18, 2
+	ld de, .String_KantoRight
+	call PlaceString
+	ret
+
+.PlaceKantoMapTabs:
+	hlcoord 1, 2
+	ld de, .String_JohtoLeft
+	call PlaceString
+	ret
+
+.String_KantoRight:
+	db "▶@"
+
+.String_JohtoLeft:
+	db "◀@"
 
 .GetAndPlaceNest:
 	ld [wTownMapCursorLandmark], a
@@ -3184,6 +3207,23 @@ Pokedex_GetArea:
 	jr .nestloop
 
 .done_nest
+	; Add blinking region-switch arrow to OAM (x = 18*8+8 = 152 on Johto, 1*8+8 = 16 on Kanto; y = 2*8+16 = 32)
+	ld a, 32
+	ld [hli], a ; y
+	ld a, [wTownMapCursorLandmark]
+	and a
+	ld a, 152 ; Johto -> right arrow at col 18
+	ld b, "▶"
+	jr z, .got_arrow_oam
+	ld a, 16  ; Kanto -> left arrow at col 1
+	ld b, $ca ; "◀"
+.got_arrow_oam
+	ld [hli], a ; x
+	ld a, b
+	ld [hli], a ; tile id ("▶" or "◀")
+	xor a
+	ld [hli], a ; OAM palette 0 (white/black)
+	; Copy OAM buffer to wTilemap for .BlinkNestIcons
 	ld hl, wShadowOAM
 	decoord 0, 0
 	ld bc, wShadowOAMEnd - wShadowOAM
@@ -3191,6 +3231,7 @@ Pokedex_GetArea:
 	ret
 
 .HideNestsShowPlayer:
+	call ClearSprites ; <-- hides nest dots while SELECT is held
 	call .CheckPlayerLocation
 	ret c
 	ld a, [wTownMapPlayerIconLandmark]

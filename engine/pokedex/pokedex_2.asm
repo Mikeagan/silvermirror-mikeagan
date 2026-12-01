@@ -584,9 +584,16 @@ SECTION "Pokedex CGB Helpers", ROMX
 _CGB_Pokedex_EvoPage_Far::
 	ld a, PREDEFPAL_POKEDEX
 	farcall GetPredefPal
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+	ld a, BANK(GetPredefPal)
 	ld de, wBGPals1
 	ld bc, 1 palettes
-	farcall FarCopyColorWRAM ; dex interface palette
+	call FarCopyBytes ; dex interface palette
+	pop af
+	ldh [rSVBK], a
 
 	ld a, [wCurPartySpecies]
 	farcall GetMonPalettePointer
@@ -661,7 +668,7 @@ _CGB_Pokedex_EvoPage_Far::
 	ret
 
 .LoadMonPalFromBank2:
-	; hl = 4-byte mon palette in bank2, de = destination in wBGPals1
+	; hl = 4-byte mon palette in BANK(PokemonPalettes), de = destination in wBGPals1
 	push hl
 	push de
 	ldh a, [rSVBK]
@@ -680,8 +687,15 @@ _CGB_Pokedex_EvoPage_Far::
 	inc de
 	inc de
 	push de
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+	ld a, BANK(PokemonPalettes)
 	ld bc, 4
-	farcall FarCopyColorWRAM
+	call FarCopyBytes
+	pop af
+	ldh [rSVBK], a
 	pop de
 	inc de
 	inc de
@@ -708,9 +722,16 @@ INCLUDE "gfx/pokedex/cursor.pal"
 _CGB_Pokedex_PicsPage_Far::
 	ld a, PREDEFPAL_POKEDEX
 	farcall GetPredefPal
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+	ld a, BANK(GetPredefPal)
 	ld de, wBGPals1
 	ld bc, 1 palettes
-	farcall FarCopyColorWRAM ; dex interface palette
+	call FarCopyBytes ; dex interface palette
+	pop af
+	ldh [rSVBK], a
 
 	ld a, [wCurPartySpecies]
 	cp $ff
