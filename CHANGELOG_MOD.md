@@ -4,13 +4,33 @@ Full version history for custom changes built on *Pokémon Silver Mirror*. For a
 
 ---
 
+### Mod Version 29 (Base: SM 1.2.2) — 2026-12-02
+* 
+## Version 29 (Silver Mirror v1.2.2) - December 2026
+### Legacy Pokédex (`STAT` & `EVO` Tab Polish)
+- **`STAT` Tab Overhaul (4-Page Layout)**:
+  - Added **Base Stat Total (`Base Total:`)** directly onto Page 1 (`P.1`) beneath the 6 base stats.
+  - Moved **Wild Held Items** onto its own dedicated **Page 4 (`P.4`)**.
+  - Fixed page wrap-around in `DexEntry_IncPageNum` so pressing **A** on the final page loops cleanly back to Page 1 (`P.1`) instead of incrementing into `P.5+`.
+  - Added `GetBaseData` loading and `hBGMapMode` VBlank buffering in `DisplayDexMonStats` so stats update immediately when scrolling between species without mid-frame text flicker.
+- **`EVO` Tab Clarity Improvements**:
+  - Updated pure trade evolutions to display **`LINK CORD/TRADE`** to reflect both Link Cord usage and standard trading.
+  - Expanded time-based friendship labels from `HAPPINESS D` / `HAPPINESS N` to full **`HAPPINESS DAY`** and **`HAPPINESS NIGHT`** text.
+
+### Mod Version 28 (Base: SM 1.2.2) — 2026-12-01
+* **6-Tabbed Legacy Pokédex Overhaul (`engine/pokedex/*`, `gfx/pokedex/*`, `ram/wram.asm`):**
+  * Overhauled the Pokédex entry interface (inspired by *Pokémon Crystal Legacy*) into 6 navigable tabs (`INFO`, `STAT`, `MOVES`, `AREA`, `EVO`, `PICS`) using **Left / Right** to switch tabs and **Up / Down** to scroll.
+  * **`INFO` & `PICS` Tabs:** Added **`SELECT ▶ SHINY`** palette toggling across all tabs, alongside a dual-sprite viewer (`PICS`) showing both front and back sprites, party mini icon, and cry playback.
+  * **`STAT` Tab:** Displays complete base stats (`HP`, `ATK`, `DEF`, `SPA`, `SPD`, `SPE`), base stat total, and wild held item drop rates (`[23%]` common / `[2%]` rare).
+  * **`MOVES` Tab:** Scrollable learnset viewer displaying level-up moves (with exact levels), TM/HM compatibility, and egg moves.
+  * **`AREA` & `EVO` Tabs:** Upgraded encounter locator with Morning / Day / Night encounter percentages scaled to difficulty mode (`AREA`) and full pre-evolution/evolution trees with required levels, stones, items, and special conditions (`EVO`).
+
 ### Mod Version 27 (Base: SM 1.2.2) — 2026-11-28
 * **Save & Continue Screen UI Layout:**
   * **Save Confirmation Prompt:** Updated `SaveMenu` / `AskSaveTheGame_yesorno` in `engine/menus/save.asm` to dynamically display both `S.MIRROR` and `MIKEAGAN` version lines from `version.asm` directly above *"Would you like to save the game?"* as four single-spaced lines inside the bottom textbox.
   * **Save/Continue Info Box:** Shifted `PLAYER`, `BADGES`, `#DEX`, and `TIME` up by 1 tile and raised the bottom border (`menu_coords 0, 0, 15, 8`) in `engine/menus/intro_menu.asm` to eliminate extra padding.
   * **Yes/No Prompt Positioning:** Lowered `PlaceYesNoBox` (`lb bc, 0, 8`) on the Save screen so `TIME` is completely uncovered and the overworld sprite remains visible in the center gap.
 * **Oak's Lab Aide DV Item Costs:** Updated `OaksAssistant2Script` in `maps/OaksLab.asm` to require and consume **1 Silver Leaf** (`SILVER_LEAF`) to reroll weak DVs (`< 10` → `10–15`) and **1 Gold Leaf** (`GOLD_LEAF`) to maximize solid DVs (`≥ 10` → `15`), giving a use to leaves found by using Headbutt on trees.
-
 
 ### Mod Version 26 (Base: SM 1.2.2) — 2026-11-28
 * **Dynamic Title Screen Version Display (`engine/movie/title.asm`):** Rendered `M.{GAME_VERSION}` directly onto the top-left corner of the Title Screen via custom 1bpp font tiles in VRAM Bank 1, reverting `gfx/title/logo.png` to vanilla upstream so future upstream version bumps never cause binary merge conflicts.

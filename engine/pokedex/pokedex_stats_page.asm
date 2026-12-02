@@ -1,7 +1,7 @@
 IF !DEF(wBaseHPAtkDefSpdEVs) ; using statexp and not EVs
-DEF POKEDEX_STATSPAGE_MAX_PAGE_NUM EQU 3
-ELSE
 DEF POKEDEX_STATSPAGE_MAX_PAGE_NUM EQU 4
+ELSE
+DEF POKEDEX_STATSPAGE_MAX_PAGE_NUM EQU 5
 ENDC
 EXPORT POKEDEX_STATSPAGE_MAX_PAGE_NUM
 
@@ -12,10 +12,14 @@ String_STATS_text:
 DisplayDexMonStats::
 	ld a, [wTempSpecies]
 	ld [wCurSpecies], a
+	call GetBaseData		;make sure corrct data displayed when switch pokemon being viewed
 
 	ld a, DEXENTRY_BASESTATS
 	call HandlePageNumReset
+	xor a					;eliminate the 1-frame flicker 
+	ldh [hBGMapMode], a		;when flipping between pages
 	call Pokedex_Clearbox
+
 
 ; place category name
 	ld de, String_BASE_text
@@ -29,42 +33,66 @@ DisplayDexMonStats::
 	jr z, .print_page2
 	cp 2
 	jr z, .print_page3
-IF DEF(wBaseHPAtkDefSpdEVs)
+IF !DEF(wBaseHPAtkDefSpdEVs)
 	jr .print_page4
-ENDC	
-; Base Stats, BST, Catch Rate, Growth rate
-.print_page1
-	call Pokedex_GBS_Stats ; 4 lines
-	call Pokedex_Get_Items ; 3 lines
-	jp DexEntry_IncPageNum
-.print_page2
-IF !DEF(wBaseHPAtkDefSpdEVs) ; handling EVs/StatExp differences
-	call Pokedex_CatchRate ; 1 line
-	call Pokedex_Get_Growth ; 1 lines
-	call Pokedex_PrintBaseExp ; 1 line
-	call Pokedex_HeightWeight ; 1 line
-	jp DexEntry_IncPageNum
-.print_page3
-; Vanilla: Handling EVs/StatExp differences
-	; these ones NEED to be in this order
-	call Pokedex_EggG_SetUp ; 3 lines
-	call Pokedex_PrintHatchSteps ; 1 line
-	call Pokedex_Get_GenderRatio ; 1 line
 ELSE
-	call Pokedex_CatchRate ; 1 line
-	call Pokedex_PrintBaseEVs ; 4 lines
-	jp DexEntry_IncPageNum
+	cp 3
+	jr z, .print_page4
+	jr .print_page5
+ENDC		
+
+; Page 1: Base Stats, BST
+.print_page1
+	call Pokedex_GBS_Stats
+	call Pokedex_BST
+	jr .done
+
+; Page 2: Catch Rate, EXP Yield, Growth Speed, Height & Weight
+ ;Subsequent pages handle stat variations, growth, items, and data d
+; epending on assembler definitions (`wBaseHPAtkDefSpdEVs`)
+.print_page2
+IF !DEF(wBaseHPAtkDefSpdEVs)
+	call Pokedex_CatchRate
+	call Pokedex_Get_Growth
+	call Pokedex_PrintBaseExp
+	call Pokedex_HeightWeight
+	jr .done
+	
+; Page 3: Egg Cycles, Egg Groups, Gender Ratio
 .print_page3
-	call Pokedex_Get_Growth ; 1 lines
-	call Pokedex_PrintBaseExp ; 1 line
-	call Pokedex_HeightWeight ; 1 line
-	jp DexEntry_IncPageNum
+	call Pokedex_EggG_SetUp
+	call Pokedex_PrintHatchSteps
+	call Pokedex_Get_GenderRatio
+	jr .done
+	
+; Page 4: Print Held items
 .print_page4
-	call Pokedex_EggG_SetUp ; 3 lines
-	call Pokedex_PrintHatchSteps ; 1 line
-	call Pokedex_Get_GenderRatio ; 1 line	
+	call Pokedex_Get_Items
+	jr .done
+	
+ELSE  ;if using EVs and not statexp
+	call Pokedex_CatchRate
+	call Pokedex_PrintBaseEVs
+	jr .done
+.print_page3
+	call Pokedex_Get_Growth
+	call Pokedex_PrintBaseExp
+	call Pokedex_HeightWeight
+	jr .done
+.print_page4
+	call Pokedex_EggG_SetUp
+	call Pokedex_PrintHatchSteps
+	call Pokedex_Get_GenderRatio
+	jr .done
+.print_page5
+	call Pokedex_Get_Items
 ENDC ; done handling EVs/StatExp differences
-	jp DexEntry_IncPageNum
+
+.done
+	ld a, 1					;eliminate the 1-frame flicker 
+	ldh [hBGMapMode], a		;when flipping between pages
+	jp DexEntry_IncPageNum  ;Change next page number
+	
 .Base_stats_text:
 	db "BASE STATS@"
 
@@ -115,7 +143,7 @@ Pokedex_GBS_Stats:
 	db " SPA      SPD     @"
 
 Pokedex_BST:
-	hlcoord 2, 9
+	hlcoord 2, 13
 	ld de, .BS_Total_text
 	call PlaceString
 
@@ -166,7 +194,7 @@ Pokedex_BST:
 	ld a, l
 	ld [wCurDamage + 1], a
 
-	hlcoord 15, 9
+	hlcoord 15, 13
 	ld de, wCurDamage
 	lb bc, 2, 3
 	call PrintNum
@@ -183,13 +211,13 @@ Pokedex_Get_Items:
 	ld a, [wCurSpecies]
 	push af
 
-	hlcoord 2, 13
+	hlcoord 2, 9
 	ld de, .BS_ITEM_text
 	call PlaceString
-	hlcoord 2, 14
+	hlcoord 2, 10
 	ld de, .BS_ITEM1
 	call PlaceString
-	hlcoord 2, 15
+	hlcoord 2, 11
 	ld de, .BS_ITEM2
 	call PlaceString
 
@@ -204,7 +232,7 @@ Pokedex_Get_Items:
 	ld [wNamedObjectIndex], a
 	call GetItemName
 .Item1Done
-	hlcoord 7, 14
+	hlcoord 7, 10
 	call PlaceString
 .WildHeldItems2:
 	ld de, .ThreeDashes
@@ -217,7 +245,7 @@ Pokedex_Get_Items:
 	ld [wNamedObjectIndex], a
 	call GetItemName
 .Item2Done
-	hlcoord 7, 15
+	hlcoord 7, 11
 	call PlaceString
 	pop af
 	ld [wCurSpecies], a

@@ -432,16 +432,13 @@ EVO_happiness:
 	call EVO_inchlcoord
 	ret
 .happiness_text:
-	db $6e, "@"; "HAPPINESS@"
+	db "HAPPINESS@"
 .anytime_text:
-	db $6e, "@"
-	; db "ANYTIME@"
+	db "HAPPINESS@"
 .sunup_text:
-	db $6e, $71, $72, "@"
-	; db "MORN/DAY@"
+	db "HAPPINESS DAY@"
 .nite_text:
-	db $6e, $73, "@"
-	; db "NITE@"
+	db "HAPPINESS NIGHT@"
 
 EVO_hold:
 	ld a, BANK(EvosAttacksPointers)

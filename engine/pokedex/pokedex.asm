@@ -1106,7 +1106,7 @@ Evos_Page:
 	add a
 	add 10 ; row + 1
 	ld b, a
-	ld c, 5
+	ld c, 4 ;5 RUN FLUSH WITH POKEMON NAME
 	call Coord2Tile
 	pop de
 	pop bc
@@ -1204,13 +1204,13 @@ Evos_Page:
 .BaseStageText:
 	db "BASE STAGE@"
 .TradeText:
-	db "TRADE@"
+	db "LINK CORD/TRADE@"
 .HappinessText:
 	db "HAPPINESS@"
 .HappinessDayText:
-	db "HAPPINESS D@"
+	db "HAPPINESS DAY@"
 .HappinessNiteText:
-	db "HAPPINESS N@"
+	db "HAPPINESS NIGHT@"
 .LocationText:
 	db "SPECIAL AREA@"
 .StatText:
