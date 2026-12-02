@@ -508,6 +508,17 @@ _CGB_Pokedex:
 	ld a, $1 ; mon palette (Color 0 = pure white)
 	call FillBoxCGB
 .not_pics_page
+	; On EVO page, color the 2x6 icon backdrop strip at (1, 9) with mon palette 1 (Color 0 = white)
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_EVO
+	jr nz, .not_evo_page
+	hlcoord 1, 9, wAttrmap
+	lb bc, 6, 2
+	ld a, $1
+	call FillBoxCGB
+.not_evo_page
+
+
 
 .skip_type_pals
 	hlcoord 16, 1, wAttrmap
@@ -528,11 +539,16 @@ _CGB_Pokedex:
 	ld de, wOBPals1 palette 1
 	ld hl, PokedexCursorPalette
 	call LoadHLPaletteIntoDE
-	; Load party menu icon palettes (red, blue, green, brown, pink, silver) into wOBPals1 on PICS!
+	; (red, blue, green, brown, pink, silver)
+	; Load party menu icon palettes into wOBPals1 on PICS and EVO!
 	ld a, [wPokedexEntryType]
 	cp DEXENTRY_PICS
+	jr z, .load_pics_obpals
+	cp DEXENTRY_EVO
 	jr nz, .not_pics_obpals
+.load_pics_obpals
 	call InitPartyMenuOBPals
+
 .not_pics_obpals
 	farcall CheckPokedexColor
 	call ApplyAttrmap

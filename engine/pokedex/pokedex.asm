@@ -405,9 +405,13 @@ Pokedex_UpdateDexEntryScreen:
 
 .max_volume
 	call MaxVolume
-	ld a, [wPrevDexEntryJumptableIndex]
+	call Pokedex_CleanupFromPics
+	ld a, DEXSTATE_MAIN_SCR
+	ld [wPrevDexEntryJumptableIndex], a
 	ld [wJumptableIndex], a
 	ret
+
+
 
 Pokedex_Page:
 	call Pokedex_CleanupFromPics
@@ -716,148 +720,137 @@ Area_Page_map:
 	ld [wCurPartySpecies], a
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_EVO
+	jr nz, .not_evo_map_return
+	ld a, [wPokedexEntryPageNum]
+	dec a
+	ld [wPokedexEntryPageNum], a
+	call Evos_Page
+.not_evo_map_return
 	pop af
 	ld [wPrevDexEntryJumptableIndex], a ; same ram as wStatsScreenFlags
 	ret
 
+
+
+
 Evos_Page:
-	ld a, [wPrevDexEntryJumptableIndex] ; same ram as wStatsScreenFlags
-	ld b, a
+	; Clean up if switching from PICS
 	ld a, [wPokedexEntryType]
-	ld c, a
-	ld a, [wPokedexEntryPageNum]
-	ld d, a
-	push bc
-	push de
+	cp DEXENTRY_PICS
+	call z, Pokedex_CleanupFromPics
 
-	xor a
-	ld [wStatsScreenFlags], a
-	ld a, [wLastDexMode]
-	cp -1
-	jr z, .handle_recursed
-	cp -2
-	jr z, .skip
-	ld a, [wCurDexMode]
-	ld [wLastDexMode], a
-	jr .skip
-.handle_recursed
-	ld a, -2
-	ld [wLastDexMode], a
-.skip
-	call LoadTilemapToTempTilemap
-	call Pokedex_BlackOutBG
-	xor a
-	ldh [hBGMapMode], a
-	ld [wCurDamage], a
-	ld [wCurDamage + 1], a
-	hlcoord 0, 0
-	lb bc, SCREEN_HEIGHT, SCREEN_WIDTH
-	call ClearBox
-	call WaitBGMap
-	xor a
-	ldh [hBGMapMode], a
-	farcall HDMATransferTilemapToWRAMBank3
-	
-	ld a, $1
-	ldh [rVBK], a
-	ld de, Pokedex_ExtraTiles ; tile 19
-	ld hl, vTiles2 tile $62
-	lb bc, BANK(Pokedex_ExtraTiles), 31
-	call Request2bpp
-
-	call Pokedex_LoadInversedFont
-	ld a, $0
-	ldh [rVBK], a
-	call DelayFrame
-	
-	ld a, SCGB_POKEDEX_EVO
-	call Pokedex_GetSGBLayout
-.nextpage_jump
-	xor a
-	ldh [hBGMapMode], a
-	call ClearSprites
-	call Pokedex_GetSelectedMon
-	ld [wCurPartySpecies], a
-	push af
-	farcall DisplayDexMonEvos
-	call WaitBGMap
-	pop af
-	ld [wCurPartySpecies], a 
-	ld [wTempSpecies], a
-	ld [wCurSpecies], a
-	ld [wTempMonSpecies], a
+	; Advance page if already on DEXENTRY_EVO (for multi-branch lines like Eevee)
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_EVO
+	jr z, .same_tab
 	ld a, DEXENTRY_EVO
 	ld [wPokedexEntryType], a
-.evopage_loop
-	callfar PlaySpriteAnimations
-	call JoyTextDelay
-	ld hl, hJoyPressed
-	ld a, [hl]
-	bit B_BUTTON_F, a
-	jr nz, .evo_exit
-	ld a, [wStatsScreenFlags] ; page/continue evo line flag
-	and a
-	jr z, .no_second_page
-	ld hl, hJoyPressed
-	ld a, [hl]
-	bit A_BUTTON_F, a
-	jp nz, .right_dpad
-	ld hl, hJoyLast
-	ld a, [hl]
-	and D_RIGHT
-	jp nz, .right_dpad
-	ld a, [hl]
-.no_second_page
-	ld hl, hJoyLast
-	ld a, [hl]
-	and D_UP
-	jr nz, .up_or_down_pressed
-	ld a, [hl]
-	and D_DOWN
-	jr nz, .up_or_down_pressed
-	call DelayFrame
-	jr .evopage_loop
-.up_or_down_pressed
-	ld a, -1
-	ld [wLastDexMode], a
-	call Pokedex_NextOrPreviousDexEntry
-	call Pokedex_GetSelectedMon
-	ld [wCurPartySpecies], a
-.evo_exit
-	call Pokedex_BlackOutBG
-	call DelayFrame
+	xor a
+	ld [wPokedexEntryPageNum], a
+	jr .tab_ready
+.same_tab
+	ld a, [wPokedexEntryPageNum]
+	inc a
+	ld [wPokedexEntryPageNum], a
+.tab_ready
 	xor a
 	ldh [hBGMapMode], a
-	call ClearSprites
-	call Pokedex_LoadCurrentFootprint
-	call Pokedex_DrawFootprint
-	call Pokedex_LoadPageNums
-	ld a, $90
-	ldh [hWY], a
-	ld a, POKEDEX_SCX
-	ldh [hSCX], a
-	farcall DrawDexEntryScreenRightEdge
-	call DelayFrame
-	call Pokedex_RedisplayDexEntry
-	call Pokedex_LoadSelectedMonTiles
-	call Pokedex_GetSelectedMon
-	ld [wCurPartySpecies], a
-	ld a, SCGB_POKEDEX
-	call Pokedex_GetSGBLayout
-	pop de
-	pop bc
-	ld a, b
-	ld [wPrevDexEntryJumptableIndex], a ; same ram as wStatsScreenFlags
-	ld a, c
-	ld [wPokedexEntryType], a
-	ld a, d
-	ld [wPokedexEntryPageNum], a
-	ld a, [wLastDexMode]
-	cp -1
-	call z, Evos_Page
-	cp -2
-	jp z, Pokedex_ReinitDexEntryScreen
 
+	; Clear any leftover sprite animations before redrawing
+	call ClearSprites
+	callfar ClearSpriteAnims
+
+	; Draw standard INFO frame & header (frontpic, name, dex #, footprint, type badges, bottom bar)
+	call Pokedex_DrawDexEntryScreenBG
+	call Pokedex_DrawFootprint
+	farcall DisplayDexMonType_CustomGFX
+	call Pokedex_LoadSelectedMonTiles
+	
+	; Clear the description box (rows 9..15)
+	hlcoord 1, 9
+	lb bc, 7, 18
+	call ClearBox
+
+	; Build evolution chain in sScratch
+	ld a, BANK(sScratch)
+	call OpenSRAM
+	call .BuildEvoChain
+	ld a, [sScratch] ; total entries
+	cp 2
+	jr nc, .has_evos
+
+	; Single-stage Pokemon: print "DOES NOT EVOLVE."
+	call CloseSRAM
+	hlcoord 3, 12
+	ld de, .DoesNotEvolveText
+	call PlaceString
+	jp .finish_draw
+
+.has_evos
+	; Check if wPokedexEntryPageNum * 3 >= total entries; if so, wrap to page 0
+	ld a, [wPokedexEntryPageNum]
+	ld c, 3
+	call SimpleMultiply
+	ld d, a ; wPokedexEntryPageNum * 3
+	ld a, [sScratch] ; total count
+	ld b, a
+	ld a, d
+	cp b
+	jr c, .page_ok
+	xor a
+	ld [wPokedexEntryPageNum], a
+.page_ok
+
+	; Draw "(A) >" prompt at (18, 5) and "P.X" at (18, 7) if total > 3 (matching INFO/STAT/MOVES)
+	ld a, [sScratch]
+	cp 4
+	jr c, .no_page_num
+	hlcoord 18, 5
+	ld [hl], $6c
+	inc hl
+	ld [hl], $60
+	hlcoord 18, 7
+	ld [hl], $61 ; P.
+	inc hl
+	ld a, [wPokedexEntryPageNum]
+	add $62 ; 1, 2, 3...
+	ld [hl], a
+.no_page_num
+
+
+	; Render up to 3 entries for the current page
+	ld a, [wPokedexEntryPageNum]
+	ld c, 3
+	call SimpleMultiply
+	ld d, a ; starting entry index
+	ld e, 0 ; slot 0..2 on screen
+.render_loop
+	ld a, [sScratch]
+	cp d
+	jr z, .render_done
+	jr c, .render_done
+	ld a, e
+	cp 3
+	jr nc, .render_done
+
+	push de
+	call .DrawSingleEvoEntry
+	pop de
+	inc d
+	inc e
+	jr .render_loop
+
+.render_done
+	call CloseSRAM
+
+	call Pokedex_GetSelectedMon
+	push af
+	pop af
+	ld [wTempSpecies], a 
+.finish_draw
+	; Restore shiny star if active
 	hlcoord 8, 1
 	ld a, [wPokedexShinyToggle]
 	bit 0, a
@@ -866,21 +859,363 @@ Evos_Page:
 	jr .shiny_done
 .not_shiny
 	ld [hl], " "
-.shiny_done	
+.shiny_done
 	call WaitBGMap
+	ld a, SCGB_POKEDEX
+	call Pokedex_GetSGBLayout
+	callfar PlaySpriteAnimations
 	ret
-.right_dpad
-	ld a, [wCurDamage + 1]
-	cp -1
-	jp nz, .inc_evopage; .nextpage_jump
+
+.CheckSunMoonAttr:
+	ld a, [hl]
+	cp $74
+	jr z, .set_bank1
+	cp $75
+	ret nz
+.set_bank1
+	ld de, wAttrmap - wTilemap
+	add hl, de
+	set 3, [hl]
+	ret
+
+.DoesNotEvolveText:
+	db "DOES NOT EVOLVE.@"
+
+; Builds sScratch:
+; [sScratch] = count
+; [sScratch + 1 + i*4] = species, evo_type (0 = base), param1, param2
+.BuildEvoChain:
+	call Pokedex_GetSelectedMon
+	ld [wCurPartySpecies], a
+	; Walk back up to 2 pre-evolutions to find base stage
+	callfar GetPreEvolution
+	callfar GetPreEvolution
+	ld a, [wCurPartySpecies]
+	ld [sScratch + 1], a
 	xor a
-	ld [wCurDamage], a
-	jp .nextpage_jump
-.inc_evopage
-	ld a, [wCurDamage]
+	ld [sScratch + 2], a
+	ld [sScratch + 3], a
+	ld [sScratch + 4], a
+	ld a, 1
+	ld [sScratch], a
+
+	; Append all direct evolutions of the base stage
+	ld a, [sScratch + 1]
+	call .AppendEvosOfSpecies
+	; If base had exactly 1 evolution (linear chain like Bulbasaur -> Ivysaur -> Venusaur),
+	; also append evolutions of Stage 2!
+	ld a, [sScratch]
+	cp 2
+	ret nz
+	ld a, [sScratch + 5]
+	call .AppendEvosOfSpecies
+	ret
+
+; Appends all evolutions of species in 'a' to sScratch
+.AppendEvosOfSpecies:
+	dec a
+	ld c, a
+	ld b, 0
+	ld hl, EvosAttacksPointers
+	add hl, bc
+	add hl, bc
+	ld a, BANK(EvosAttacksPointers)
+	call GetFarWord
+.evo_scan_loop
+	ld a, BANK(EvosAttacksPointers)
+	call GetFarByte
+	inc hl
+	and a
+	ret z ; end of evolutions
+
+	ld b, a ; evo_type
+	ld a, BANK(EvosAttacksPointers)
+	call GetFarByte
+	inc hl
+	ld c, a ; param1
+
+	ld d, 0 ; param2
+	ld a, b
+	cp EVOLVE_STAT
+	jr z, .has_param2
+	cp EVOLVE_HOLD
+	jr nz, .no_param2
+.has_param2
+	ld a, BANK(EvosAttacksPointers)
+	call GetFarByte
+	inc hl
+	ld d, a ; param2
+.no_param2
+	ld a, BANK(EvosAttacksPointers)
+	call GetFarByte
+	inc hl
+	ld e, a ; target species
+
+	; Skip duplicate target species (e.g., dual-method Leafeon/Glaceon)
+	ld a, [sScratch]
+	and a
+	jr z, .not_dup
+	push hl
+	push bc
+	ld c, a
+	ld hl, sScratch + 1
+.dup_loop
+	ld a, [hl]
+	cp e
+	jr z, .is_dup
+	inc hl
+	inc hl
+	inc hl
+	inc hl
+	dec c
+	jr nz, .dup_loop
+	pop bc
+	pop hl
+	jr .not_dup
+.is_dup
+	pop bc
+	pop hl
+	jr .evo_scan_loop
+.not_dup
+
+	; Write 4-byte record if count < 15
+	ld a, [sScratch]
+	cp 15
+	ret nc
+	push hl
+	push bc
+	push de
+	ld l, a
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	ld bc, sScratch + 1
+	add hl, bc
+	pop de ; e = target species, d = param2
+	pop bc ; b = evo_type, c = param1
+	ld [hl], e ; species
+	inc hl
+	ld [hl], b ; evo_type
+	inc hl
+	ld [hl], c ; param1
+	inc hl
+	ld [hl], d ; param2
+	ld a, [sScratch]
 	inc a
-	ld [wCurDamage], a
-	jp .nextpage_jump
+	ld [sScratch], a
+	pop hl
+	jr .evo_scan_loop
+
+
+; Draws entry index 'd' at screen slot 'e' (0, 1, or 2 -> rows 9, 11, 13)
+.DrawSingleEvoEntry:
+	; Compute pointer to sScratch + 1 + d*4
+	ld l, d
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	ld bc, sScratch + 1
+	add hl, bc
+	ld a, [hli]
+	ld [wCurSpecies], a ; target species
+	ld [wNamedObjectIndex], a
+	ld a, [hli]
+	ld b, a ; evo_type
+	ld a, [hli]
+	ld c, a ; param1
+	ld a, [hl]
+	ld d, a ; param2
+	push bc
+	push de
+
+	; Compute screen row (9 + e*2)
+	ld a, e
+	add a
+	add 9
+	ld b, a ; row
+	ld c, 4 ; col 4
+	push bc
+	push de
+
+	; Load party menu icon for this species at slot (13 + e)
+	ld a, [wCurSpecies]
+	ld [wTempSpecies], a
+	ld [wTempIconSpecies], a
+	ld a, e
+	ld c, 12
+	call SimpleMultiply
+	ld [wCurIconTile], a
+	ld a, 13
+	add e
+	ld [wStatsScreenFlags], a
+	ld a, e
+	ldh [hObjectStructIndex], a
+	ld hl, LoadMenuMonIcon
+	ld a, BANK(LoadMenuMonIcon)
+	ld e, MONICON_UNUSED
+	rst FarCall
+
+	; Restore wTempSpecies to the currently viewed Dex entry
+	call Pokedex_GetSelectedMon
+	ld [wTempSpecies], a
+
+	pop de
+	pop bc
+	; Get hlcoord(4, row)
+	call Coord2Tile
+	
+	; Draw 2x2 white backdrop behind icon at (1, row) using tile $00 (Palette 1 Color 0)
+	push hl
+	dec hl
+	dec hl
+	dec hl ; col 1, row
+	xor a
+	ld [hli], a
+	ld [hl], a
+	ld bc, SCREEN_WIDTH - 1
+	add hl, bc ; col 1, row + 1
+	ld [hli], a
+	ld [hl], a
+	pop hl
+
+	; Mark with "▶" if this entry matches the currently selected Pokemon
+	ld a, [wTempSpecies]
+	ld e, a
+	ld a, [wCurSpecies]
+	cp e
+	jr nz, .not_selected_mon
+	ld [hl], "▶"
+.not_selected_mon
+	inc hl
+	push hl
+	ld a, [wCurSpecies]
+	ld [wNamedObjectIndex], a
+	call GetPokemonName
+	pop hl
+	call PlaceString
+
+	; Move down 1 row to print evolution requirement at (5, row + 1)
+	pop de
+	pop bc
+	; Recompute hlcoord(5, row + 1)
+	push bc
+	push de
+	ld a, [wCurSpecies]
+	; Find screen row from hObjectStructIndex
+	ldh a, [hObjectStructIndex]
+	add a
+	add 10 ; row + 1
+	ld b, a
+	ld c, 5
+	call Coord2Tile
+	pop de
+	pop bc
+
+	ld a, b ; evo_type
+	and a
+	jr nz, .not_base
+	ld de, .BaseStageText
+	call PlaceString
+	ret
+.not_base
+	cp EVOLVE_LEVEL
+	jr nz, .not_level
+	ld [hl], "L"
+	inc hl
+	ld [hl], "V"
+	inc hl
+	ld [hl], "."
+	inc hl
+	ld a, c
+	ld [wTextDecimalByte], a
+	ld de, wTextDecimalByte
+	lb bc, 1, 3
+	call PrintNum
+	ret
+.not_level
+	cp EVOLVE_ITEM
+	jr z, .print_item
+	cp EVOLVE_HOLD
+	jr z, .print_item
+	cp EVOLVE_TRADE
+	jr nz, .not_trade
+	ld a, c
+	cp -1
+	jr nz, .print_item
+	ld de, .TradeText
+	call PlaceString
+	ret
+.not_trade
+	cp EVOLVE_HAPPINESS
+	jr nz, .not_happiness
+	ld a, c
+	cp TR_MORNDAYEVE
+	jr z, .happiness_day
+	cp TR_NITE
+	jr z, .happiness_nite
+	ld de, .HappinessText
+	call PlaceString
+	ret
+.happiness_day
+	ld de, .HappinessDayText
+	call PlaceString
+	ret
+.happiness_nite
+	ld de, .HappinessNiteText
+	call PlaceString
+	ret
+.not_happiness
+
+
+	cp EVOLVE_MOVE
+	jr nz, .not_move
+	ld a, c
+	ld [wNamedObjectIndex], a
+	push hl
+	call GetMoveName
+	pop hl
+	call PlaceString
+	ret
+.not_move
+	cp EVOLVE_LOCATION
+	jr nz, .not_location
+	push hl
+	ld e, c
+	farcall GetLandmarkName
+	pop hl
+	ld de, wStringBuffer1
+	call PlaceString
+	ret
+.not_location
+	; EVOLVE_STAT
+	ld de, .StatText
+	call PlaceString
+	ret
+
+.print_item
+	ld a, c
+	ld [wNamedObjectIndex], a
+	push hl
+	call GetItemName
+	pop hl
+	call PlaceString
+	ret
+
+.BaseStageText:
+	db "BASE STAGE@"
+.TradeText:
+	db "TRADE@"
+.HappinessText:
+	db "HAPPINESS@"
+.HappinessDayText:
+	db "HAPPINESS D@"
+.HappinessNiteText:
+	db "HAPPINESS N@"
+.LocationText:
+	db "SPECIAL AREA@"
+.StatText:
+	db "LEVEL + STAT@"
+
 
 
 
@@ -962,7 +1297,9 @@ Pics_Page:
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
 
-	; Load Party Menu Mon Icon cleanly at bottom-right (where back sprite used to be)
+	; Load Party Menu Mon Icon cleanly at bottom-right
+	ld a, [wStatsScreenFlags]
+	push af
 	call Pokedex_GetSelectedMon
 	ld [wTempSpecies], a
 	ld [wTempIconSpecies], a
@@ -976,9 +1313,12 @@ Pics_Page:
 	ld a, BANK(LoadMenuMonIcon)
 	ld e, MONICON_UNUSED
 	rst FarCall
+	pop af
+	ld [wStatsScreenFlags], a
 	callfar PlaySpriteAnimations
 	farcall SetDexMonIconColor_NoShiny
 	ret
+
 
 .LoadSafeBackpic:
 	ld a, BANK(sScratch)
@@ -1013,11 +1353,18 @@ Pics_Page:
 	call CloseSRAM
 	ret
 
-;.CryText:
-;	db "CRY@"
-
 Pokedex_CleanupFromPics:
 	ld a, [wPokedexEntryType]
+	cp DEXENTRY_EVO
+	jr nz, .check_pics
+	xor a
+	ld [wPokedexEntryType], a
+	call ClearSprites
+	callfar ClearSpriteAnims
+	ld a, SCGB_POKEDEX
+	call Pokedex_GetSGBLayout
+	ret
+.check_pics
 	cp DEXENTRY_PICS
 	ret nz
 	xor a
@@ -1028,16 +1375,6 @@ Pokedex_CleanupFromPics:
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
 	ret
-
-
-;.MapText:
-;	db "MAP@"
-
-
-
-
-
-
 
 
 Pokedex_RedisplayDexEntry:

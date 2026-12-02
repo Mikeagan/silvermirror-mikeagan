@@ -488,6 +488,8 @@ MoveList_InitAnimatedMonIcon:
 	ret
 
 Pokedex_InitAnimatedMonIcon:
+	ld a, [wStatsScreenFlags]
+	push af
 	ld a, [wCurPartySpecies]
 	push af
 	ld a, [wTempSpecies]
@@ -510,12 +512,28 @@ Pokedex_InitAnimatedMonIcon:
 
 .check_pics_bottom_right
 	cp 12
-	jr nz, .evo_page
+	jr nz, .check_evo_icons
 	ld a, -1
 	ld [wStatsScreenFlags], a
 	ld d, $48 ; Y coordinate (middle-right slot between the two orange bars)
 	ld e, $77 ; X coordinate (centered under GRASS POISON)
 	jr .setxdone
+
+.check_evo_icons
+	cp 13
+	jr c, .evo_page
+	cp 16
+	jr nc, .evo_page
+	sub 13 ; 0, 1, or 2
+	ld c, 16
+	call SimpleMultiply
+	add $60 ; row 9 = $58, row 11 = $68, row 13 = $78
+	ld d, a
+	ld e, $13 ; col 2
+	ld a, -1
+	ld [wStatsScreenFlags], a
+	jr .setxdone
+	
 .evo_page
 	ld a, [wStatsScreenFlags]
 	inc a
@@ -543,6 +561,8 @@ Pokedex_InitAnimatedMonIcon:
 
 	pop af
 	ld [wCurPartySpecies], a
+	pop af
+	ld [wStatsScreenFlags], a
 	ret
 
 Trade_LoadMonIconGFX:
