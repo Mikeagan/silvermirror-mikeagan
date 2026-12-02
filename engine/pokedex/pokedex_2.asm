@@ -344,7 +344,7 @@ endr
 	call GetFarByte
 	pop bc
 	inc hl
-	cp "<PAGE>"
+	cp $49 ; "<PAGE>"
 	jr z, .done
 	cp "@"
 	jr nz, .loop2

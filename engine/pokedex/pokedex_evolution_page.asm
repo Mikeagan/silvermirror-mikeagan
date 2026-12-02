@@ -520,11 +520,11 @@ EVO_stats:
 	ret
 
 .atk_eq_def_text:
-	db "ATK = DEF@"
+	db "ATK EQUALS DEF@"
 .atk_gt_def_text:
-	db "ATK > DEF@"
+	db "ATK ABOVE DEF@"
 .atk_lt_def_text:
-	db "ATK < DEF@"
+	db "ATK UNDER DEF@"
 
 EVO_place_Mon_Types:
 	push af

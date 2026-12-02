@@ -81,7 +81,7 @@ Pokedex_DetailedArea_Trees:
 	ret
 
 Dex_Check_Trees_firstcommon:
-	ld a, DEXENTRY_AREA_TREES_RARE
+	ld a, DEXENTRY_AREA_TREES_COMMON
 	jr Dex_Check_Trees_firstrare.stub
 Dex_Check_Trees_firstrare:
 	ld a, DEXENTRY_AREA_TREES_RARE
@@ -116,7 +116,7 @@ Dex_Check_Trees:
 	and a ; if zero, found, exit with zero in 'a'
 	ret z
 
-	ld a, NUM_TREEMON_SETS - NUM_ROCKSMASH_SETS - 1
+	ld a, 9 ; stop right after b=9 (TreeMonSet_Mt_Silver), right before b=10 (TreeMonSet_Rock)
 	cp b ; tree set index
 	jr z, .notfound
 	inc hl ; TreeMons ptr
