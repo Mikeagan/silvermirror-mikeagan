@@ -1,7 +1,18 @@
 # Pokémon Silver Mirror — Custom Mod (Mikeagan)
-**Base Version:** SM 1.2.2 | **Mod Version:** 27
+**Base Version:** SM 1.2.2 | **Mod Version:** 28
 
-A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
+A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a 6-tabbed Legacy Pokédex encyclopedia, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
+
+---
+
+## 6-Tabbed Legacy Pokédex Overhaul
+* **Tabbed Encyclopedia Interface:** Upgraded the Pokédex entry screen into a 6-tabbed in-game reference (`INFO`, `STAT`, `MOVES`, `AREA`, `EVO`, `PICS`) inspired by *Pokémon Crystal Legacy* using **Left / Right** to switch tabs and **Up / Down** to scroll.
+* **`INFO` Tab & Shiny Toggle:** Displays the Pokédex description, species category, height/weight, and a **`SELECT ▶ SHINY`** palette toggle that switches the displayed sprite between normal and shiny colors across all tabs.
+* **`STAT` Tab:** Displays the Pokémon's complete **Base Stats** breakdown (`HP`, `ATK`, `DEF`, `SPA`, `SPD`, `SPE`), base stat total, and **Wild Held Item** drop rates (`[23%]` common / `[2%]` rare).
+* **`MOVES` Tab:** Scrollable learnset viewer displaying **Level-Up** moves (with exact levels), **TM/HM** compatibility, and **Egg Moves**.
+* **`AREA` Tab:** Upgraded encounter locator displaying wild encounter locations along with **Morning / Day / Night** encounter percentages scaled to the active difficulty mode.
+* **`EVO` Tab:** Displays the Pokémon's complete **Evolution Tree**, including pre-evolutions, evolved forms, typings, evolution levels, and required evolution stones/items or special conditions.
+* **`PICS` Tab:** Dual-sprite viewer displaying both the **front** and **back** sprites alongside the party mini icon, shiny palette toggle, and cry playback.
 
 ---
 
@@ -9,7 +20,7 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, r
 * **Dual Registered Key Items:** Assign two key items simultaneously from the Pack menu—**Tap `SELECT`** (`TAP.SEL`) to use the primary item, or **Hold `SELECT`** (`HOLD.SEL`) to use the secondary item. Selecting the same slot again unregisters the item.
 * **Upgraded Itemfinder:** When detecting a hidden item nearby, the player automatically turns toward the item's direction (and spins in place twice when standing directly on top of it).
 * **EXP Boost Option:** Added an **EXP Boost (`ON` / `OFF`)** toggle in the in-game Options menu that doubles all battle experience points earned when active.
-* **In-Game Version Display & Save Screen Layout:** Displays current base and mod versions (`S.MIRROR:1.2.2` / `MIKEAGAN:27`) on the Title Screen (`M.27`), Main Menu, and dynamically inside the Save confirmation prompt, alongside a tightened Save/Continue status box (`PLAYER`, `BADGES`, `#DEX`, `TIME`) and repositioned `YES / NO` window so the overworld sprite and clock remain unobstructed.
+* **In-Game Version Display & Save Screen Layout:** Displays current base and mod versions (`S.MIRROR:1.2.2` / `MIKEAGAN:28`) on the Title Screen (`M.28`), Main Menu, and dynamically inside the Save confirmation prompt, alongside a tightened Save/Continue status box (`PLAYER`, `BADGES`, `#DEX`, `TIME`) and repositioned `YES / NO` window so the overworld sprite and clock remain unobstructed.
 * **Summary Screen Happiness Display:** The Pokémon summary screen displays a heart icon alongside the Pokémon's exact friendship value out of **`/255`**.
 * **Full 50-Contact Pokégear Phone:** Expanded Pokégear storage capacity to **50** phone numbers so every contact in the game can be registered without deleting existing entries.
 * **5x Berry & Apricorn Yields:** Increased fruit/apricorn tree harvests across Johto and Kanto to **5** items per tree.
@@ -84,8 +95,3 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, r
 - **Kurt Instant & Bulk Apricorn Crafting:** Eliminate Kurt's 1-day waiting period and enable crafting full stacks of custom Poké Balls at once.
 - **Summary Screen DVs / Stat EXP Toggle:** Press `START` on the Pokémon summary screen to cycle between Current Stats, DVs, and Stat EXP in the party menu.
 - **Faster Egg Hatching:** Implement a held-item or ability-based bonus alongside a Day-Care Man dialogue option to check remaining Egg cycles and reduce steps by half.
-- **Pokédex Overhaul (Tabbed Encyclopedia):** Upgrade the Pokédex into a 6-tabbed in-game reference (`INFO`, `STAT`, `MOVES`, `AREA`, `EVO`, `PICS`) inspired by *Pokémon Crystal Legacy*:
-  - **Phase 1 (Quick Wins):** Add a `SELECT ▶ SHINY` palette toggle, a **Base Stats** breakdown (`HP`, `ATK`, `DEF`, `SPA`, `SPD`, `SPE`), and **Wild Held Item** drop percentages (`[23%]` / `[2%]`).
-  - **Phase 2 (Learnsets & Evolutions):** Add scrollable **Moves** pages (Level-Up learnsets, TM/HM compatibility, and Egg Moves) alongside an **Evolution Tree** screen displaying stages, types, levels, and required evolution items.
-  - **Phase 3 (Encounter Rates & Sprite Viewer):** Upgrade the **Area** screen with Morning/Day/Night encounter percentages (scaled to the active difficulty mode) and add a dual-sprite **Pics** viewer showing front/back sprites, mini icons, shiny sparkles, and cry playback.
-
