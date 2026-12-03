@@ -21,6 +21,7 @@ Pokedex_DetailedArea:
 	ret z
 .checkpoint
 	call Pokedex_Clearbox
+	farcall DisplayDexMonType_CustomGFX
 	ld a, [wPokedexEntryType]
 	cp DEXENTRY_AREA_NONE
 	jr c, .first

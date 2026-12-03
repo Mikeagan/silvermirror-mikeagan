@@ -1,11 +1,11 @@
 # Pokémon Silver Mirror — Custom Mod (Mikeagan)
-**Base Version:** SM 1.2.2 | **Mod Version:** 29
+**Base Version:** SM 1.2.2 | **Mod Version:** 30
 
 A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a 6-tabbed Legacy Pokédex encyclopedia, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
 
 ---
 
-## Legacy Pokédex (`INFO` | `STAT` | `MOVES` | `AREA` | `EVO` | `PICS`) — Updated in Version 29
+## Legacy Pokédex (`INFO` | `STAT` | `MOVES` | `AREA` | `EVO` | `PICS`) — Updated in Version 30
 - **Main List**: Displays **`No. ###`** for the currently highlighted Pokémon alongside caught status indicators.
 - **`INFO`**: Displays species category, height, weight, and Pokédex entry lore.
 - **`STAT`**: 4-page stat breakdown cycling cleanly from `P.1` to `P.4`:
@@ -15,7 +15,7 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
   - **Page 4**: Wild Held Items (`23%` common / `2%` rare).
 - **`MOVES`**: Lists Level-Up, Egg, and TM/HM/Move Tutor compatibility.
 - **`AREA`**: Shows wild encounter locations across Morning, Day, Night, Surfing, Fishing, and Headbutt/Rock Smash (including `MISSINGNO.`).
-- **`EVO`**: Displays full evolution chains with animated party mini-sprites, a **`▶`** selection cursor marking the current species, caught Poké Ball icons next to each caught evolution stage, and clear requirements (`LINK CORD/TRADE`, `HAPPINESS DAY`, `HAPPINESS NIGHT`, usable/held evolution items, and location-based evolutions).
+- **`EVO`**: Displays the **`EVOLUTION TREE`** header and full evolution chains with animated party mini-sprites, a **`▶`** selection cursor marking the current species, caught Poké Ball icons next to each caught evolution stage, and clear requirements (`LINK CORD/TRADE`, `HAPPINESS DAY`, `HAPPINESS NIGHT`, usable/held evolution items, and location-based evolutions).
 - **`PICS`**: Displays front and back sprites side-by-side alongside the animated party mini-sprite with **`SELECT`** shiny toggling.
 
 

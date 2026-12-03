@@ -19,6 +19,7 @@ DisplayDexMonStats::
 	xor a					;eliminate the 1-frame flicker 
 	ldh [hBGMapMode], a		;when flipping between pages
 	call Pokedex_Clearbox
+	farcall DisplayDexMonType_CustomGFX
 
 
 ; place category name

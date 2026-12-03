@@ -3,6 +3,19 @@
 All notable changes made to this fork of Pokémon Silver Mirror are documented below in reverse chronological order.
 
 ---
+## Version 30 (Silver Mirror v1.2.2) - December 2, 2026
+### Legacy Pokédex (`EVO`, `AREA`, `INFO`, & Tab Transition Polish)
+- **`EVO` Tab Header & Sprite Cleanup**:
+  - Added the **`EVOLUTION TREE`** two-line header inside the `EVO` sub-header bar to match the `AREA` page layout.
+  - Cleared leftover `EVO` evolution mini-sprites and animations when switching to `AREA` or other tabs (`Area_Page` / `Pokedex_CleanupFromPics`).
+- **Type Badges Across All Tabs**:
+  - Enabled Pokémon type badge rendering (`DisplayDexMonType_CustomGFX`) on the **`STAT`**, **`MOVES`**, and **`AREA`** tabs to match `INFO`, `EVO`, and `PICS`.
+- **Tab Transition & State Fixes**:
+  - Restored `wTempSpecies`, `wCurSpecies`, and `wCurPartySpecies` after `Pokedex_DetailedArea` finishes scanning encounter rates so switching from `AREA` to `EVO` or `PICS` no longer overwrites the displayed species/type with the last encounter percentage ID.
+  - Preserved `[wPokedexEntryType]` before `Pokedex_CleanupFromPics` in `Pokedex_Page` so switching from `EVO` or `PICS` to `INFO` opens on **Page 1 (`P.1`)** instead of Page 2 (`P.2`), and cleared leftover `MOVES` header text (`LVL-UP`) from the category box.
+  - Removed redundant `Pokedex_DrawDexEntryScreenBG` and 4-frame `DelayFrames` stalls during tab transitions for faster switching out of `PICS` and across all Pokédex tabs.
+
+---
 
 ## Version 29 (Silver Mirror v1.2.2) - December 2, 2026
 ### Legacy Pokédex (`STAT`, `EVO`, `AREA`, & List Polish)
