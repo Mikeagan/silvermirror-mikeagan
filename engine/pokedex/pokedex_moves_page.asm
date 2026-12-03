@@ -29,6 +29,8 @@ DisplayDexMonMoves::
 	ld [wCurSpecies], a
 	ld [wCurPartySpecies], a
 	call Pokedex_Clearbox
+	farcall DisplayDexMonType_CustomGFX
+
 
 	; the byte flag that tells us which type of table we're currently on
 	; 0 = Info, 1 = Stats, 2 = LVL UP, 3 = FIELD, 4 =  EGG, 5 = TMs, 6 = HMs, 7 = MTs

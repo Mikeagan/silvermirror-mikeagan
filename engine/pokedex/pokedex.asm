@@ -421,13 +421,18 @@ Pokedex_UpdateDexEntryScreen:
 
 
 Pokedex_Page:
-	call Pokedex_CleanupFromPics
 	ld a, [wPokedexEntryType]
+	push af
+	call Pokedex_CleanupFromPics
+	pop af
 	and a
 	jr z, .toggle_lore_page
 	xor a
 	ld [wPokedexEntryType], a
 	ld [wPokedexEntryPageNum], a
+	hlcoord 9, 6
+	lb bc, 2, 11
+	call ClearBox
 	hlcoord 1, 9
 	lb bc, 7, 18
 	call ClearBox
@@ -683,17 +688,44 @@ Moves_Page:
 	ret
 
 Area_Page:
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr z, .from_pics
+	cp DEXENTRY_EVO
+	jr nz, .not_from_pics
+	call ClearSprites
+	callfar ClearSpriteAnims
+	jr .not_from_pics
+.from_pics
 	call Pokedex_CleanupFromPics
+	call Pokedex_GetSelectedMon
+	ld [wTempSpecies], a
+	ld [wCurSpecies], a
+	ld [wCurPartySpecies], a
+	call Pokedex_DrawDexEntryScreenBG
+	call Pokedex_DrawFootprint
+	farcall DisplayDexMonType_CustomGFX
+	call Pokedex_LoadSelectedMonTiles
+	call WaitBGMap
+.not_from_pics
 	ld a, [wPrevDexEntryJumptableIndex] ; same ram as wStatsScreenFlags
 	push af
 	call Pokedex_GetSelectedMon
+	ld [wTempSpecies], a
+	ld [wCurSpecies], a
+	ld [wCurPartySpecies], a
 	xor a
 	ldh [hBGMapMode], a
 	farcall Pokedex_DetailedArea
 	call WaitBGMap
 	pop af
 	ld [wPrevDexEntryJumptableIndex], a ; same ram as wStatsScreenFlags
+	call Pokedex_GetSelectedMon
+	ld [wTempSpecies], a
+	ld [wCurSpecies], a
+	ld [wCurPartySpecies], a
 	ret
+
 
 Area_Page_map:
 	ld a, [wPrevDexEntryJumptableIndex] ; same ram as wStatsScreenFlags
@@ -771,13 +803,21 @@ Evos_Page:
 	call Pokedex_DrawFootprint
 	farcall DisplayDexMonType_CustomGFX
 	call Pokedex_LoadSelectedMonTiles
-	call Pokedex_ClearSelectedNumber
+	;call Pokedex_ClearSelectedNumber
 	
 	; Clear the description box (rows 9..15)
 	hlcoord 1, 9
 	lb bc, 7, 18
 	call ClearBox
 
+	; Draw "EVOLUTION / TREE" header in rows 6..7
+	hlcoord 9, 6
+	ld de, .EvoHeaderLine1
+	call PlaceString
+	hlcoord 11, 7
+	ld de, .EvoHeaderLine2
+	call PlaceString
+	
 	; Build evolution chain in sScratch
 	ld a, BANK(sScratch)
 	call OpenSRAM
@@ -870,10 +910,13 @@ Evos_Page:
 .not_shiny
 	ld [hl], " "
 .shiny_done
+	xor a
+	ld [wStatsScreenFlags], a
 	callfar PlaySpriteAnimations
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
 	call WaitBGMap
+	call Pokedex_ClearSelectedNumber
 	ret
 
 .CheckSunMoonAttr:
@@ -888,6 +931,10 @@ Evos_Page:
 	set 3, [hl]
 	ret
 
+.EvoHeaderLine1:
+	db "EVOLUTION@"
+.EvoHeaderLine2:
+	db "TREE@"
 .DoesNotEvolveText:
 	db "DOES NOT EVOLVE.@"
 
@@ -1395,7 +1442,6 @@ Pokedex_CleanupFromPics:
 	ld [wPokedexEntryType], a
 	call ClearSprites
 	callfar ClearSpriteAnims
-	call Pokedex_DrawDexEntryScreenBG
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
 	ret
@@ -2104,8 +2150,8 @@ Pokedex_DrawDexEntryScreenBG:
 	ld bc, SCREEN_WIDTH - 2
 	ld a, " "
 	call ByteFill
-	ld c, 4
-	call DelayFrames
+	;ld c, 4
+	;call DelayFrames
 ; erase the bottom half of screen where info will go
 	lb bc, 8, SCREEN_WIDTH - 1 ; 8 tiles high, 19 tiles wide
 	hlcoord 1, 8 
