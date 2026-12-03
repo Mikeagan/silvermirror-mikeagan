@@ -3,6 +3,14 @@
 All notable changes made to this fork of Pokémon Silver Mirror are documented below in reverse chronological order.
 
 ---
+### Mod Version 28 (Base: SM 1.2.2) — 2026-12-01
+* **6-Tabbed Legacy Pokédex Overhaul (`engine/pokedex/*`, `gfx/pokedex/*`, `ram/wram.asm`):**
+  * Overhauled the Pokédex entry interface (inspired by *Pokémon Crystal Legacy*) into 6 navigable tabs (`INFO`, `STAT`, `MOVES`, `AREA`, `EVO`, `PICS`) using **Left / Right** to switch tabs and **Up / Down** to scroll.
+  * **`INFO` & `PICS` Tabs:** Added **`SELECT ▶ SHINY`** palette toggling across all tabs, alongside a dual-sprite viewer (`PICS`) showing both front and back sprites, party mini icon, and cry playback.
+  * **`STAT` Tab:** Displays complete base stats (`HP`, `ATK`, `DEF`, `SPA`, `SPD`, `SPE`), base stat total, and wild held item drop rates (`[23%]` common / `[2%]` rare).
+  * **`MOVES` Tab:** Scrollable learnset viewer displaying level-up moves (with exact levels), TM/HM compatibility, and egg moves.
+  * **`AREA` & `EVO` Tabs:** Upgraded encounter locator with Morning / Day / Night encounter percentages scaled to difficulty mode (`AREA`) and full pre-evolution/evolution trees with required levels, stones, items, and special conditions (`EVO`).
+
 
 ## Version 29 (Silver Mirror v1.2.2) - December 2, 2026
 ### Legacy Pokédex (`STAT`, `EVO`, `AREA`, & List Polish)
