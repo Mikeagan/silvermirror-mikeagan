@@ -2,7 +2,7 @@
 	dw 607, 1320 ; height, weight
 
 	db   "Legendary bird"
-	next "#MON. It is"
+	next "POKéMON. It is"
 	next "said to migrate"
 
 	page "from the south"
@@ -10,7 +10,7 @@
 	next "spring.@"
 
 ;	db   "This legendary"
-;	next "#MON is said to"
+;	next "POKéMON is said to"
 ;	next "migrate from the"
 ;
 ;	page "south, bringing"

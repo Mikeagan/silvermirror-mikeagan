@@ -2,7 +2,7 @@
 	dw 207, 800 ; height, weight
 
 	db   "An artificial,"
-	next "digital #MON"
+	next "digital POKéMON"
 	next "created by SILPH."
 
 	page "It's programmed to"
@@ -10,7 +10,7 @@
 	next "any TM.@"
 
 ;	db   "An artificial"
-;	next "#MON created"
+;	next "POKéMON created"
 ;	next "due to extensive"
 ;
 ;	page "research, it can"

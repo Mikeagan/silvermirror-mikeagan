@@ -144,9 +144,31 @@ DrawEnemyHUDBorder:
 ;	ret nz
 	jr nz, .trainer
 	ld a, [wTempEnemyMonSpecies]
+	cp UNOWN
+	jr z, .check_unown_form
 	dec a
 	call CheckCaughtMon
 	ret z
+	jr .caught
+
+.check_unown_form
+	ld hl, wEnemyMonDVs
+	predef GetUnownLetter ; sets [wUnownLetter] to 1..26 (A..Z)
+	ld a, [wUnownLetter]
+	ld c, a
+	ld hl, wUnownDex
+	ld b, NUM_UNOWN
+.unown_loop
+	ld a, [hli]
+	and a
+	ret z ; hit empty slot -> this Unown form is not caught
+	cp c
+	jr z, .caught
+	dec b
+	jr nz, .unown_loop
+	ret
+
+.caught
 	hlcoord 1, 1
 	ld [hl], $5d ;caught icon
 	ret
@@ -162,6 +184,7 @@ DrawEnemyHUDBorder:
 	db $78 ; bottom right
 	db $62 ;$76 ; bottom side
 .tiles_end
+
 
 PlaceHUDBorderTiles:
 	ld a, [wTrainerHUDTiles + 0]

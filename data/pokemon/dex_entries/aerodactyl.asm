@@ -1,7 +1,7 @@
 	db "FOSSIL@" ; species name
 	dw 511, 1300 ; height, weight
 
-	db   "A vicious #MON"
+	db   "A vicious POKéMON"
 	next "from the distant"
 	next "past, it appears"
 
@@ -11,7 +11,7 @@
 
 ;	db   "In prehistoric"
 ;	next "times, this"
-;	next "#MON flew"
+;	next "POKéMON flew"
 ;
 ;	page "freely and"
 ;	next "fearlessly through"
