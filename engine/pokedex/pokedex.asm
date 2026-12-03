@@ -1354,6 +1354,7 @@ Pics_Page:
 	lb bc, 7, 6
 	predef PlaceGraphic
 
+
 	; Restore shiny star icon if active
 	hlcoord 8, 1
 	ld a, [wPokedexShinyToggle]
@@ -1367,6 +1368,7 @@ Pics_Page:
 	call WaitBGMap
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
+
 
 	; Load Party Menu Mon Icon cleanly at bottom-right
 	ld a, [wStatsScreenFlags]
@@ -1390,12 +1392,14 @@ Pics_Page:
 	farcall SetDexMonIconColor_NoShiny
 	ret
 
-
 .LoadSafeBackpic:
 	ld a, BANK(sScratch)
 	call OpenSRAM
 	ld a, [wTempSpecies]
 	ld [wCurPartySpecies], a
+	cp UNOWN
+	jr z, .unown_backpic
+
 	ld hl, PokemonPicPointers
 	dec a
 	ld bc, 6
@@ -1408,11 +1412,37 @@ Pics_Page:
 	inc hl
 	ld a, BANK(PokemonPicPointers)
 	call GetFarWord
+	jr .decompress_backpic
+
+.unown_backpic
+	ld a, [wUnownLetter]
+	and a
+	jr nz, .got_unown_letter
+	ld a, [wUnownDex] ; first caught Unown letter (1..26), or 0 if none caught
+	and a
+	jr nz, .got_unown_letter
+	ld a, 1 ; default to Unown A (1)
+.got_unown_letter
+	ld [wUnownLetter], a
+	ld hl, UnownPicPointers
+	dec a
+	ld bc, 6
+	call AddNTimes
+	ld bc, 3
+	add hl, bc
+	ld a, BANK(UnownPicPointers)
+	call GetFarByte
+	push af
+	inc hl
+	ld a, BANK(UnownPicPointers)
+	call GetFarWord
+
+.decompress_backpic
 	ld de, sScratch
 	pop af
 	call FarDecompress
 
-	; Transfer 6x6 tiles into VRAM Bank 1 (vTiles2 tile $00) via VBlank-safe Request2bpp
+	; Transfer 6x7 tiles into VRAM Bank 1 (vTiles2 tile $20) via VBlank-safe Request2bpp
 	ld a, $1
 	ldh [rVBK], a
 	ld de, sScratch
@@ -1423,6 +1453,7 @@ Pics_Page:
 	ldh [rVBK], a
 	call CloseSRAM
 	ret
+
 
 Pokedex_CleanupFromPics:
 	ld a, [wPokedexEntryType]
