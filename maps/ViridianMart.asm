@@ -26,6 +26,7 @@ ViridianMartOaksParcelScene:
 	writetext ViridianMartSayHiToOakText
 	waitbutton
 	closetext
+	applymovement PLAYER, ViridianMartLeaveCounterMovement
 	setevent EVENT_GOT_OAKS_PARCEL
 	setscene SCENE_VIRIDIANMART_NOOP
 	end
@@ -78,6 +79,7 @@ ViridianMartMedScript:
 .Mart
 	opentext
 	readvar VAR_BADGES
+	ifgreater 7, .MedEight
 	ifgreater 5, .MedSix
 	ifequal 4, .MedFour
 	ifequal 2, .MedTwo
@@ -94,6 +96,10 @@ ViridianMartMedScript:
 	end
 .MedSix
 	pokemart MARTTYPE_STANDARD, MART_MED_SIX
+	closetext
+	end
+.MedEight
+	pokemart MARTTYPE_STANDARD, MART_MED_EIGHT
 	closetext
 	end
 
@@ -119,6 +125,12 @@ ViridianMartApproachCounterMovement:
 	step LEFT
 	step_end
 
+ViridianMartLeaveCounterMovement:
+	step RIGHT
+	step DOWN
+	step DOWN
+	step_end
+	
 ; npc text
 ViridianMartFromPalletText:
 	ntag "CLERK:"

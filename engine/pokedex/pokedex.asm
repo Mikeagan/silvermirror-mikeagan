@@ -239,6 +239,7 @@ Pokedex_InitMainScreen:
 	call Pokedex_SetBGMapMode_3ifDMG_4ifCGB
 	call Pokedex_ResetBGMapMode
 	call Pokedex_DrawMainScreenBG
+	call Pokedex_PrintSelectedNumber
 	ld a, POKEDEX_SCX
 	ldh [hSCX], a
 
@@ -284,6 +285,9 @@ Pokedex_UpdateMainScreen:
 	and START
 	jr nz, .start
 	call Pokedex_ListingHandleDPadInput
+	push af
+	call Pokedex_PrintSelectedNumber
+	pop af
 	ret nc
 	call Pokedex_UpdateCursorOAM
 	xor a
@@ -297,6 +301,7 @@ Pokedex_UpdateMainScreen:
 	call Pokedex_GetSelectedMon
 	call Pokedex_CheckSeen
 	ret z
+	call Pokedex_ClearSelectedNumber
 	ld a, DEXSTATE_DEX_ENTRY_SCR
 	ld [wJumptableIndex], a
 	ld a, DEXSTATE_MAIN_SCR
@@ -351,6 +356,7 @@ Pokedex_InitDexEntryScreen:
 	ld [wPrevDexEntry], a
 	call Pokedex_DrawFootprint
 	call Pokedex_LoadPageNums ; <-- ADD THIS LINE!
+	call Pokedex_ClearSelectedNumber
 	farcall DisplayDexEntry
 	call WaitBGMap
 	ld a, $a7
@@ -379,6 +385,7 @@ Pokedex_UpdateDexEntryScreen:
 	call nz, Pokedex_toggle_shininess_Entry
 	call Pokedex_NextOrPreviousDexEntry
 	ret nc
+	call Pokedex_ClearSelectedNumber
 	call Pokedex_IncrementDexPointer
 	ret
 
@@ -1973,14 +1980,14 @@ Pokedex_DrawMainScreenBG:
 	hlcoord 0, 9
 	lb bc, 6, 7
 	call Pokedex_PlaceBorder
-	hlcoord 1, 11
+	hlcoord 1, 12
 	ld de, String_SEEN
 	call Pokedex_PlaceString
 	ld hl, wPokedexSeen
 	ld b, wEndPokedexSeen - wPokedexSeen
 	call CountSetBits
 	ld de, wNumSetBits
-	hlcoord 5, 12
+	hlcoord 5, 13
 	lb bc, 1, 3
 	call PrintNum
 	hlcoord 1, 14
@@ -2698,6 +2705,7 @@ Pokedex_PrintListing:
 	dec a
 	jr nz, .loop
 	call Pokedex_LoadSelectedMonTiles
+	call Pokedex_PrintSelectedNumber
 	ret
 
 .PrintEntry:
@@ -2712,6 +2720,49 @@ Pokedex_PrintListing:
 	call GetPokemonName
 	pop hl
 	call PlaceString
+	ret
+
+Pokedex_PrintSelectedNumber:
+	call Pokedex_GetSelectedMon
+	ld [wTempSpecies], a
+	ld hl, wStringBuffer3
+	ld a, "N"
+	ld [hli], a
+	ld a, "o"
+	ld [hli], a
+	ld a, "."
+	ld [hli], a
+	ld a, " "
+	ld [hli], a
+	ld de, wTempSpecies
+	lb bc, PRINTNUM_LEADINGZEROS | 1, 3
+	call PrintNum
+	ld hl, wStringBuffer3
+	debgcoord 1, 10, vBGMap0
+	ld c, 7
+.vram_loop
+	ldh a, [rSTAT]
+	and %10
+	jr nz, .vram_loop
+	ld a, [hli]
+	ld [de], a
+	inc de
+	dec c
+	jr nz, .vram_loop
+	ret
+
+Pokedex_ClearSelectedNumber:
+	debgcoord 1, 10, vBGMap0
+	ld c, 7
+.vram_loop
+	ldh a, [rSTAT]
+	and %10
+	jr nz, .vram_loop
+	ld a, " "
+	ld [de], a
+	inc de
+	dec c
+	jr nz, .vram_loop
 	ret
 
 Pokedex_PrintNumberIfOldMode:
@@ -3187,6 +3238,11 @@ Pokedex_UpdateCursorOAM:
 	call Pokedex_PutScrollbarOAM
 	ret
 
+.old_mode
+	call Pokedex_PutOldModeCursorOAM
+	call Pokedex_PrintSelectedNumber
+	ret
+
 Pokedex_PutOldModeCursorOAM:
 	ld hl, .CursorOAM
 	ld a, [wDexListingCursor]
@@ -3557,6 +3613,7 @@ Pokedex_LoadPointer:
 Pokedex_LoadSelectedMonTiles:
 ; Loads the tiles of the currently selected Pokémon.
 	call Pokedex_GetSelectedMon
+	ld [wTempSpecies], a
 	call Pokedex_CheckSeen
 	jr z, .QuestionMark
 	ld a, [wFirstUnownSeen]
@@ -3566,7 +3623,7 @@ Pokedex_LoadSelectedMonTiles:
 	call GetBaseData
 	ld de, vTiles2
 	predef GetMonFrontpic
-	ret
+	jr .done
 
 .QuestionMark:
 	ld a, BANK(sScratch)
@@ -3579,7 +3636,11 @@ Pokedex_LoadSelectedMonTiles:
 	ld b, a
 	call Get2bpp
 	call CloseSRAM
+
+.done
+	call Pokedex_PrintSelectedNumber
 	ret
+
 
 Pokedex_LoadCurrentFootprint:
 	call Pokedex_GetSelectedMon
