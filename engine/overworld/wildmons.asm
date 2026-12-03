@@ -568,6 +568,8 @@ ChooseWildEncounter:
 	cp UNOWN
 	jr nz, .done
 
+	;ld a, $0f				;testing
+	;ld [wUnlockedUnowns], a ;testing
 	ld a, [wUnlockedUnowns]
 	and a
 	jr z, .nowildbattle

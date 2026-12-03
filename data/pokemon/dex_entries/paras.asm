@@ -3,7 +3,7 @@
 
 	db   "The mushrooms"
 	next "growing on this"
-	next "#MON's back"
+	next "POKéMON's back"
 
 	page "command it to"
 	next "extract nutrients"

@@ -71,13 +71,17 @@ OakScript:
 	waitsfx
 	promptbutton
 	giveitem POKE_BALL, 5
-;	giveitem FAST_BALL, 10
-;	giveitem LOVE_BALL, 10
-;	giveitem HEAVY_BALL, 10
-;	giveitem DUSK_BALL, 10
-;	giveitem NET_BALL, 10
-;	giveitem LEVEL_BALL, 10
-;	giveitem FRIEND_BALL, 10
+	;giveitem POKE_BALL, 99
+	;giveitem FAST_BALL, 99
+	;giveitem LOVE_BALL, 99
+	;giveitem HEAVY_BALL, 99
+	;giveitem DUSK_BALL, 99
+	;giveitem NET_BALL, 99
+	;giveitem LEVEL_BALL, 99
+	;giveitem FRIEND_BALL, 99
+	;giveitem SILVER_LEAF, 99
+	;giveitem GOLD_LEAF, 99
+	;giveitem MASTER_BALL, 99
 ;	itemnotify
 ;	promptbutton
 ;	verbosegiveitem POKE_BALL, 5
@@ -551,7 +555,7 @@ BlueScript:
 ;	waitbutton
 ;	closetext
 ;	end
-
+;
 ;.NotYet
 ;	jumptextfaceplayer OaksAssistantText
 

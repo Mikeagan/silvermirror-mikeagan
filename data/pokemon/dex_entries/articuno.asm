@@ -2,7 +2,7 @@
 	dw 507, 1220 ; height, weight
 
 	db   "Legendary bird"
-	next "#MON. As it"
+	next "POKéMON. As it"
 	next "flies through the"
 
 	page "sky, it cools the"
@@ -10,7 +10,7 @@
 	next "to fall.@"
 
 ;	db   "This legendary"
-;	next "#MON cools the"
+;	next "POKéMON cools the"
 ;	next "air as it flies"
 ;
 ;	page "through the sky,"
