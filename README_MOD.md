@@ -99,3 +99,10 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 - **Classic Evo Mode:** A third starting mode keeping wild encounters and Kanto trainers restricted to the original 151 Pokémon pre-Elite Four, while permitting Gen 2 evolutions.
 - **Summary Screen DVs / Stat EXP Toggle:** Press `START` on the Pokémon summary screen to cycle between Current Stats, DVs, and Stat EXP in the party menu.
 - **Faster Egg Hatching:** Implement a held-item or ability-based bonus alongside a Day-Care Man dialogue option to check remaining Egg cycles and reduce steps by half.
+
+### PICS Tab Layout Overhaul & Unown Form Selector
+* **Side-by-Side Sprite Header:** Reorganize the `PICS` tab so the **Front Sprite** (left), **Pokédex Number + Mini Icon + Footprint** (center), and **Back Sprite** (right) sit across the top half of the screen, with the Pokémon's **Name**, **Types**, and an `OTHER VARIANTS` header directly beneath them.
+* **Interactive Unown A–Z Form Selector:** Use the freed lower panel on Unown's `PICS` entry to display an **A–Z** letter grid with a selection cursor; pressing **`A`** advances to the next letter and dynamically reloads the top front/back sprites (and footprint/mini icon if applicable) for all **26 Unown forms** (`NO OTHER VARIANTS` shown for standard species).
+
+
+
