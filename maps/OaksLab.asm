@@ -541,13 +541,35 @@ BlueScript:
 .LooksStronger
 	jumptextfaceplayer OaksLabRivalMineLooksStrongerText
 
+;OaksAssistantScript:
+;	checkevent EVENT_GOT_POKEDEX
+;	iffalse .NotYet
+;	faceplayer
+;	opentext
+;	callasm DebugFillPokedexSeen
+;	writetext OaksAssistantText
+;	waitbutton
+;	closetext
+;	end
+
+;.NotYet
+;	jumptextfaceplayer OaksAssistantText
+
 OaksAssistantScript:
 	jumptextfaceplayer OaksAssistantText
+	
 OaksAssistantText:
 	ntag "AIDE:"
 	text "I study #MON as"
 	line "PROF.OAK's AIDE."
 	done
+
+;DebugFillPokedexSeen:
+;	ld hl, wPokedexSeen
+;	ld bc, (NUM_POKEMON + 7) / 8
+;	ld a, $ff
+;	call ByteFill
+;	ret
 
 ;OaksAssistantScript:
 ;	faceplayer
@@ -3138,7 +3160,6 @@ DebugRareCandyText:
 	done
 endc
 
-
 OaksLab_MapEvents:
 	db 0, 0 ; filler
 
@@ -3212,3 +3233,4 @@ endc
 ;	object_event  1,  9, SPRITE_LASS, SPRITEMOVEDATA_WANDER, 1, 1, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, OaksLabGirlScript, -1
 ;
 	object_event  4,  2, SPRITE_OAK, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, OakScript_2, EVENT_OAKS_LAB_OAK_2
+

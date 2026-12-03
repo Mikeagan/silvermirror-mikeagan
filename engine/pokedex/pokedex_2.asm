@@ -514,9 +514,19 @@ DexEntry_adjusthlcoord:
 	pop af
 	ret
 
+;Updated to wrap around back to page 1 if hit the POKEDEX_STATSPAGE_MAX_PAGE_NUM
 DexEntry_IncPageNum:
 	ld a, [wPokedexEntryPageNum]
 	inc a
+	ld b, a
+	ld a, [wPokedexEntryType] ; check HandlePageNumReset for your exact WRAM label
+	cp DEXENTRY_BASESTATS
+	ld a, b
+	jr nz, .done
+	cp POKEDEX_STATSPAGE_MAX_PAGE_NUM
+	jr c, .done
+	xor a
+.done
 	ld [wPokedexEntryPageNum], a
 	ret
 
