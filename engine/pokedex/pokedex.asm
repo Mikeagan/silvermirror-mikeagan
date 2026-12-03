@@ -739,9 +739,6 @@ Area_Page_map:
 	ld [wPrevDexEntryJumptableIndex], a ; same ram as wStatsScreenFlags
 	ret
 
-
-
-
 Evos_Page:
 	; Clean up if switching from PICS
 	ld a, [wPokedexEntryType]
@@ -774,6 +771,7 @@ Evos_Page:
 	call Pokedex_DrawFootprint
 	farcall DisplayDexMonType_CustomGFX
 	call Pokedex_LoadSelectedMonTiles
+	call Pokedex_ClearSelectedNumber
 	
 	; Clear the description box (rows 9..15)
 	hlcoord 1, 9
@@ -793,6 +791,10 @@ Evos_Page:
 	hlcoord 3, 12
 	ld de, .DoesNotEvolveText
 	call PlaceString
+	call Pokedex_GetSelectedMon
+	ld [wTempSpecies], a
+	ld [wCurSpecies], a
+	ld [wCurPartySpecies], a
 	jp .finish_draw
 
 .has_evos
@@ -853,9 +855,10 @@ Evos_Page:
 	call CloseSRAM
 
 	call Pokedex_GetSelectedMon
-	push af
-	pop af
-	ld [wTempSpecies], a 
+	ld [wTempSpecies], a
+	ld [wCurSpecies], a
+	ld [wCurPartySpecies], a
+
 .finish_draw
 	; Restore shiny star if active
 	hlcoord 8, 1
@@ -867,10 +870,10 @@ Evos_Page:
 .not_shiny
 	ld [hl], " "
 .shiny_done
-	call WaitBGMap
+	callfar PlaySpriteAnimations
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
-	callfar PlaySpriteAnimations
+	call WaitBGMap
 	ret
 
 .CheckSunMoonAttr:
@@ -1085,13 +1088,15 @@ Evos_Page:
 	ld [hl], a
 	pop hl
 
-	; Mark with "▶" if this entry matches the currently selected Pokemon
+	; Mark with "▶" at column 3 if this entry matches the currently selected Pokemon
 	ld a, [wTempSpecies]
 	ld e, a
 	ld a, [wCurSpecies]
 	cp e
 	jr nz, .not_selected_mon
+	dec hl
 	ld [hl], "▶"
+	inc hl
 .not_selected_mon
 	inc hl
 	push hl
@@ -1101,6 +1106,19 @@ Evos_Page:
 	pop hl
 	call PlaceString
 
+	; Print caught Pokeball icon at column 3 (to the left of the name)
+	ld a, [wCurSpecies]
+	dec a
+	call CheckCaughtMon
+	jr z, .not_caught_evo
+	ldh a, [hObjectStructIndex]
+	add a
+	add 9 ; row (9, 11, or 13)
+	ld b, a
+	ld c, 4 ; column 3 (right between the sprite and the name)
+	call Coord2Tile
+	ld [hl], $4f ; Pokeball caught tile
+.not_caught_evo
 	; Move down 1 row to print evolution requirement at (5, row + 1)
 	pop de
 	pop bc
@@ -1172,7 +1190,6 @@ Evos_Page:
 	call PlaceString
 	ret
 .not_happiness
-
 
 	cp EVOLVE_MOVE
 	jr nz, .not_move
@@ -2723,6 +2740,9 @@ Pokedex_PrintListing:
 	ret
 
 Pokedex_PrintSelectedNumber:
+	ld a, [wJumptableIndex]
+	cp DEXSTATE_DEX_ENTRY_SCR
+	ret nc
 	call Pokedex_GetSelectedMon
 	ld [wTempSpecies], a
 	ld hl, wStringBuffer3
@@ -2750,6 +2770,35 @@ Pokedex_PrintSelectedNumber:
 	dec c
 	jr nz, .vram_loop
 	ret
+	
+;Pokedex_PrintSelectedNumber:
+;	call Pokedex_GetSelectedMon
+;	ld [wTempSpecies], a
+;	ld hl, wStringBuffer3
+;	ld a, "N"
+;	ld [hli], a
+;	ld a, "o"
+;	ld [hli], a
+;	ld a, "."
+;	ld [hli], a
+;	ld a, " "
+;	ld [hli], a
+;	ld de, wTempSpecies
+;	lb bc, PRINTNUM_LEADINGZEROS | 1, 3
+;	call PrintNum
+;	ld hl, wStringBuffer3
+;	debgcoord 1, 10, vBGMap0
+;	ld c, 7
+;.vram_loop
+;	ldh a, [rSTAT]
+;	and %10
+;	jr nz, .vram_loop
+;	ld a, [hli]
+;	ld [de], a
+;	inc de
+;	dec c
+;	jr nz, .vram_loop
+;	ret
 
 Pokedex_ClearSelectedNumber:
 	debgcoord 1, 10, vBGMap0
