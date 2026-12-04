@@ -495,32 +495,103 @@ _CGB_Pokedex:
 	ld a, $0 ; text palette
 	call FillBoxCGB
 
+	;-------------------------------------------------------------------------------------
 	; On PICS page, color the 7x6 back sprite at (1, 9) and white icon backdrop at (13, 6)
+	;ld a, [wPokedexEntryType]
+	;cp DEXENTRY_PICS
+	;jr nz, .not_pics_page
+	;hlcoord 13, 2, wAttrmap ;13,10;These must be the same coordinates as on pokedex.asm
+	;lb bc, 6, 7
+	;ld a, $1 | $08 ; mon palette + VRAM bank 1
+	;call FillBoxCGB
+	;hlcoord 13, 6, wAttrmap
+	;lb bc, 2, 3
+	;ld a, $1 ; mon palette (Color 0 = pure white)
+	;call FillBoxCGB
+	
+	
+	
+	; On PICS page, color the 7x7 top-right back sprite at (12, 1) and white icon backdrop at (9, 6)
+	;ld a, [wPokedexEntryType]
+	;cp DEXENTRY_PICS
+	;jr nz, .not_pics_page
+	;hlcoord 13, 1, wAttrmap
+	;lb bc, 1, 7
+	;ld a, $1 ; mon palette (VRAM Bank 0 so row 1 $7f padding stays pure white)
+	;call FillBoxCGB
+	;hlcoord 13, 2, wAttrmap
+	;lb bc, 6, 7
+	;ld a, $1 | $08 ; mon palette + VRAM bank 1 for 7x6 backpic
+	;call FillBoxCGB
+	;hlcoord 9, 6, wAttrmap
+	;lb bc, 2, 3
+	;ld a, $1 ; mon palette (Color 0 = pure white)
+	;call FillBoxCGB
+
+	; On PICS page, color the 7x6 top-right back sprite at (13, 1..18, 7) and white icon backdrop at (9, 6)
 	ld a, [wPokedexEntryType]
 	cp DEXENTRY_PICS
 	jr nz, .not_pics_page
-	hlcoord 1, 9, wAttrmap
-	lb bc, 6, 7
-	ld a, $1 | $08 ; mon palette + VRAM bank 1
+	hlcoord 13, 1, wAttrmap
+	lb bc, 1, 6
+	ld a, $1 ; row 1 white padding (Palette 1, VRAM Bank 0)
 	call FillBoxCGB
-	hlcoord 13, 6, wAttrmap
+	hlcoord 13, 2, wAttrmap
+	lb bc, 6, 7
+	ld a, $1 | $08 ; rows 2..7 backpic (Palette 1, VRAM Bank 1)
+	call FillBoxCGB
+	hlcoord 9, 6, wAttrmap
 	lb bc, 2, 3
 	ld a, $1 ; mon palette (Color 0 = pure white)
 	call FillBoxCGB
+	
+	;-------------------------------------------------------------------------------------
+	
+	;-------------------------------------------------------------------------------------
+	; Move type badge palettes from row 4 to (1, 10) and (5, 10)
+	hlcoord 9, 4, wAttrmap
+	lb bc, 1, 8
+	ld a, $0 ; reset row 4 to UI palette + VRAM bank 0
+	call FillBoxCGB
+	hlcoord 1, 10, wAttrmap
+	lb bc, 1, 4
+	ld a, $2 | $08 ; type 1 palette + VRAM bank 1
+	call FillBoxCGB
+	hlcoord 5, 10, wAttrmap
+	lb bc, 1, 4
+	ld a, $3 | $08 ; type 2 palette + VRAM bank 1
+	call FillBoxCGB
+	; This pairs with new type placement on engine/pokedex/pokedex.asm (Pics_Page)
+	;-------------------------------------------------------------------------------------
+	
+	;-------------------------------------------------------------------------------------
+	; Keep both old (18, 1) and new (9, 3) footprint slots on UI palette 0 + VRAM bank 0
+	hlcoord 18, 1, wAttrmap
+	lb bc, 2, 2
+	ld a, $0
+	call FillBoxCGB
+	hlcoord 9, 3, wAttrmap
+	lb bc, 2, 2
+	ld a, $0 ;| $08
+	call FillBoxCGB
+	; This pairs with the new Footprint placement on engine/pokedex/pokedex.asm (Pics_Page)
+	;-------------------------------------------------------------------------------------
+	
 .not_pics_page
 	; On EVO page, color the 2x6 icon backdrop strip at (1, 9) with mon palette 1 (Color 0 = white)
-	ld a, [wPokedexEntryType]
-	cp DEXENTRY_EVO
-	jr nz, .not_evo_page
-	hlcoord 1, 9, wAttrmap
-	lb bc, 6, 2
-	ld a, $1
-	call FillBoxCGB
+	;ld a, [wPokedexEntryType]
+	;cp DEXENTRY_EVO
+	;jr nz, .not_evo_page
+	;hlcoord 1, 9, wAttrmap
+	;lb bc, 6, 2
+	;ld a, $1
+	;call FillBoxCGB
 .not_evo_page
 
-
-
 .skip_type_pals
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr z, .skip_page_num_attrs
 	hlcoord 16, 1, wAttrmap
 	ld [hl], $0 ; keep caught Poké Ball icon on UI palette 0
 	hlcoord 18, 5, wAttrmap
@@ -531,6 +602,7 @@ _CGB_Pokedex:
 	lb bc, 1, 2
 	ld a, $0 | $08 ; VRAM bank 1 for P.# on row 7
 	call FillBoxCGB
+.skip_page_num_attrs
 
 	ld de, wOBPals1
 	ld a, PREDEFPAL_POKEDEX
@@ -549,14 +621,51 @@ _CGB_Pokedex:
 .load_pics_obpals
 	call InitPartyMenuOBPals
 
+;.not_pics_obpals
+;	farcall CheckPokedexColor
+;	call ApplyAttrmap
+;	call ApplyPals
+;	ld a, TRUE
+;	ldh [hCGBPalUpdate], a
+;	ret
 .not_pics_obpals
 	farcall CheckPokedexColor
+
+	; Ensure PICS backpic cells (13, 2..19, 7) keep VRAM Bank 1 ($08) so frontpic tiles never bleed through
+;	ld a, [wPokedexEntryType]
+;	cp DEXENTRY_PICS
+;	jr nz, .skip_pics_post_attrs
+;	hlcoord 13, 2, wAttrmap
+;	lb bc, 6, 7
+;	ld a, $1 | $08
+;	call FillBoxCGB
+;.skip_pics_post_attrs
+; Ensure PICS backpic cells (13, 2..19, 7) and mini-icon box (9, 6..11, 7) keep Palette 1
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr nz, .skip_pics_post_attrs
+	; Ensure PICS backpic cells (13, 2..19, 7) keep VRAM Bank 1 ($08)
+	hlcoord 13, 2, wAttrmap
+	lb bc, 6, 7
+	ld a, $1 | $08
+	call FillBoxCGB
+	; Color the 3x2 mini-icon backdrop at (9, 6) with mon palette 1 (VRAM Bank 0)
+	hlcoord 9, 6, wAttrmap
+	lb bc, 2, 3
+	ld a, $1 ; Palette 1 (Color 0 = pure white so $31 is solid white!)
+	call FillBoxCGB
+.skip_pics_post_attrs
+
 	call ApplyAttrmap
 	call ApplyPals
 	ld a, TRUE
 	ldh [hCGBPalUpdate], a
 	ret
-
+	
+.FillBoxPal1:
+	ld a, $1  ; Palette 1 (Color 0 = pure white so $31 is solid white!)
+	jp FillBoxCGB
+	
 
 _CGB_Pokedex_EvoPage:
 	farcall _CGB_Pokedex_EvoPage_Far

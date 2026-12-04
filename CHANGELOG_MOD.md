@@ -3,6 +3,21 @@
 All notable changes made to this fork of Pokémon Silver Mirror are documented below in reverse chronological order.
 
 ---
+
+## Version 31 (Silver Mirror v1.2.2) - December 4, 2026
+### Wild Battle HUD & Legacy Pokédex (`PICS` Layout Overhaul & `EVO` Polish)
+- **`PICS` Tab Side-by-Side Layout Redesign (`engine/pokedex/pokedex.asm`, `engine/gfx/cgb_layouts.asm`)**:
+  - Reorganized the `PICS` tab from a stacked layout into a balanced side-by-side showcase with the front sprite on the left, Pokédex number (`No. ###`), caught badge, and animated party mini-sprite in the center column, and the back sprite on the right, paired with a full-width species name and type banner framed by a horizontal divider bar underneath.
+  - Added clean white tile backdrops (`$31` with BG Palette `1` in VRAM Bank `0`) behind the party mini-sprites on both **`PICS`** and **`EVO`**, and fixed a stray white tile between `EVO` and `PICS` on the bottom tab bar.
+  - Fixed Unown back sprite rendering on the **`PICS`** tab (`.LoadSafeBackpic`) by looking up the active Unown form in `UnownPicPointers` via `wUnownLetter` (falling back to the first caught letter in `wUnownDex` or Unown A) instead of reading `PokemonPicPointers`.
+- **Per-Form Wild Unown Captured Indicator**:
+  - Updated `DrawEnemyHUDBorder` (`engine/battle/trainer_huds.asm`) so wild **Unown** encounters derive the opposing Unown's letter via `GetUnownLetter` and check `wUnownDex`, displaying the captured Poké Ball icon only if that specific form has been caught rather than checking species-wide capture status.
+- **Pokédex Text Formatting**:
+  - Replaced `#MON` control characters with explicit `POKéMON` text across `data/pokemon/dex_entries/*.asm` so Pokédex descriptions render cleanly alongside the Legacy Pokédex VRAM tilemap.
+
+
+---
+
 ## Version 30 (Silver Mirror v1.2.2) - December 2, 2026
 ### Legacy Pokédex (`EVO`, `AREA`, `INFO`, & Tab Transition Polish)
 - **`EVO` Tab Header & Sprite Cleanup**:

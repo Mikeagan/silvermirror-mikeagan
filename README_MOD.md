@@ -1,11 +1,11 @@
 # Pokémon Silver Mirror — Custom Mod (Mikeagan)
-**Base Version:** SM 1.2.2 | **Mod Version:** 30
+**Base Version:** SM 1.2.2 | **Mod Version:** 31
 
 A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a 6-tabbed Legacy Pokédex encyclopedia, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
 
 ---
 
-## Legacy Pokédex (`INFO` | `STAT` | `MOVES` | `AREA` | `EVO` | `PICS`) — Updated in Version 30
+## Legacy Pokédex (`INFO` | `STAT` | `MOVES` | `AREA` | `EVO` | `PICS`) — Updated in Version 31
 - **Main List**: Displays **`No. ###`** for the currently highlighted Pokémon alongside caught status indicators.
 - **`INFO`**: Displays species category, height, weight, and Pokédex entry lore.
 - **`STAT`**: 4-page stat breakdown cycling cleanly from `P.1` to `P.4`:
@@ -15,12 +15,14 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
   - **Page 4**: Wild Held Items (`23%` common / `2%` rare).
 - **`MOVES`**: Lists Level-Up, Egg, and TM/HM/Move Tutor compatibility.
 - **`AREA`**: Shows wild encounter locations across Morning, Day, Night, Surfing, Fishing, and Headbutt/Rock Smash (including `MISSINGNO.`).
-- **`EVO`**: Displays the **`EVOLUTION TREE`** header and full evolution chains with animated party mini-sprites, a **`▶`** selection cursor marking the current species, caught Poké Ball icons next to each caught evolution stage, and clear requirements (`LINK CORD/TRADE`, `HAPPINESS DAY`, `HAPPINESS NIGHT`, usable/held evolution items, and location-based evolutions).
-- **`PICS`**: Displays front and back sprites side-by-side alongside the animated party mini-sprite with **`SELECT`** shiny toggling.
+- **`EVO`**: Displays the **`EVOLUTION TREE`** header and full evolution chains with animated party mini-sprites framed on crisp white backdrops, a **`▶`** selection cursor marking the current species, caught Poké Ball icons next to each caught evolution stage, and clear requirements (`LINK CORD/TRADE`, `HAPPINESS DAY`, `HAPPINESS NIGHT`, usable/held evolution items, and location-based evolutions).
+- **`PICS`**: Redesigned side-by-side showcase featuring the front sprite, centered Pokédex number (`No. ###`), caught indicator, framed animated party mini-sprite, and back sprite (including per-form **Unown** back sprite lookup via `UnownPicPointers`) across the top row, above a full-width species name and type banner (`START ▶ CRY` and `SELECT ▶ SHINY` supported).
+
 
 ---
 
 ## Quality of Life & Controls
+- **Per-Form Wild Unown Captured Indicator**: During wild **Unown** encounters, the enemy HUD captured Poké Ball icon checks `wUnownDex` for that specific Unown letter (`A`–`Z`) rather than species-wide capture status, showing at a glance whether that form has already been caught.
 - **Dual Registered Key Items**: Assign two key items simultaneously from the Pack menu—**Tap `SELECT`** (`TAP.SEL`) to use the primary item, or **Hold `SELECT`** (`HOLD.SEL`) to use the secondary item. Selecting the same slot again unregisters the item.
 - **Upgraded Itemfinder**: When detecting a hidden item nearby, the player automatically turns toward the item's direction (and spins in place twice when standing directly on top of it).
 - **EXP Boost Option**: Added an **EXP Boost (`ON` / `OFF`)** toggle in the in-game Options menu that doubles all battle experience points earned when active.
@@ -98,5 +100,6 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 - **Summary Screen DVs / Stat EXP Toggle**: Press `START` on the Pokémon summary screen to cycle between Current Stats, DVs, and Stat EXP in the party menu.
 - **Faster Egg Hatching**: Implement a held-item or ability-based bonus alongside a Day-Care Man dialogue option to check remaining Egg cycles and reduce steps by half.
 - **Pokédex AREA Tab Dynamic Encounter Tables**: Dynamically select Classic vs. Alternate Gen 2 Mode (`wChallengeMode`) and Alt Swarm (`wSwarmFlags`) encounter tables and ROM banks so location data reflects the active game mode and swarm state.
-- **Pokédex PICS Tab Overhaul:** Redesign the `PICS` tab to display the front sprite, Pokédex number, party icon, footprint, and back sprite across the top row, paired with a bottom panel featuring an interactive Unown form switcher (`A`–`Z`) and a captured Poké Ball indicator checking `wUnownDex` per letter.
+- **Pokédex PICS Tab Unown Form Switcher**: Add an interactive Unown form switcher (`A`–`Z`) in the lower panel of the `PICS` tab with a captured Poké Ball indicator checking `wUnownDex` per letter.
+
 

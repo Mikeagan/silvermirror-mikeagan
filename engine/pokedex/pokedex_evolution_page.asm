@@ -520,11 +520,11 @@ EVO_stats:
 	ret
 
 .atk_eq_def_text:
-	db "ATK = DEF@";db "ATK EQUALS DEF@"
+	db "ATK = DEF@"
 .atk_gt_def_text:
-	db "ATK > DEF@";db "ATK ABOVE DEF@"
+	db "ATK > DEF@"
 .atk_lt_def_text:
-	db "ATK < DEF@";"ATK UNDER DEF@"
+	db "ATK < DEF@"
 
 EVO_place_Mon_Types:
 	push af
@@ -735,82 +735,82 @@ EVO_DrawSpriteBox:
 	push af
 ; white rectangle/squares
 
-	call EVO_gethlcoord
-	ld a, [wStatsScreenFlags]
-	cp -1
-	jr z, .stage1
-	cp 1
-	jr z, .slot3
-	cp 2
-	jr z, .slot4
+	;call EVO_gethlcoord
+	;ld a, [wStatsScreenFlags]
+	;cp -1
+	;jr z, .stage1
+	;cp 1
+	;jr z, .slot3
+	;cp 2
+	;jr z, .slot4
 ; slot 1
-	hlcoord 1, 5
-	jr .start
+	;hlcoord 1, 5
+	;jr .start
 .slot3
-	hlcoord 1, 9
-	jr .start
+	;hlcoord 1, 9
+	;jr .start
 .slot4
-	hlcoord 1, 13
-	jr .start
+	;hlcoord 1, 13
+	;jr .start
 .stage1
-	hlcoord 1, 1
+	;hlcoord 1, 1
 .start
 ; top left corner
-	ld [hl], $7a ; 2x1 corner
-	push hl
-	inc hl
+	;ld [hl], $7a ; 2x1 corner
+	;push hl
+	;inc hl
 ; top border
-	ld a, $79
-	ld bc, 2
-	push hl
-	call ByteFill
-	pop hl
+	;ld a, $79
+	;ld bc, 2
+	;push hl
+	;call ByteFill
+	;pop hl
 ; top right corner
-	inc hl
-	inc hl	
-	ld [hl], $7b
+	;inc hl
+	;inc hl	
+	;ld [hl], $7b
 
-	pop hl
-	ld bc, SCREEN_WIDTH
-	add hl, bc
-	push hl
+	;pop hl
+	;ld bc, SCREEN_WIDTH
+	;add hl, bc
+	;push hl
 ; left side	
-	push hl
-	lb bc, 2, 1
-	ld a, $7c
-	call FillBoxWithByte
-	pop hl
-	inc hl
+	;push hl
+	;lb bc, 2, 1
+	;ld a, $7c
+	;call FillBoxWithByte
+	;pop hl
+	;inc hl
 ;white sprite box fill
-	lb bc, 2, 2
-	ld a, $62 ; $7f
-	push hl
-	call FillBoxWithByte
-	pop hl
+	;lb bc, 2, 2
+	;ld a, $7f;$62 ; $7f
+	;push hl
+	;call FillBoxWithByte
+	;pop hl
 ; right side
-	inc hl
-	inc hl
-	lb bc, 2, 1
-	ld a, $7d
-	call FillBoxWithByte
+	;inc hl
+	;inc hl
+	;lb bc, 2, 1
+	;ld a, $7d
+	;call FillBoxWithByte
 
 ; bottom left corner
-	pop hl
-	ld bc, SCREEN_WIDTH
-	add hl, bc
-	add hl, bc
-	ld [hl], $7a
+	;pop hl
+	;ld bc, SCREEN_WIDTH
+	;add hl, bc
+	;add hl, bc
+	;ld [hl], $7a
 ; bottom border
-	inc hl
-	ld a, $79
-	ld bc, 2
-	push hl
-	call ByteFill
-	pop hl
+	;inc hl
+	;ld a, $79
+	;ld bc, 2
+	;push hl
+	;call ByteFill
+	;pop hl
 ; bottom right corner
-	inc hl
-	inc hl
-	ld [hl], $7b
+	;inc hl
+	;inc hl
+	;ld [hl], $7b
 .notslot4
 	pop af
 	pop bc
