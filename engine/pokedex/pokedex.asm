@@ -391,9 +391,30 @@ Pokedex_UpdateDexEntryScreen:
 
 .do_menu_action
 	ld a, [wDexArrowCursorPosIndex]
+	cp 5 ; PICS tab
+	jr nz, .normal_menu_action
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr nz, .normal_menu_action
+	call Pokedex_GetSelectedMon
+	cp UNOWN
+	jr nz, .normal_menu_action
+	ld a, [wPokedexStatus]
+	inc a
+	cp NUM_UNOWN + 1 ; 27
+	jr c, .set_next_unown
+	ld a, 1 ; wrap Z -> A
+.set_next_unown
+	ld [wPokedexStatus], a
+	ld [wUnownLetter], a
+	jp Pics_Page
+
+.normal_menu_action
+	ld a, [wDexArrowCursorPosIndex]
 	ld hl, DexEntryScreen_MenuActionJumptable
 	call Pokedex_LoadPointer
 	jp hl
+
 	
 .start_pressed
 	ld a, [wPokedexEntryType]
@@ -1293,6 +1314,15 @@ Evos_Page:
 
 
 Pics_Page:
+	; If entering PICS from another tab, reset Unown form to A (1)
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr z, .keep_unown_form
+	ld a, 1
+	ld [wPokedexStatus], a
+	ld [wUnownLetter], a
+.keep_unown_form
+
 	; Switch entry type to DEXENTRY_PICS so UP/DOWN scrolling stays on PICS
 	ld a, DEXENTRY_PICS
 	ld [wPokedexEntryType], a
@@ -1399,13 +1429,98 @@ Pics_Page:
 	ld [hl], a
 	;-------------------------------------------------------------------------------------
 	
+	;-------------------------------------------------------------------------------------
 	; Draw horizontal orange divider below the name and types (cols 1..18, row 11)
 	hlcoord 1, 11
 	ld bc, 19
 	ld a, $4e
 	call ByteFill
+	;-------------------------------------------------------------------------------------
 	
-	
+	; If viewing UNOWN, show active letter after "UNOWN" and draw caught Poké Balls above A-Z
+	; Print "FORMS" label on the right side of the nameplate banner (col 13, row 9)
+	hlcoord 13, 9
+	ld de, .forms_header_text
+	call PlaceString
+
+	; Check if viewing UNOWN; otherwise print default "NO OTHER FORMS" message
+	ld a, [wTempSpecies]
+	cp UNOWN
+	jr nz, .not_unown_forms
+
+	; Draw the (A) > button prompt at the right end of the row 11 orange bar (cols 18..19)
+	hlcoord 18, 11
+	ld [hl], $6c
+	inc hl
+	ld [hl], $60
+
+	; Print active form letter at (7, 9) -> "UNOWN A" .. "UNOWN Z"
+	ld a, [wPokedexStatus] ; 1..26 (or 0 on first entry)
+	and a
+	jr nz, .valid_unown_status
+	ld a, 1
+	ld [wPokedexStatus], a
+.valid_unown_status
+	dec a ; 0..25
+	add "A"
+	hlcoord 7, 9
+	ld [hl], a
+
+	; Draw "ABCDEFGHIJKLM" flush left on row 13, cols 1..13
+	hlcoord 4, 13
+	ld a, "A"
+	ld b, 13
+.draw_am_loop
+	ld [hli], a
+	inc a
+	dec b
+	jr nz, .draw_am_loop
+
+	; Draw "NOPQRSTUVWXYZ" flush left on row 15, cols 1..13
+	hlcoord 4, 15
+	ld a, "N"
+	ld b, 13
+.draw_nz_loop
+	ld [hli], a
+	inc a
+	dec b
+	jr nz, .draw_nz_loop
+
+	; Loop through wUnownDex (up to NUM_UNOWN = 26 caught entries) and place Poké Ball ($4f) ; Loop through wUnownDex and place Poké Ball ($4f) above each caught letter
+	ld hl, wUnownDex
+	ld d, NUM_UNOWN
+.unown_caught_tracker_loop
+	ld a, [hli]
+	and a
+	jr z, .done_forms_box
+	push hl
+	push de
+	dec a ; 0..25
+	cp 13
+	jr c, .ball_top_row
+	sub 13
+	hlcoord 4, 14 ; row 14 (directly above N-Z)
+	jr .place_tracker_ball
+.ball_top_row
+	hlcoord 4, 12 ; row 12 (directly above A-M)
+.place_tracker_ball
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld [hl], $4f ; Poké Ball tile
+	pop de
+	pop hl
+	dec d
+	jr nz, .unown_caught_tracker_loop
+	jr .done_forms_box
+.not_unown_forms
+	hlcoord 3, 13
+	ld de, .no_other_forms_text
+	call PlaceString
+
+.done_forms_box
+
+
 	;-------------------------------------------------------------------------------------
 	; Draw the 2x2 footprint at (9, 3..10, 4) AFTER row 4 is cleared & tiles are loaded
 	call Pokedex_DrawFootprint
@@ -1580,6 +1695,12 @@ Pics_Page:
 	ldh [rVBK], a
 	call CloseSRAM
 	ret
+
+.forms_header_text:
+	db "FORMS@"
+
+.no_other_forms_text:
+	db "NO OTHER FORMS@"
 
 
 Pokedex_CleanupFromPics:
@@ -3886,14 +4007,23 @@ Pokedex_LoadSelectedMonTiles:
 	ld [wTempSpecies], a
 	call Pokedex_CheckSeen
 	jr z, .QuestionMark
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr nz, .default_unown
+	ld a, [wUnownLetter]
+	and a
+	jr nz, .keep_unown_letter
+.default_unown
 	ld a, [wFirstUnownSeen]
 	ld [wUnownLetter], a
+.keep_unown_letter
 	ld a, [wTempSpecies]
 	ld [wCurPartySpecies], a
 	call GetBaseData
 	ld de, vTiles2
 	predef GetMonFrontpic
 	jr .done
+
 
 .QuestionMark:
 	ld a, BANK(sScratch)

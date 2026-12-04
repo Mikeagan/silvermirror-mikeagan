@@ -672,9 +672,13 @@ endr
 	ld a, [wCurIcon]
 	cp ICON_UNOWN
 	jr nz, .not_unown
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr z, .keep_pokedex_unown_letter
 	ld l, e
 	ld h, d
 	predef GetUnownLetter
+.keep_pokedex_unown_letter
 	ld a, [wUnownLetter]
 	ld l, a
 	ld h, 0
@@ -687,6 +691,7 @@ endr
 	lb bc, BANK("Unown Icons"), 8
 	pop hl
 	jr .continue
+
 
 .not_unown
 	ld l, a

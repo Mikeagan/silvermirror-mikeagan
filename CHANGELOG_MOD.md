@@ -5,15 +5,18 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 ---
 
 ## Version 31 (Silver Mirror v1.2.2) - December 4, 2026
-### Wild Battle HUD & Legacy Pokédex (`PICS` Layout Overhaul & `EVO` Polish)
+### Wild Battle HUD & Legacy Pokédex (`PICS` Overhaul, Unown Form Viewer & `EVO` Polish)
 - **`PICS` Tab Side-by-Side Layout Redesign (`engine/pokedex/pokedex.asm`, `engine/gfx/cgb_layouts.asm`)**:
-  - Reorganized the `PICS` tab from a stacked layout into a balanced side-by-side showcase with the front sprite on the left, Pokédex number (`No. ###`), caught badge, and animated party mini-sprite in the center column, and the back sprite on the right, paired with a full-width species name and type banner framed by a horizontal divider bar underneath.
+  - Reorganized the `PICS` tab from a stacked layout into a balanced side-by-side showcase with the front sprite on the left, Pokédex number (`No. ###`), footprint, and animated party mini-sprite in the center column, and the back sprite on the right, paired with a full-width species name, type, and **`FORMS`** banner framed by a horizontal divider bar underneath.
   - Added clean white tile backdrops (`$31` with BG Palette `1` in VRAM Bank `0`) behind the party mini-sprites on both **`PICS`** and **`EVO`**, and fixed a stray white tile between `EVO` and `PICS` on the bottom tab bar.
-  - Fixed Unown back sprite rendering on the **`PICS`** tab (`.LoadSafeBackpic`) by looking up the active Unown form in `UnownPicPointers` via `wUnownLetter` (falling back to the first caught letter in `wUnownDex` or Unown A) instead of reading `PokemonPicPointers`.
+- **Interactive Unown `A`–`Z` Form Viewer & Caught Tracker (`engine/pokedex/pokedex.asm`, `engine/gfx/mon_icons.asm`, `engine/gfx/cgb_layouts.asm`)**:
+  - Added an interactive form switcher on Unown's **`PICS`** tab (`(A) >` indicator on the divider bar): pressing **`A`** cycles smoothly through all 26 Unown forms (`UNOWN A` → `UNOWN Z` → `UNOWN A`), updating the front sprite, animated party mini-sprite, back sprite (`UnownPicPointers`), and `UNOWN [LETTER]` title simultaneously.
+  - Added a centered `A–M` / `N–Z` tracker grid in the lower panel displaying captured Poké Ball icons (`$4f`) above every Unown form recorded in `wUnownDex`, while non-Unown species display **`NO OTHER FORMS`**.
 - **Per-Form Wild Unown Captured Indicator**:
   - Updated `DrawEnemyHUDBorder` (`engine/battle/trainer_huds.asm`) so wild **Unown** encounters derive the opposing Unown's letter via `GetUnownLetter` and check `wUnownDex`, displaying the captured Poké Ball icon only if that specific form has been caught rather than checking species-wide capture status.
 - **Pokédex Text Formatting**:
   - Replaced `#MON` control characters with explicit `POKéMON` text across `data/pokemon/dex_entries/*.asm` so Pokédex descriptions render cleanly alongside the Legacy Pokédex VRAM tilemap.
+
 
 
 ---
