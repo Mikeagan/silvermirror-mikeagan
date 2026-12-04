@@ -15,17 +15,20 @@ NewPokedexEntry:
 	ldh [hSCX], a
 	xor a
 	ld [wPokedexStatus], a
+	ld [wPokedexEntryType], a    ; DEXENTRY_LORE (0)
+	ld [wPokedexEntryPageNum], a ; Page 1 (0)
 	farcall _NewPokedexEntry
 	call WaitPressAorB_BlinkCursor
-	ld a, [wNamedObjectIndex] ; silvermirror+
-	dec a                     ; silvermirror+
-	call CheckCaughtMon       ; silvermirror+
-	jr z, .notcaught          ; silvermirror+
-	ld a, 1 ; page 2
-	ld [wPokedexStatus], a
+
+	; --- Display Page 2 ---
+	ld a, [wCurPartySpecies]
+	ld [wTempSpecies], a
+	ld a, 1
+	ld [wPokedexEntryPageNum], a ; Page 2 (1)
 	farcall DisplayDexEntry
+	call WaitBGMap
 	call WaitPressAorB_BlinkCursor
-.notcaught                    ; silvermirror+
+
 	pop af
 	ld [wPokedexStatus], a
 	call MaxVolume
@@ -38,6 +41,8 @@ NewPokedexEntry:
 	pop af
 	ldh [hMapAnims], a
 	ret
+
+
 
 .ReturnFromDexRegistration:
 	call ClearTilemap
