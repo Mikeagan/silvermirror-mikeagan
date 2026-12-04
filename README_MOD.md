@@ -1,5 +1,5 @@
 # Pokémon Silver Mirror — Custom Mod (Mikeagan)
-**Base Version:** SM 1.2.2 | **Mod Version:** 31
+**Base Version:** SM 1.2.2 | **Mod Version:** 32
 
 A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a 6-tabbed Legacy Pokédex encyclopedia, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
 
@@ -7,7 +7,7 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 
 ## Legacy Pokédex (`INFO` | `STAT` | `MOVES` | `AREA` | `EVO` | `PICS`) — Updated in Version 31
 - **Main List**: Displays **`No. ###`** for the currently highlighted Pokémon alongside caught status indicators.
-- **`INFO`**: Displays species category, height, weight, and Pokédex entry lore.
+- **`INFO`**: Displays species category, height, weight, and Pokédex entry lore across both `P.1` and `P.2` (including during new-catch Pokédex registration).
 - **`STAT`**: 4-page stat breakdown cycling cleanly from `P.1` to `P.4`:
   - **Page 1**: Base Stats (`HP`, `SPE`, `ATK`, `DEF`, `SPA`, `SPD`) and **Base Stat Total (`Base Total:`)**.
   - **Page 2**: Catch Rate, EXP Yield, Growth Rate, and Height/Weight.
@@ -17,8 +17,6 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 - **`AREA`**: Shows wild encounter locations across Morning, Day, Night, Surfing, Fishing, and Headbutt/Rock Smash (including `MISSINGNO.`).
 - **`EVO`**: Displays the **`EVOLUTION TREE`** header and full evolution chains with animated party mini-sprites framed on crisp white backdrops, a **`▶`** selection cursor marking the current species, caught Poké Ball icons next to each caught evolution stage, and clear requirements (`LINK CORD/TRADE`, `HAPPINESS DAY`, `HAPPINESS NIGHT`, usable/held evolution items, and location-based evolutions).
 - **`PICS`**: Redesigned side-by-side showcase featuring the front sprite, centered Pokédex number (`No. ###`), footprint, framed animated party mini-sprite, and back sprite across the top row, above a full-width species name, type, and **`FORMS`** banner (`START ▶ CRY` and `SELECT ▶ SHINY` supported). For **Unown**, pressing **`A`** cycles live through all 26 forms (`UNOWN A`–`Z`) across the front sprite, mini-sprite, and back sprite while displaying a centered `A–M` / `N–Z` caught tracker with Poké Ball icons above every captured letter (`wUnownDex`); all other species display **`NO OTHER FORMS`**.
-
-
 
 ---
 
@@ -46,6 +44,7 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 - **Pokérus Battle Trigger**: Non-Egg party Pokémon holding a **Nugget** have a **~10% chance** of contracting active Pokérus upon entering battle (preserving existing Pokérus or Booster Chip flags).
 - **Wild Held Item Drops**: Defeated wild Pokémon automatically drop their held item directly into the player's bag (if space is available).
 - **Starter Held Items**: All six starter Pokémon in Oak's Lab come holding an **Oran Berry**.
+- **Capture & Faint EXP Consistency**: Fixed `ApplyExperienceAfterEnemyCaught` so capturing or defeating wild Pokémon while holding an `EXP. SHARE` cleanly awards single-pass experience without double-counting or corrupting enemy stat buffers.
 
 ---
 

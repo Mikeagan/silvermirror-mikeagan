@@ -4,6 +4,16 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
+## Version 32 (Silver Mirror v1.2.2) - December 4, 2026
+### Capture & Battle EXP Hotfix + New Pokédex Entry Page 2 Fix
+- **Battle EXP & Capture Double-Pass Hotfix (`engine/battle/core.asm`)**:
+  - Removed the legacy double-pass `IsAnyMonHoldingExpShare` stat-halving and duplicate `GiveExperiencePoints` call inside `ApplyExperienceAfterEnemyCaught` (and its fallthrough from `UpdateBattleStateAndExperienceAfterEnemyFaint`).
+  - Fixes a bug where defeating or catching a Pokémon while carrying an `EXP. SHARE` awarded double experience (200% to active battlers, 100% to benched/share holders) and risked corrupting `wEnemyMonBaseStats` or freezing after enemy faints.
+- **New Pokédex Entry Page 2 Fix (`engine/pokedex/new_pokedex_entry.asm`)**:
+  - Updated `NewPokedexEntry` to preserve `wTempSpecies` and set `wPokedexEntryType = DEXENTRY_LORE` and `wPokedexEntryPageNum = 1` before calling `DisplayDexEntry` on the second button press, fixing a bug where newly caught Pokémon skipped Page 2 (`P.2`) of their Pokédex entry before the nickname prompt.
+
+---
+
 ## Version 31 (Silver Mirror v1.2.2) - December 4, 2026
 ### Wild Battle HUD & Legacy Pokédex (`PICS` Overhaul, Unown Form Viewer & `EVO` Polish)
 - **`PICS` Tab Side-by-Side Layout Redesign (`engine/pokedex/pokedex.asm`, `engine/gfx/cgb_layouts.asm`)**:
@@ -16,8 +26,6 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
   - Updated `DrawEnemyHUDBorder` (`engine/battle/trainer_huds.asm`) so wild **Unown** encounters derive the opposing Unown's letter via `GetUnownLetter` and check `wUnownDex`, displaying the captured Poké Ball icon only if that specific form has been caught rather than checking species-wide capture status.
 - **Pokédex Text Formatting**:
   - Replaced `#MON` control characters with explicit `POKéMON` text across `data/pokemon/dex_entries/*.asm` so Pokédex descriptions render cleanly alongside the Legacy Pokédex VRAM tilemap.
-
-
 
 ---
 
