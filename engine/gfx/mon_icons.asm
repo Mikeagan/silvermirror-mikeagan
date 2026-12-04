@@ -510,15 +510,25 @@ Pokedex_InitAnimatedMonIcon:
 	ld e, $20
 	jr .setxdone
 
+;-----------------------------------------------------------------
+; This is the Small ICON coordinates
 .check_pics_bottom_right
 	cp 12
 	jr nz, .check_evo_icons
 	ld a, -1
 	ld [wStatsScreenFlags], a
-	ld d, $48 ; Y coordinate (middle-right slot between the two orange bars)
-	ld e, $77 ; X coordinate (centered under GRASS POISON)
+	; Y coordinate (Up < Down)
+	ld d, $48 ;
+	; X coordinate (Left < Right)
+	; increase or decrease by 8 each time this changes
+	ld e, $57 ;$53 ;$77 
 	jr .setxdone
+; The white background can be found on engine/pokedex/pokedex.asm
+; Pics_Page: 
+;-----------------------------------------------------------------
 
+;-----------------------------------------------------------------
+; This is the Small EVO ICON coordinates
 .check_evo_icons
 	cp 13
 	jr c, .evo_page
@@ -533,6 +543,9 @@ Pokedex_InitAnimatedMonIcon:
 	ld a, -1
 	ld [wStatsScreenFlags], a
 	jr .setxdone
+; The white background can be found on engine/pokedex/pokedex.asm
+; Pics_Page: 
+;-----------------------------------------------------------------
 	
 .evo_page
 	ld a, [wStatsScreenFlags]

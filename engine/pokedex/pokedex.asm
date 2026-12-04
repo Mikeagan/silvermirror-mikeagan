@@ -1121,12 +1121,14 @@ Evos_Page:
 	; Get hlcoord(4, row)
 	call Coord2Tile
 	
+	;This is the white box behind the ICONs for the EVO tab
 	; Draw 2x2 white backdrop behind icon at (1, row) using tile $00 (Palette 1 Color 0)
 	push hl
 	dec hl
 	dec hl
 	dec hl ; col 1, row
-	xor a
+	ld a, $31
+	;xor a
 	ld [hli], a
 	ld [hl], a
 	ld bc, SCREEN_WIDTH - 1
@@ -1304,6 +1306,34 @@ Pics_Page:
 
 	; Redraw the standard INFO frame & top header (frontpic, name, number, divider, bottom bar)
 	call Pokedex_DrawDexEntryScreenBG
+	;-------------------------------------------------------------------------------------
+	; First lets move the Pokemon's Dex Number
+	; Clear default horizontal "No.###" at (10, 1..14, 1) 
+	; and stack No. / ### at (9, 1) and (9, 2)
+	hlcoord 10, 1
+	lb bc, 1, 5
+	call ClearBox
+
+	hlcoord 10, 1
+	ld a, $5c ; No
+	ld [hli], a
+	ld a, $e8 ; .
+	ld [hl], a
+
+	hlcoord 9, 2
+	ld de, wTempSpecies
+	lb bc, PRINTNUM_LEADINGZEROS | 1, 3
+	call PrintNum
+	;-------------------------------------------------------------------------------------
+	; Now lets clear the Pokemons name from its current position
+	; This way we can Print it somewhere else
+	hlcoord 9, 3
+	lb bc, 1, 10
+	call ClearBox
+	;-------------------------------------------------------------------------------------
+	
+
+	
 	call Pokedex_DrawFootprint
 	farcall DisplayDexMonType_CustomGFX
 	call Pokedex_LoadSelectedMonTiles
@@ -1331,28 +1361,123 @@ Pics_Page:
 
 
 	; Clear the description area (rows 9..15)
-	hlcoord 1, 9
-	lb bc, 7, 18
+	hlcoord 1, 9 ;1,9
+	lb bc, 7, 18  ;7,18
 	call ClearBox
 	
-	; Draw 2x3 white background box behind the party menu icon at (13, 6)
-	xor a
-	hlcoord 13, 6
-	ld [hli], a
-	ld [hli], a
-	ld [hl], a
-	hlcoord 13, 7
-	ld [hli], a
-	ld [hli], a
-	ld [hl], a
-
-
-	; Place 7x6 Backpic directly below the 7x7 Frontpic at (1, 9)
-	ld a, $20
-	ldh [hGraphicStartTile], a
+	;-------------------------------------------------------------------------------------
+	; Now print the Pokemon's name at (1, 9) 
+	ld a, [wTempSpecies]
+	ld [wNamedObjectIndex], a
+	call GetPokemonName
 	hlcoord 1, 9
+	ld de, wStringBuffer1
+	call PlaceString
+	;-------------------------------------------------------------------------------------
+	
+	;-------------------------------------------------------------------------------------
+	; This handles the Pokemon types.
+	; Copy the exact 8 type-badge tiles drawn by DisplayDexMonType_CustomGFX
+	; from (9, 4..16, 4) down to (1, 10..8, 10), then clear row 4
+	hlcoord 9, 4
+	decoord 1, 10
+	ld bc, 8
+	call CopyBytes
+
+	hlcoord 9, 4
+	lb bc, 1, 10
+	call ClearBox
+	; This will be paired with a change on engine/gfx/cgb_layouts.asm
+	;-------------------------------------------------------------------------------------
+	
+	;-------------------------------------------------------------------------------------
+	; Move caught Poké Ball icon from (16, 1) to (X, Y) on PICS page
+	hlcoord 16, 1
+	ld a, [hl]
+	ld [hl], " "
+	hlcoord 10, 10
+	ld [hl], a
+	;-------------------------------------------------------------------------------------
+	
+	; Draw horizontal orange divider below the name and types (cols 1..18, row 11)
+	hlcoord 1, 11
+	ld bc, 19
+	ld a, $4e
+	call ByteFill
+	
+	
+	;-------------------------------------------------------------------------------------
+	; Draw the 2x2 footprint at (9, 3..10, 4) AFTER row 4 is cleared & tiles are loaded
+	call Pokedex_DrawFootprint
+	;-------------------------------------------------------------------------------------
+	
+	; Write 1 pure Color-0 (white) tile into VRAM Bank 1 at vTiles2 tile $7e
+	;ld a, $1
+	;ldh [rVBK], a
+	;ld hl, vTiles2 tile $7e
+	;ld bc, 16
+	;xor a
+	;call ByteFill
+	;xor a
+	;ldh [rVBK], a
+	
+	; Erase the short orange divider above the mini-icon (cols 8..12, row 5)
+	hlcoord 8, 5
+	ld bc, 5
+	ld a, " "
+	call ByteFill
+	
+	;--------------------------------------------------------------------
+	; This is the white box behind the small ICON of the Pokemon.
+	; Draw white background box behind the party menu icon
+	ld a, $31;xor a ;
+	hlcoord 9, 6 ;13,6
+	ld [hli], a
+	ld [hli], a
+	ld [hl], a
+	hlcoord 9, 7 ;13,7
+	ld [hli], a
+	ld [hli], a
+	ld [hl], a
+	; The ICON itself can be found on engine/gfx/mon_icons.asm
+	;--------------------------------------------------------------------
+	;ld a, $7e;xor a ;
+	hlcoord 13, 1 ;13,1
+	ld [hli], a
+	ld [hli], a
+	ld [hli], a
+	ld [hli], a
+	ld [hli], a
+	ld [hli], a
+	ld [hli], a
+	
+	; Clear the entire 7x7 top-right area (cols 12..18, rows 1..7) so no divider or P.# tiles remain
+	;hlcoord 13, 1
+	;lb bc, 7, 6
+	;call ClearBox
+	
+	;Place 7x6 Backpic at (12, 2)
+	ld a, $00 ;$00 ;$20 ;30
+	ldh [hGraphicStartTile], a
+	hlcoord 13, 2 ;13,2
 	lb bc, 7, 6
 	predef PlaceGraphic
+	
+	
+	;--------------------------------------------------------------------
+	; This is a white box to be drawn above the back sprite
+	; it only allows a 7x6 so this makes it 7x7 to match front
+	; This helps keep the back sprite height matching the front
+	
+	; Place 7x6 Backpic at (12, 2) (row 1 stays white $7f padding so total box is 7x7)
+	;ld a, $20
+	;ldh [hGraphicStartTile], a
+	; load the coordinates to start drawing the backpic Sprite
+	; This need to match exactly on engine/gfx/cgb_layouts.asm
+	;hlcoord 13, 2 ;1,9  (13,2 will be the final)
+	;lb bc, 7, 6   ;7x6 image to draw
+	;predef PlaceGraphic
+	;--------------------------------------------------------------------
 
 
 	; Restore shiny star icon if active
@@ -1365,10 +1490,9 @@ Pics_Page:
 .not_shiny
 	ld [hl], " "
 .shiny_done
-	call WaitBGMap
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
-
+	call WaitBGMap
 
 	; Load Party Menu Mon Icon cleanly at bottom-right
 	ld a, [wStatsScreenFlags]
@@ -1442,13 +1566,16 @@ Pics_Page:
 	pop af
 	call FarDecompress
 
-	; Transfer 6x7 tiles into VRAM Bank 1 (vTiles2 tile $20) via VBlank-safe Request2bpp
+	; Transfer 6x7 tiles into VRAM Bank 1 (vTiles2 tile $00) and wait for all 42 tiles to finish before CloseSRAM!
 	ld a, $1
 	ldh [rVBK], a
 	ld de, sScratch
-	ld hl, vTiles2 tile $20
+	ld hl, vTiles2 tile $00
 	lb bc, BANK(@), 6 * 7
 	call Request2bpp
+	;call DelayFrame
+	;call DelayFrame
+	;call DelayFrame
 	xor a
 	ldh [rVBK], a
 	call CloseSRAM
@@ -1473,6 +1600,14 @@ Pokedex_CleanupFromPics:
 	ld [wPokedexEntryType], a
 	call ClearSprites
 	callfar ClearSpriteAnims
+	call Pokedex_DrawDexEntryScreenBG
+	call Pokedex_DrawFootprint
+	call Pokedex_GetSelectedMon
+	ld [wNamedObjectIndex], a
+	call GetPokemonName
+	hlcoord 9, 3
+	ld de, wStringBuffer1
+	call PlaceString
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
 	ret
@@ -2248,7 +2383,7 @@ Pokedex_DrawDexEntryScreenBG:
 		$74, $75, $76, " ", \ ; MOVES
 		$77, $78, " ", \ ; AREA
 		$7d, $7e, \ ; EVO
-		$31, $7b, $7c, -1 ; PICS
+		" ", $7b, $7c, -1 ; PICS
 
 Pokedex_LoadTextboxSpaceGFX:
 	nop
@@ -2931,17 +3066,26 @@ Pokedex_PlaceDefaultStringIfNotSeen:
 	db "-----@"
 
 Pokedex_DrawFootprint:
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr z, .pics_footprint
 	hlcoord 18, 1
+	jr .draw
+.pics_footprint
+	hlcoord 9, 3
+.draw
 	ld a, $6d ; $62
 	ld [hli], a
 	inc a
 	ld [hl], a
-	hlcoord 18, 2
+	ld de, SCREEN_WIDTH - 1
+	add hl, de
 	ld a, $6f ; $64
 	ld [hli], a
 	inc a
 	ld [hl], a
 	ret
+
 
 Pokedex_GetSelectedMon:
 ; Gets the species of the currently selected Pokémon. This corresponds to the
