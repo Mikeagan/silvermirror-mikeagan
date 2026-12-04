@@ -16,7 +16,8 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 - **`MOVES`**: Lists Level-Up, Egg, and TM/HM/Move Tutor compatibility.
 - **`AREA`**: Shows wild encounter locations across Morning, Day, Night, Surfing, Fishing, and Headbutt/Rock Smash (including `MISSINGNO.`).
 - **`EVO`**: Displays the **`EVOLUTION TREE`** header and full evolution chains with animated party mini-sprites framed on crisp white backdrops, a **`▶`** selection cursor marking the current species, caught Poké Ball icons next to each caught evolution stage, and clear requirements (`LINK CORD/TRADE`, `HAPPINESS DAY`, `HAPPINESS NIGHT`, usable/held evolution items, and location-based evolutions).
-- **`PICS`**: Redesigned side-by-side showcase featuring the front sprite, centered Pokédex number (`No. ###`), caught indicator, framed animated party mini-sprite, and back sprite (including per-form **Unown** back sprite lookup via `UnownPicPointers`) across the top row, above a full-width species name and type banner (`START ▶ CRY` and `SELECT ▶ SHINY` supported).
+- **`PICS`**: Redesigned side-by-side showcase featuring the front sprite, centered Pokédex number (`No. ###`), footprint, framed animated party mini-sprite, and back sprite across the top row, above a full-width species name, type, and **`FORMS`** banner (`START ▶ CRY` and `SELECT ▶ SHINY` supported). For **Unown**, pressing **`A`** cycles live through all 26 forms (`UNOWN A`–`Z`) across the front sprite, mini-sprite, and back sprite while displaying a centered `A–M` / `N–Z` caught tracker with Poké Ball icons above every captured letter (`wUnownDex`); all other species display **`NO OTHER FORMS`**.
+
 
 
 ---
@@ -100,6 +101,5 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 - **Summary Screen DVs / Stat EXP Toggle**: Press `START` on the Pokémon summary screen to cycle between Current Stats, DVs, and Stat EXP in the party menu.
 - **Faster Egg Hatching**: Implement a held-item or ability-based bonus alongside a Day-Care Man dialogue option to check remaining Egg cycles and reduce steps by half.
 - **Pokédex AREA Tab Dynamic Encounter Tables**: Dynamically select Classic vs. Alternate Gen 2 Mode (`wChallengeMode`) and Alt Swarm (`wSwarmFlags`) encounter tables and ROM banks so location data reflects the active game mode and swarm state.
-- **Pokédex PICS Tab Unown Form Switcher**: Add an interactive Unown form switcher (`A`–`Z`) in the lower panel of the `PICS` tab with a captured Poké Ball indicator checking `wUnownDex` per letter.
 
 
