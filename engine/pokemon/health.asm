@@ -110,46 +110,70 @@ AnimateHPBar:
 	ret
 	
 DropWildMonHeldItem::
-	; Only trigger in wild battles (wBattleMode == 1)
-	ld a, [wBattleMode]
-	dec a
-	ret nz
+        ; Only trigger in wild battles (wBattleMode == 1)
+        ld a, [wBattleMode]
+        dec a
+        ret nz
 
-	; Check if the wild Pokémon is holding an item
-	ld a, [wEnemyMonItem]
-	and a
-	ret z
+        ; Check if the wild Pokémon is holding an item
+        ld a, [wEnemyMonItem]
+        and a
+        ret z
 
-	; Load item ID and quantity (1) into wCurItem / wItemQuantityChange
-	ld [wCurItem], a
-	ld [wNamedObjectIndex], a
-	ld a, 1
-	ld [wItemQuantityChange], a
+        ; Load item ID and quantity (1) into wCurItem / wItemQuantityChange
+        ld [wCurItem], a
+        ld [wNamedObjectIndex], a
+        ld a, 1
+        ld [wItemQuantityChange], a
 
-	; Try to place the item into the player's bag
-	ld hl, wNumItems
-	call ReceiveItem
-	ret nc
+        ; Try to place the item into the player's bag
+        ld hl, wNumItems
+        call ReceiveItem
+        jr nc, .bag_full
 
-	; Clear wEnemyMonItem so it can't be dropped again
-	xor a
-	ld [wEnemyMonItem], a
+        ; Clear wEnemyMonItem so it can't be dropped again
+        xor a
+        ld [wEnemyMonItem], a
 
-	; Load item name into wStringBuffer1 and print message
-	call GetItemName
-	call CopyName1
-	ld de, SFX_ITEM
-	call PlaySFX
-	call WaitSFX
-	ld hl, WildMonDroppedItemText
-	jp StdBattleTextbox
+        ; Load item name into wStringBuffer1 and print message
+        call GetItemName
+        call CopyName1
+        ld de, SFX_ITEM
+        call PlaySFX
+        call WaitSFX
+        ld hl, WildMonDroppedItemText
+        jp BattleTextbox
+
+.bag_full
+        ; Clear wEnemyMonItem so it isn't re-checked
+        xor a
+        ld [wEnemyMonItem], a
+
+        ; Load item name into wStringBuffer1 and print Bag is full message
+        call GetItemName
+        call CopyName1
+        ld hl, WildMonDroppedItemBagFullText
+        jp BattleTextbox
 
 WildMonDroppedItemText:
-	text "<PLAYER> found"
-	line "@"
-	text_ram wStringBuffer1
-	text "!"
-	prompt
+        text "<PLAYER> found"
+        line "@"
+        text_ram wStringBuffer1
+        text "!"
+        prompt
+        done
+
+WildMonDroppedItemBagFullText:
+        text "The wild #MON"
+        line "dropped @"
+        text_ram wStringBuffer1
+        text ","
+        para "but the BAG is"
+        line "full…"
+        prompt
+        done
+
+
 
 CheckNuggetPokerusOnBattleStart::
 	ld a, [wPartyCount]

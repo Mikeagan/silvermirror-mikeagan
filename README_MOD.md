@@ -42,7 +42,7 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 - **Vitamins (`¥980`)**: Raised the Stat EXP cap per stat from **100** to **200** and doubled the gain per vitamin from **+10** to **+20**.
 - **PP Up (`¥980`)**: Functions like a **PP Max**, instantly applying all 3 PP Ups to a selected move in a single use.
 - **Pokérus Battle Trigger**: Non-Egg party Pokémon holding a **Nugget** have a **~10% chance** of contracting active Pokérus upon entering battle (preserving existing Pokérus or Booster Chip flags).
-- **Wild Held Item Drops**: Defeated wild Pokémon automatically drop their held item directly into the player's bag (if space is available).
+- **Wild Held Item Drops**: Defeated wild Pokémon automatically drop their held item directly into the appropriate Bag pocket (Items, Balls, or Berries), or notify you if the pocket is full.
 - **Starter Held Items**: All six starter Pokémon in Oak's Lab come holding an **Oran Berry**.
 - **Capture & Faint EXP Consistency**: Fixed `ApplyExperienceAfterEnemyCaught` so capturing or defeating wild Pokémon while holding an `EXP. SHARE` cleanly awards single-pass experience without double-counting or corrupting enemy stat buffers.
 
