@@ -651,7 +651,7 @@ PokecenterLuckyNumber_WeakMatchText::
 	cont "number."
 
 	para "You've won a"
-	line "PP UP!"
+	line "PP MAX!"
 	done
 
 PokecenterLuckyNumber_NoneOfYourIDNumbersMatchText::

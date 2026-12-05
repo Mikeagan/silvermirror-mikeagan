@@ -328,7 +328,7 @@ GameCornerPrizesItemMenuHeader:
 	db STATICMENU_CURSOR ; flags
 	db 4 ; items
 	db "ETHER        {d:GAMECORNER_ETHER_COINS}@"
-	db "PP UP        {d:GAMECORNER_PP_UP_COINS}@"
+	db "PP MAX       {d:GAMECORNER_PP_UP_COINS}@"
 	db "RARE CANDY   {d:GAMECORNER_RARE_CANDY_COINS}@"
 	db "NUGGET       {d:GAMECORNER_NUGGET_COINS}@"
 ;	db "CANCEL@"

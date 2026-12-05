@@ -47,18 +47,18 @@ SaffronPidgeyHousePaper:
 	jumptext SaffronPidgeyHousePaperText
 SaffronPidgeyHousePaperText:
 	text "It's an ad."
-;	line "PP UP…"
+;	line "PP MAX…"
 
 	para "Get more PP"
 	line "…!"
 
 	para "for your #MON's"
 	line "moves!"
-	cont "Use PP UP!"
+	cont "Use PP MAX!"
 	done
 
 ;	text "I was given a PP"
-;	line "UP as a gift."
+;	line "MAX as a gift."
 ;
 ;	para "It's used for"
 ;	line "increasing the PP"
