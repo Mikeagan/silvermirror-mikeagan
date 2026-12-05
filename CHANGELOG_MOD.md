@@ -4,6 +4,14 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
+## Version 33 (Silver Mirror v1.2.2) - December 4, 2026
+### Pokédex `STAT` Tab 100% Wild Held Item Display
+- **Pokédex Wild Held Items (`[100%]` Display) (`engine/pokedex/pokedex_stats_page.asm`)**:
+  - Updated `Pokedex_Get_Items` on page 4 (`P.4`) of the `STAT` tab to display a single **`[100%]`** row instead of separate `[23%]` and `[ 2%]` rows when both wild held item slots contain the same non-zero item (matching `LoadEnemyMon`'s 100% hold behavior in `engine/battle/core.asm`).
+  - Reloaded `wBaseData` via `GetBaseData` for `wTempSpecies` before reading `wBaseItem1` and `wBaseItem2` so wild held items always reflect the currently viewed Pokémon when scrolling between species.
+
+---
+
 ## Version 32 (Silver Mirror v1.2.2) - December 4, 2026
 ### Wild Held Item Drop Hotfix, Capture & Battle EXP Fix, New Pokédex Entry Page 2 & AREA Tab Fix
 - **Wild Held Item Drop Crash Fix & Bag-Full Message (`engine/pokemon/health.asm`)**:

@@ -139,7 +139,7 @@ FishGroups:
 	db  40 percent, KRABBY,     20 ; 40%
 	db  70 percent, TENTACOOL,  20 ; 30%
 	db  90 percent, SHELLDER,   20 ; 20%
-	db 100 percent, time_group 0   ; 10%
+	db 100 percent, time_group  0  ; 10%
 
 ; Chinchou
 .Chinchou_Good:

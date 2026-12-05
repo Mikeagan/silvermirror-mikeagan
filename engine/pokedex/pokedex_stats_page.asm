@@ -208,13 +208,41 @@ Pokedex_BST:
 	db "Base Total:@"
 
 Pokedex_Get_Items:
-; TODO: Add code to differentiate same items in both entries, special cases
 	ld a, [wCurSpecies]
 	push af
+	ld a, [wTempSpecies]
+	ld [wCurSpecies], a
+	call GetBaseData
 
 	hlcoord 2, 9
 	ld de, .BS_ITEM_text
 	call PlaceString
+
+	; Check if both held items are identical (and not NO_ITEM)
+	ld a, [wBaseItem1]
+	and a
+	jr z, .TwoSlots
+	ld b, a
+	ld a, [wBaseItem2]
+	cp b
+	jr nz, .TwoSlots
+
+	; Same non-zero item in both slots -> single [100%] row
+	hlcoord 2, 10
+	ld de, .BS_ITEM100
+	call PlaceString
+
+	ld a, [wBaseItem1]
+	ld b, a
+	farcall TimeCapsule_ReplaceTeruSama
+	ld a, b
+	ld [wNamedObjectIndex], a
+	call GetItemName
+	hlcoord 8, 10
+	call PlaceString
+	jr .Done
+
+.TwoSlots:
 	hlcoord 2, 10
 	ld de, .BS_ITEM1
 	call PlaceString
@@ -248,18 +276,25 @@ Pokedex_Get_Items:
 .Item2Done
 	hlcoord 7, 11
 	call PlaceString
+
+.Done:
 	pop af
 	ld [wCurSpecies], a
 	ld [wTempSpecies], a
 	ret
+
 .ThreeDashes:
 	db "---@"
 .BS_ITEM_text:
 	db "Wild Held Items:@"
+.BS_ITEM100:
+	db "[100<%>]@"
 .BS_ITEM1:
 	db "[23<%>]@"
 .BS_ITEM2:
 	db "[ 2<%>]@"
+
+
 
 Pokedex_CatchRate:
 IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
