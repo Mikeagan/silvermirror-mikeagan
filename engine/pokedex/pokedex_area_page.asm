@@ -605,26 +605,37 @@ Add_encounter_percent_grass:
 	ret
 .body:
 	ld a, c
-	ld b, 30
+	ld b, 20 ; slot 0 (20%)
 	and a
 	ret z
-	ld b, 30
+	ld b, 20 ; slot 1 (20%)
 	cp 1
 	ret z
-	ld b, 20
+	ld b, 15 ; slot 2 (15%)
 	cp 2
 	ret z
-	ld b, 10
+	ld b, 10 ; slot 3 (10%)
 	cp 3
 	ret z
-	ld b, 5
+	ld b, 10 ; slot 4 (10%)
 	cp 4
 	ret z
-	ld b, 4
+	ld b, 10 ; slot 5 (10%)
 	cp 5
 	ret z
-	ld b, 1
+	ld b, 5  ; slot 6 (5%)
+	cp 6
+	ret z
+	ld b, 5  ; slot 7 (5%)
+	cp 7
+	ret z
+	ld b, 4  ; slot 8 (4%)
+	cp 8
+	ret z
+	ld b, 1  ; slot 9 (1%)
 	ret
+
+
 
 ;;;;;;;;;;;;;;;;;;;;;;; SURF ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 Pokedex_DetailedArea_surf:
