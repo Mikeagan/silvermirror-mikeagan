@@ -41,7 +41,7 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
   - **EXP. ALL**: Toggleable key item awarded by Professor Oak's Aide at **Route 2 Gate** (grants **50% EXP** to all benched party members when toggled `ON`).
 - **Booster Chip (`¥980`)**: Available on **Celadon Dept. Store 5F** (`MartVitamins1`). Grants any non-traded Pokémon a permanent **1.5x traded EXP boost** without trade obedience penalties, marked by an upward triangle (**`▲`**) next to `EXP.POINTS` on the summary screen.
 - **Vitamins (`¥980`)**: Raised the Stat EXP cap per stat from **100** to **200** and doubled the gain per vitamin from **+10** to **+20**.
-- **PP Up (`¥980`)**: Functions like a **PP Max**, instantly applying all 3 PP Ups to a selected move in a single use.
+- **PP MAX (`¥980`)**: Renamed from **PP UP** to match its upgraded effect—instantly maximizes a selected move's PP (applying all 3 PP Ups) in a single use.
 - **Pokérus Battle Trigger**: Non-Egg party Pokémon holding a **Nugget** have a **~10% chance** of contracting active Pokérus upon entering battle (preserving existing Pokérus or Booster Chip flags).
 - **Wild Held Item Drops**: Defeated wild Pokémon automatically drop their held item directly into the appropriate Bag pocket (Items, Balls, or Berries), or notify you if the pocket is full.
 - **Starter Held Items**: All six starter Pokémon in Oak's Lab come holding an **Oran Berry**.
@@ -68,11 +68,11 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 ---
 
 ## Shops & Prize Rebalances
-- **General Item Price Reductions**: Lowered standard prices on **Poké Balls** (`¥20`/`¥60`/`¥120`), **Vitamins** (`¥980`), **PP Up** (`¥980`), and **Rare Candy** (`¥480`).
+- **General Item Price Reductions**: Lowered standard prices on **Poké Balls** (`¥20`/`¥60`/`¥120`), **Vitamins** (`¥980`), **PP MAX** (`¥980`), and **Rare Candy** (`¥480`).
 - **New 8-Badge Mart Tiers**: Added top-tier Poké Ball (`MART_BALLS_SEVEN`) and Medicine (`MART_MED_EIGHT`) tiers across Johto and Kanto Poké Marts and Dept. Stores, making **Master Ball**, **Max Revive**, and **Full Restore** purchasable after earning **8 badges**.
 - **Celadon Dept. Store 4F (`MartEvolution1`)**: Expanded to stock 11 items including **Fire**, **Thunder**, **Water**, **Leaf**, **Sun**, **Moon**, and **Dusk Stones**, plus **Metal Coat**, **Dragon Scale**, and **Linking Cord**.
 - **Goldenrod Underground Bargain Shop**: Shifted schedule from morning-only on select days to **every night (`NITE`) across all 7 days of the week**.
-- **Buena's Password Prizes**: Reduced prize costs to **1 point** (**Ultra Ball**, **Full Restore**, **Rare Candy**) and **2 points** (**PP Up** and all **Vitamins**).
+- **Buena's Password Prizes**: Reduced prize costs to **1 point** (**Ultra Ball**, **Full Restore**, **Rare Candy**) and **2 points** (**PP MAX** and all **Vitamins**).
 
 ---
 
