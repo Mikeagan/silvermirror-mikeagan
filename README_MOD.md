@@ -14,7 +14,7 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
   - **Page 3**: Egg Cycles, Egg Groups, and Gender Ratio.
   - **Page 4**: Wild Held Items (`23%` common / `2%` rare).
 - **`MOVES`**: Lists Level-Up, Egg, and TM/HM/Move Tutor compatibility.
-- **`AREA`**: Shows wild encounter locations across Morning, Day, Night, Surfing, Fishing, and Headbutt/Rock Smash (including `MISSINGNO.`).
+- **`AREA`**: Shows wild encounter locations across Morning, Day, Night, Surfing, Fishing, and Headbutt/Rock Smash (including `MISSINGNO.`) with accurate 10-slot encounter percentages.
 - **`EVO`**: Displays the **`EVOLUTION TREE`** header and full evolution chains with animated party mini-sprites framed on crisp white backdrops, a **`▶`** selection cursor marking the current species, caught Poké Ball icons next to each caught evolution stage, and clear requirements (`LINK CORD/TRADE`, `HAPPINESS DAY`, `HAPPINESS NIGHT`, usable/held evolution items, and location-based evolutions).
 - **`PICS`**: Redesigned side-by-side showcase featuring the front sprite, centered Pokédex number (`No. ###`), footprint, framed animated party mini-sprite, and back sprite across the top row, above a full-width species name, type, and **`FORMS`** banner (`START ▶ CRY` and `SELECT ▶ SHINY` supported). For **Unown**, pressing **`A`** cycles live through all 26 forms (`UNOWN A`–`Z`) across the front sprite, mini-sprite, and back sprite while displaying a centered `A–M` / `N–Z` caught tracker with Poké Ball icons above every captured letter (`wUnownDex`); all other species display **`NO OTHER FORMS`**.
 

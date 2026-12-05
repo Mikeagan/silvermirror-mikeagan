@@ -5,12 +5,15 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 ---
 
 ## Version 32 (Silver Mirror v1.2.2) - December 4, 2026
-### Capture & Battle EXP Hotfix + New Pokédex Entry Page 2 Fix
+### Capture & Battle EXP Hotfix, New Pokédex Entry Page 2 & AREA Tab Fix
 - **Battle EXP & Capture Double-Pass Hotfix (`engine/battle/core.asm`)**:
   - Removed the legacy double-pass `IsAnyMonHoldingExpShare` stat-halving and duplicate `GiveExperiencePoints` call inside `ApplyExperienceAfterEnemyCaught` (and its fallthrough from `UpdateBattleStateAndExperienceAfterEnemyFaint`).
   - Fixes a bug where defeating or catching a Pokémon while carrying an `EXP. SHARE` awarded double experience (200% to active battlers, 100% to benched/share holders) and risked corrupting `wEnemyMonBaseStats` or freezing after enemy faints.
 - **New Pokédex Entry Page 2 Fix (`engine/pokedex/new_pokedex_entry.asm`)**:
   - Updated `NewPokedexEntry` to preserve `wTempSpecies` and set `wPokedexEntryType = DEXENTRY_LORE` and `wPokedexEntryPageNum = 1` before calling `DisplayDexEntry` on the second button press, fixing a bug where newly caught Pokémon skipped Page 2 (`P.2`) of their Pokédex entry before the nickname prompt.
+- **Pokédex AREA Tab 10-Slot Encounter Rate Fix (`engine/pokedex/pokedex_area_page.asm`)**:
+  - Updated `Add_encounter_percent_grass` from vanilla Crystal's 7-slot weights to Silver Mirror's 10-slot distribution (`20, 20, 15, 10, 10, 10, 5, 5, 4, 1`), fixing single-species locations like the Ruins of Alph Inner Chamber (Unown) summing to `103%` instead of `100%` and aligning all walking encounter percentages with their true route rates.
+
 
 ---
 
