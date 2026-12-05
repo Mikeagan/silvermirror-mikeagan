@@ -1,5 +1,5 @@
 # Pokémon Silver Mirror — Custom Mod (Mikeagan)
-**Base Version:** SM 1.2.2 | **Mod Version:** 32
+**Base Version:** SM 1.2.2 | **Mod Version:** 33
 
 A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a 6-tabbed Legacy Pokédex encyclopedia, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
 
@@ -12,7 +12,8 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
   - **Page 1**: Base Stats (`HP`, `SPE`, `ATK`, `DEF`, `SPA`, `SPD`) and **Base Stat Total (`Base Total:`)**.
   - **Page 2**: Catch Rate, EXP Yield, Growth Rate, and Height/Weight.
   - **Page 3**: Egg Cycles, Egg Groups, and Gender Ratio.
-  - **Page 4**: Wild Held Items (`23%` common / `2%` rare).
+  - **Page 4**: Wild Held Items (`[23%]` common / `[ 2%]` rare, or `[100%]` when both item slots match).
+
 - **`MOVES`**: Lists Level-Up, Egg, and TM/HM/Move Tutor compatibility.
 - **`AREA`**: Shows wild encounter locations across Morning, Day, Night, Surfing, Fishing, and Headbutt/Rock Smash (including `MISSINGNO.`) with accurate 10-slot encounter percentages.
 - **`EVO`**: Displays the **`EVOLUTION TREE`** header and full evolution chains with animated party mini-sprites framed on crisp white backdrops, a **`▶`** selection cursor marking the current species, caught Poké Ball icons next to each caught evolution stage, and clear requirements (`LINK CORD/TRADE`, `HAPPINESS DAY`, `HAPPINESS NIGHT`, usable/held evolution items, and location-based evolutions).
