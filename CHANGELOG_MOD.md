@@ -4,11 +4,15 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
-## Version 33 (Silver Mirror v1.2.2) - December 4, 2026
-### Pokédex `STAT` Tab 100% Wild Held Item Display
+## Version 33 (Silver Mirror v1.2.2) - December 5, 2026
+### Pokédex `STAT` Tab 100% Wild Held Item Display & `PP MAX` Rename
 - **Pokédex Wild Held Items (`[100%]` Display) (`engine/pokedex/pokedex_stats_page.asm`)**:
   - Updated `Pokedex_Get_Items` on page 4 (`P.4`) of the `STAT` tab to display a single **`[100%]`** row instead of separate `[23%]` and `[ 2%]` rows when both wild held item slots contain the same non-zero item (matching `LoadEnemyMon`'s 100% hold behavior in `engine/battle/core.asm`).
   - Reloaded `wBaseData` via `GetBaseData` for `wTempSpecies` before reading `wBaseItem1` and `wBaseItem2` so wild held items always reflect the currently viewed Pokémon when scrolling between species.
+- **`PP UP` Renamed to `PP MAX` (`data/items/names.asm`, `data/items/descriptions.asm`, `data/text/std_text.asm`, `maps/*`)**:
+  - Renamed the **`PP UP`** item display name to **`PP MAX`** (preserving the internal `PP_UP` constant for mart/save compatibility) and updated `PPUpDesc` to `"Maximizes PP of one move."` to match its single-use PP-maximizing behavior.
+  - Updated hardcoded NPC dialogue, Bug-Catching Contest prize text, Radio Tower Lucky Number prize text, and Celadon Game Corner Prize Room menu strings from `PP UP` to `PP MAX`.
+
 
 ---
 
