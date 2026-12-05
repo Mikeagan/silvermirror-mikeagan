@@ -212,7 +212,7 @@ RadioTower1FLuckyNumberManWeakMatchText:
 	cont "number."
 
 	para "You've won a"
-	line "PP UP!"
+	line "PP MAX!"
 	done
 
 RadioTower1FLuckyNumberManNoneOfYourIDNumbersMatchText:

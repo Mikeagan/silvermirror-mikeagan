@@ -534,8 +534,8 @@ SilverLeafDesc:
 ;	next "catching #MON.@"
 
 PPUpDesc:
-	db   "Raises max PP of"
-	next "one move.@"
+	db   "Maximizes the PP"
+	next "of one move.@"
 
 EtherDesc:
 	db   "Restores PP of one"

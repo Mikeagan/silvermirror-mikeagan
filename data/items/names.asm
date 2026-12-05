@@ -58,8 +58,8 @@ ItemNames::
 	li "OLD ROD"
 	li "GOOD ROD"
 	li "SILVER LEAF"
-	li "SUPER ROD"
-	li "PP UP"
+	li "SUPER ROD"	  ; GEN 1 SUPER ROD
+	li "PP MAX"		  ; Changed name to match new function
 	li "ETHER"
 	li "MAX ETHER"
 	li "ELIXER"
@@ -163,7 +163,7 @@ ItemNames::
 	li "RAINBOW WING"
 	li "HEART SCALE"  ; "BRICK PIECE"
 	li "FLOWER MAIL"
-	li "SUPER ROD"    ; SUPER_ROD_2
+	li "SUPER ROD"    ; SUPER_ROD_2 ; GEN 2 SUPER ROD
 	li "DUSK STONE"
 	li "RAZOR FANG"
 	li "RAZOR CLAW"
