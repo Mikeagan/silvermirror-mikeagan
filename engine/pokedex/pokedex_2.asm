@@ -1,34 +1,36 @@
 	const_def
-	const DEXENTRY_LORE      			; 0 ; bit 0, $1
-	const DEXENTRY_BASESTATS 			; 1 ; bit 1, $2
-	const DEXENTRY_LVLUP     			; 2 ; bit 2, $4
-	const DEXENTRY_FIELD     			; 3 ; bit 3, $8
-	const DEXENTRY_EGG		 			; 4 ; bit 4, $10, 16
-	const DEXENTRY_TMS       			; 5 ; bit 5, $20, 32
-	; const DEXENTRY_HMS       			; bit 6, $40, 64
-	const DEXENTRY_MTS               	; 6 ; bit 7, $80, 128
-	const DEXENTRY_EVO               	; 7
-	const DEXENTRY_PICS              	; 8
-	const DEXENTRY_AREA_NONE         	; 9
-	const DEXENTRY_AREA_GRASS_JOHTO  	; 10 / 0x0A
-	const DEXENTRY_AREA_GRASS_KANTO  	; 11 / 0x0B
-	const DEXENTRY_AREA_GRASS_SWARM  	; 12 / 0x0C
+		const DEXENTRY_LORE                 ; 0  / 0x00 ; bit 0, $1
+	const DEXENTRY_BASESTATS            ; 1  / 0x01 ; bit 1, $2
+	const DEXENTRY_LVLUP                ; 2  / 0x02 ; bit 2, $4
+	const DEXENTRY_FIELD                ; 3  / 0x03 ; bit 3, $8
+	const DEXENTRY_EGG                  ; 4  / 0x04 ; bit 4, $10, 16
+	const DEXENTRY_TMS                  ; 5  / 0x05 ; bit 5, $20, 32
+	; const DEXENTRY_HMS                ; bit 6, $40, 64
+	const DEXENTRY_MTS                  ; 6  / 0x06 ; bit 7, $80, 128
+	const DEXENTRY_EVO                  ; 7  / 0x07
+	const DEXENTRY_PICS                 ; 8  / 0x08
+	const DEXENTRY_AREA_NONE            ; 9  / 0x09
+	const DEXENTRY_AREA_GRASS_JOHTO     ; 10 / 0x0A
+	const DEXENTRY_AREA_GRASS_KANTO     ; 11 / 0x0B
+	const DEXENTRY_AREA_GRASS_SWARM     ; 12 / 0x0C
 	const DEXENTRY_AREA_GRASS_SWARM_ALT ; 13 / 0x0D
-	const DEXENTRY_AREA_SURF_JOHTO   	; 14 / 0x0E
-	const DEXENTRY_AREA_SURF_KANTO   	; 15 / 0x0F
-	const DEXENTRY_AREA_SURF_SWARM   	; 16 / 0x10
+	const DEXENTRY_AREA_SURF_JOHTO      ; 14 / 0x0E
+	const DEXENTRY_AREA_SURF_KANTO      ; 15 / 0x0F
+	const DEXENTRY_AREA_SURF_SWARM      ; 16 / 0x10
 	const DEXENTRY_AREA_SURF_SWARM_ALT  ; 17 / 0x11
-	const DEXENTRY_AREA_RODS         	; 18 / 0x12
-	const DEXENTRY_AREA_TREES_COMMON 	; 19 / 0x13
-	const DEXENTRY_AREA_TREES_RARE   	; 20 / 0x14
-	const DEXENTRY_AREA_ROCKSMASH    	; 21 / 0x15
-	const DEXENTRY_AREA_CONTEST      	; 22 / 0x16
-	const DEXENTRY_AREA_SAFARI       	; 23 / 0x17
-	const DEXENTRY_AREA_ROAMING      	; 24 / 0x18
-	const DEXENTRY_AREA_CASINO       	; 25 / 0x19
-	const DEXENTRY_AREA_NPCTRADES    	; 26 / 0x1A
-	const DEXENTRY_AREA_EVENTWILDMONS 	; 27 / 0x1B
-	const DEXENTRY_AREA_GIFTMONS     	; 28 / 0x1C
+	const DEXENTRY_AREA_OLD_ROD         ; 18 / 0x12
+	const DEXENTRY_AREA_GOOD_ROD        ; 19 / 0x13
+	const DEXENTRY_AREA_SUPER_ROD       ; 20 / 0x14
+	const DEXENTRY_AREA_TREES_COMMON    ; 21 / 0x15
+	const DEXENTRY_AREA_TREES_RARE      ; 22 / 0x16
+	const DEXENTRY_AREA_ROCKSMASH       ; 23 / 0x17
+	const DEXENTRY_AREA_CONTEST         ; 24 / 0x18
+	const DEXENTRY_AREA_SAFARI          ; 25 / 0x19
+	const DEXENTRY_AREA_ROAMING         ; 26 / 0x1A
+	const DEXENTRY_AREA_CASINO          ; 27 / 0x1B
+	const DEXENTRY_AREA_NPCTRADES       ; 28 / 0x1C
+	const DEXENTRY_AREA_EVENTWILDMONS   ; 29 / 0x1D
+	const DEXENTRY_AREA_GIFTMONS        ; 30 / 0x1E
 	
 EXPORT DEXENTRY_LORE
 EXPORT DEXENTRY_BASESTATS
@@ -51,7 +53,9 @@ EXPORT DEXENTRY_AREA_SURF_KANTO
 EXPORT DEXENTRY_AREA_SURF_SWARM
 EXPORT DEXENTRY_AREA_SURF_SWARM_ALT
 
-EXPORT DEXENTRY_AREA_RODS
+EXPORT DEXENTRY_AREA_OLD_ROD
+EXPORT DEXENTRY_AREA_GOOD_ROD
+EXPORT DEXENTRY_AREA_SUPER_ROD
 EXPORT DEXENTRY_AREA_TREES_COMMON
 EXPORT DEXENTRY_AREA_TREES_RARE
 EXPORT DEXENTRY_AREA_ROCKSMASH
