@@ -95,36 +95,15 @@ Dex_Check_Trees_firstrare:
 	ret
 
 Dex_Check_Trees:
-; check for matching mons in RockSmashMons
+; check for matching mons in TreeMonMaps
 ; return zero in 'a' if found, else 1 in 'a'
-	ld hl, TreeMons ; table of pointers, NUM_ROCKSMASH_SETS
-	ld b, 0 ; corresponds to NUM_TREEMON_SETS, so we check each entry
-.setloop	
-	push bc ; tree set index
-	push hl ; TreeMons ptr
-	ld a, [wPokedexEntryType]
-	cp DEXENTRY_AREA_TREES_RARE
-	jr z, .rare
-.common
-	call Dex_Check_commontree_rocksmash_set
-	jr .setcheckdone
-.rare
-	call Dex_Check_raretree_set
-.setcheckdone	
-	pop hl ; TreeMons ptr
-	pop bc ; tree set index
-	and a ; if zero, found, exit with zero in 'a'
-	ret z
-
-	ld a, NUM_TREEMON_SETS - NUM_ROCKSMASH_SETS - 1
-	cp b ; tree set index
-	jr z, .notfound
-	inc hl ; TreeMons ptr
-	inc hl ; TreeMons ptr, 2 bytes per entry
-	inc b ; tree set index
-	jr .setloop
-.notfound
-	ld a, 1
+	xor a
+	ld [wPokedexStatus], a
+	call AnyRemaining_trees
+	ld b, a
+	xor a
+	ld [wPokedexStatus], a
+	ld a, b
 	ret
 
 AnyRemaining_trees:
@@ -375,9 +354,9 @@ Pokedex_DetailedArea_rocksmash:
 	inc hl
 	inc hl
 	ld a, BANK(RockMonMaps)
-	call GetFarByte ; ROCKSMASH_SETS index
+	call GetFarByte ; TREEMON_SET_* index (10..14)
 	; set up hl based on index
-	ld hl, TreeMons;ld hl, RockSmashMons
+	ld hl, TreeMons
 	ld bc, 2 ; table of ptrs
 	call AddNTimes  	
 	; check the set for species match
@@ -417,29 +396,17 @@ Pokedex_DetailedArea_rocksmash:
 .rocksmash_text2:	
 	db " SMASH   @"
 
-Dex_Check_rocksmash:
-; check for matching mons in RockSmashMons
-; return zero in 'a' if found, else 1 in 'a'
-	ld hl, RockSmashMons ; table of pointers, NUM_ROCKSMASH_SETS
-	ld b, 0 ; corresponds to NUM_ROCKSMASH_SETS, so we check each entry, to support more than one rock smash set
-.setloop	
-	push bc ; rock smash set index
-	push hl ; RockSmashMons ptr
-	call Dex_Check_commontree_rocksmash_set
-	pop hl ; RockSmashMons ptr
-	pop bc ; rock smash set index
-	and a ; if zero, found, exit with zero in 'a'
-	ret z
 
-	ld a, NUM_ROCKSMASH_SETS - 1
-	cp b ; rock smash set index
-	jr z, .notfound
-	inc hl ; RockSmashMons ptr
-	inc hl ; RockSmashMons ptr
-	inc b ; rock smash set index
-	jr .setloop
-.notfound
-	ld a, 1
+Dex_Check_rocksmash:
+; check for matching mons in RockMonMaps
+; return zero in 'a' if found, else 1 in 'a'
+	xor a
+	ld [wPokedexStatus], a
+	call AnyRemaining_RockSmash
+	ld b, a
+	xor a
+	ld [wPokedexStatus], a
+	ld a, b
 	ret
 
 AnyRemaining_RockSmash:
@@ -459,9 +426,9 @@ AnyRemaining_RockSmash:
 	inc hl
 	inc hl
 	ld a, BANK(RockMonMaps)
-	call GetFarByte ; ROCKSMASH_SETS index
+	call GetFarByte ; TREEMON_SET_* index (10..14)
 	; set up hl based on index
-	ld hl, TreeMons;ld hl, RockSmashMons
+	ld hl, TreeMons
 	ld bc, 2 ; table of ptrs
 	call AddNTimes  	
 	; check the set for species match	
@@ -473,3 +440,4 @@ AnyRemaining_RockSmash:
 .notfound
 	ld a, 1
 	ret
+

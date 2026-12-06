@@ -1,449 +1,343 @@
-;;;;;;;;;;;;;;;;;;;;;;; FISHING RODS ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;; FISHING RODS (BY MAP) ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+Dex_Check_OldRod:
+	ld a, DEXENTRY_AREA_OLD_ROD
+	jr Dex_Check_Rod_Common
+
+Dex_Check_GoodRod:
+	ld a, DEXENTRY_AREA_GOOD_ROD
+	jr Dex_Check_Rod_Common
+
+Dex_Check_SuperRod:
+	ld a, DEXENTRY_AREA_SUPER_ROD
+	; fallthrough
+
+Dex_Check_Rod_Common:
+	ld b, a
+	ld a, [wPokedexEntryType]
+	push af
+	ld a, b
+	ld [wPokedexEntryType], a
+	xor a
+	ld [wPokedexStatus], a
+	call AnyRemaining_Fishing
+	ld b, a
+	xor a
+	ld [wPokedexStatus], a
+	pop af
+	ld [wPokedexEntryType], a
+	ld a, b
+	ret
 
 Pokedex_DetailedArea_rods:
-	ld a, [wPokedexStatus]; wildmon entry index, 0 we havent started yet, 1 is old-shore, 2 is good-shore, 3 is super-shore, 4 is old-ocean, etc
+	ld a, [wPokedexStatus] ; FishMonMaps entry index
 	and a
-	; if not zero, we know that there are Fishing entries
-	jr nz, .auto_cont
+	jr nz, .start
 
-	ld hl, FishGroups ; we want to start at the beginning
-	call Dex_Check_Fishing ; from prev category, we automatically roll into this category, we need to check if there's even anything there for us, so we use same func as first pass/check
-	and a ; if a is 0, means species was found somewhere
+	ld a, [wPokedexEntryType]
+	call Dex_Check_Rod_Common
+	and a
 	jp nz, Pokedex_Skip_Empty_Area_Category
 
-.auto_cont
+.start
 	xor a
-	ld [wPokedexEvoStage2], a
+	ld [wPokedexEvoStage2], a ; lines printed (0, 2, 4 -> max 6)
 	ld [wPokedexEvoStage3], a
 
-	; print the title, FISHING RODS
-	ld de, .fishing_text
-	ld hl, .rods_text
+	; Print category title: OLD ROD / GOOD ROD / SUPER ROD
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_AREA_GOOD_ROD
+	jr z, .good_title
+	cp DEXENTRY_AREA_SUPER_ROD
+	jr z, .super_title
+	ld de, .old_text
+	jr .print_title
+.good_title
+	ld de, .good_text
+	jr .print_title
+.super_title
+	ld de, .super_text
+.print_title
+	ld hl, .rod_text
 	call Print_Category_text
-	; calculate where we left off
 
-	call Fishing_MonIndex_Addr ; clobbers bc, return addr in hl
-	ld bc, 0 ; printed line count
-	push bc ; printed line count
-	; push hl ; points to fishgroup, specific rod ptr
-.landmark_loop
-	call Check_this_rod ; maybe make new version to accumulate encounter % properly
-	pop bc ; line counter
-	ld a, [wPokedexEvoStage2] ; day and morn
-	and a
-	jr nz, .print
-	ld a, [wPokedexEvoStage3] ; nite
-	and a
-	jp z, .prep_loop
-.print
-	; when we arrive here, we are printing our first rod for this Fishing Group, could be any
-	; print the first rod, then check if we're super, if not, inc Index and check
-	; again, check if we're super, if we ARE, check and inc
-	push bc ; line counter, rod in b, maps in c
-	pop bc ; ; line counter, rod in b, maps in c
-	; push hl ; points to fishgroup, specific rod ptr
-	ld a, [wPokedexStatus] ; fish group starting at bit 3
-	; ld b,b
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-	call Fishing_Print_Rod
-	push bc ; line counter, rod in b, maps in c, b has been inc'd
-	; zero the cumulative bytes
-	xor a
-	ld [wPokedexEvoStage2], a
-	ld [wPokedexEvoStage3], a
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-	; ld b,b
-	ld a, [wPokedexStatus] ; fish group starting at bit 3
-	and 3 ; rod type mask, first 2 bits
-	cp 2 ; did we just print a super rod?
-	jr z, .print_rods_done ; we do not inc the index, prep loop will, and calcs new hl
-	cp 1 ; did we just print a good rod?
-	jr z, .good2super ; we just printed an good rod, inc index and check, print if not 0
-	; now we can assume we are an old rod
-	call Fishing_Inc_Index ; we are now indexed on the good rod
-	call Fishing_MonIndex_Addr
-	call Check_this_rod
-	and a
-	jr z, .good2super ; since we're on the good rod, we still need to check the super rod entry	
-	ld a, [wPokedexStatus] ; fish group starting at bit 3
-	pop bc ; line counter, rod in b, maps in c
-	call Fishing_Print_Rod
-	push bc ; line counter, rod in b, maps in c, now has been inc'd
-	; zero the cumulative bytes
-	xor a
-	ld [wPokedexEvoStage2], a
-	ld [wPokedexEvoStage3], a
-.good2super
-	call Fishing_Inc_Index ; we are now indexed on the super rod
-	call Fishing_MonIndex_Addr
-	call Check_this_rod
-	and a
-	jr z, .print_rods_done
-	ld a, [wPokedexStatus] ; fish group starting at bit 3
-	pop bc ; line counter, rod in b, maps in c
-	call Fishing_Print_Rod
-	push bc ; line counter, rod in b, maps in c, now has been inc'd
-	; zero the cumulative bytes
-	xor a
-	ld [wPokedexEvoStage2], a
-	ld [wPokedexEvoStage3], a
-	; do we fall through to prep loop or skip directly to max print?
-	; should probably fall through, so double check we dont double inc
-.print_rods_done
-	; since we will be exiting since we printed a rod and finished checking the group
-	pop bc ; line counter, rod in b, maps in c
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; map name ;;;;;;;;;;;;;;;;;;;;;;;;;
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-	ld hl, FishGroups_Names
-	push bc ; line counter, rod in b, maps in c
+.map_loop
+	ld hl, FishMonMaps
+	ld bc, 3 ; map_id (2 bytes) + FISHGROUP_* (1 byte)
 	ld a, [wPokedexStatus]
-	sra a
-	sra a
-	ld d, 0
-	ld e, a
-	add hl, de
-	add hl, de
-	ld a, BANK(FishGroups_Names)
-	call GetFarWord
-	ld d, h
-	ld e, l
-	ld a, BANK(FishGroups_Names)
-	hlcoord 5, 9 ; 15 tiles available (cols 5..19) so long names like "QWILFISH SWARM" fit on 1 line
-	pop bc ; line counter, rod in b, maps in c
-	push bc
-	call PlaceFarString
-	pop bc
-	inc c ; since we printed a map name
-	push bc
-	push de
-	push hl
-	hlcoord 1, 9
-	ld de, .group_text
-	call PlaceString
-	pop hl
-	pop de
+	call AddNTimes
 
-	ld c, 4
-	call DelayFrames
+	; Check for -1 end of FishMonMaps
+	ld a, BANK(FishMonMaps)
+	call GetFarByte
+	cp -1
+	jr z, .donedone
 
-	pop bc ; line counter
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+	push hl ; pointer to map group/num in FishMonMaps
+	inc hl
+	inc hl
+	ld a, BANK(FishMonMaps)
+	call GetFarByte ; FISHGROUP_* (1-based)
+	call Check_FishGroup_For_Current_Rod ; returns e = day%, d = nite%
+	pop hl ; pointer to map group/num in FishMonMaps
 
-.prep_loop
-	; ; increment wildmon index, if end is 2, zero, inc fish group
-	push bc
-	call Fishing_Inc_Index
-	pop bc
-	;;;;;;;;;; check if we've finished all FishingGroups
-	ld a, [wPokedexStatus] ; fishgroup in bit 3
-	sra a
-	sra a
-	cp NUM_FISHGROUPS ; + 1
-	jr z, .reached_end
-	;;;;;;;;;;;;;;;;;;;;;
-	
-	ld a, b ; number of rods printed, anything over 0 means we want a new page
+	ld a, e
+	or d
+	jr nz, .print_map
+
+	call inc_fishing_map_index
+	jr .map_loop
+
+.print_map
+	; hl points to map_id in FishMonMaps, e = day%, d = nite%
+	call Print_Fishing_Map
+	call inc_fishing_map_index
+
+	ld a, [wPokedexEvoStage2]
+	inc a
+	inc a
+	ld [wPokedexEvoStage2], a
+	cp 6 ; 3 maps per page (6 rows)
+	jr z, .thispagedone
+	jp .map_loop
+
+.thispagedone
+	call AnyRemaining_Fishing
 	and a
-	jr nz, .max_print
-
-	push bc ; print counter
-	jp .landmark_loop
-.reached_end
+	jr nz, .donedone
+	call DexEntry_IncPageNum
 	xor a
-	ld [wPokedexStatus], a ; wildmon entry index
-	ld [wPokedexEntryPageNum], a ; page num
-	ld a, [wPokedexEntryType] ; johto, janto, swarm
+	ret
+
+.donedone
+	xor a
+	ld [wPokedexStatus], a
+	ld [wPokedexEntryPageNum], a
+	ld a, [wPokedexEntryType]
 	inc a
 	call DexEntry_NextCategory
-	xor a ; to ensure a isnt actually returned at -1. 0 is for normal
-	ret
-.max_print
-	call Fishing_MonIndex_Addr
-	call Rods_check_any_remaining ; if entries remaining for this species, will return 0
-	and a
-	jr nz, .reached_end ; no more remaining entries for this species, do not increment page
-
-	call DexEntry_IncPageNum
-	; page number is currently in a
-	xor a ; to ensure a isnt actually returned at -1. 0 is for normal
-	ret
-.fishing_text:
-	db "FISHING    @"
-.rods_text:
-	db " RODS    @"
-.group_text:
-	db "GRP:@"
-Fishing_Print_Rod:
-	; day (e) /nite (d) encounter rates
-	ld a, [wPokedexEvoStage3]
-	ld d, a
-	ld a, [wPokedexEvoStage2]
-	call Adjust_percent_fish
-	ld e, a
-	ld a, d
-	call Adjust_percent_fish
-	ld d, a
-
-	push bc ; b has rods printed, c is current maps printed
-	push de ; day (e) /nite (d) encounter rates
-
-; time of day icons	
-	; ld b,b
-	hlcoord 9, 11 ; same position regardless
-	call FishEntry_adjusthlcoord_rod ; current print line needs to be in c
-	ld [hl], $6b ; day icon tile
-	ld de, 6
-	add hl, de
-	ld [hl], $6c ; nite icon tile 
-; % char	
-	hlcoord 13, 11
-	call FishEntry_adjusthlcoord_rod ; current print line needs to be in c
-	ld [hl], "<%>"
-	ld de, 6 ; de should still be 6 since we push/pop de in adjust, check this
-	add hl, de
-	ld [hl], "<%>"
-
-	pop de ; nite encounter % in d, day in e
-	pop bc
-	push bc ; probably uneccessary but will check later
-	push de
-; encounter % for nite
-	ld a, d
-	ld [wTextDecimalByte], a
-	ld de, wTextDecimalByte
-	hlcoord 16, 11
-	call FishEntry_adjusthlcoord_rod ; current print line needs to be in b
-	lb bc, 1, 3
-	call PrintNum
-; encounter rate for day
-	pop de
-	pop bc
-	push bc
-	ld a, e
-	ld [wTextDecimalByte], a
-	ld de, wTextDecimalByte
-	hlcoord 10, 11
-	call FishEntry_adjusthlcoord_rod ; current print line needs to be in b
-	lb bc, 1, 3
-	call PrintNum
-	;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-	;;; Rod Name;;;;;;;;;;;;
-	pop bc
-	push bc
-;;;;;;;;;; Print Rod based on Index ;;;;;;;;;;;;;;;;;
-	ld a, [wPokedexStatus]
-	and 3 ; bit mask for rod type, first 2 bits
-	ld de, oldrod_text
-	and a
-	jr z, .printrod
-	ld de, goodrod_text
-	cp 1
-	jr z, .printrod
-	ld de, superrod_text
-.printrod
-	hlcoord 1 , 10
-	call FishEntry_adjusthlcoord_rod ; current print line needs to be in b
-	call PlaceString
-
-	ld c, 4
-	call DelayFrames
-
-	pop bc ; line counter
-	inc b ; we've printed one rod
-	ret
-oldrod_text:
-	db "  OLD ROD@"
-goodrod_text:
-	db "  GOOD ROD@"
-superrod_text:
-	db "  SUPER ROD@"
-
-FishEntry_adjusthlcoord_rod:
-	; NOTE, preserve bc before calling this
-	push bc
-	ld c, b
-	; given: current printed map lines in c, rod lines in b
-	push af
-	push de
-	ld a, 20
-	; the num of moves already printed should still be in bc
-	call SimpleMultiply ; uses c as the other number
-	; result in a
-	ld d, 0
-	ld e, a
-	add hl, de ; allows us to print on the proper row
-	add hl, de ; allows us to print on the proper row
-	pop de
-	pop af
-	pop bc
-	ret
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; FISHING ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-Dex_Check_Fishing:
-; For first pass checks
-;	NUM_FISHGROUPS
-;   FISHGROUP_DATA_LENGTH
-	; ld hl, FishGroups
-	ld bc, 0 ; NUM_FISHGROUPS set up for mainloop
-	ld a, [wPokedexStatus]
-	and a
-	jr z, .mainloop
-	sra a
-	sra a ; get fishing group, so we can properly calc to the last fishing group
-	ld c, a
-.mainloop
-	push bc ; NUM_FISHGROUPS
-	push hl ; FishGroups + FISHGROUP_DATA_LENGTH * n
-	inc hl ; skip fishing group's bite rate
-	call Check_Rods
-	and a
-	jr z, .found
-	pop hl ; FishGroups + FISHGROUP_DATA_LENGTH * n
-	ld bc, FISHGROUP_DATA_LENGTH
-	add hl, bc ; FishGroups + FISHGROUP_DATA_LENGTH * n
-	pop bc ; FISH GROUP #
-	inc c ; FISH GROUP #
-
-	ld a, NUM_FISHGROUPS
-	cp c
-	ret z ; not found
-	jr .mainloop
-.found
-	pop hl
-	pop bc
 	xor a
 	ret
 
-;;;; Check all Rods in this Group
-Check_Rods: 
-	; looks for first instance of Species, starting with Old Rod
-; 	; Get encounter data by rod:
-	ld bc, 0 ; rod
-.rod_loop
-	push bc
-	push hl
-; 	; 0: Old
-; 	; 1: Good
-; 	; 2: Super
-	; inc hl
-	add hl, bc
-	add hl, bc
-	; set b to 0?
-	ld b, 0
-	call Check_this_rod
-	; if a = 0, no match, done
-	; if a not 0, accumulate %
-	; b will now be this entry's coded %
-	push af
-	pop af
-	and a
-	jr z, .notfound ; check next rod type
-.found
-	pop hl
-	pop bc
-	xor a
-	ret
-.notfound
-	; zero the cumulative bytes
-	xor a
-	ld [wPokedexEvoStage2], a
-	ld [wPokedexEvoStage3], a
-	call Fishing_Inc_Index
-	pop hl
-	pop bc
-	inc c ; 0 -> 1, good rod, 1 ->2 super rod
-	ld a, 3 
-	; will most likely move this check to parent function and be able to query based on rod
-	cp c
-	ret z ; means we've checked 3rd rod, super rod, done, no match
-	jr .rod_loop
-
-;;;; Look for Species in this Group's Rod, report encounter % for day and nite in 2-byte (WRAM?) that's its not being used during calcs
-Check_this_rod:
-; day cumulative encounter %: ldh [hMultiplier], a
-; nite cumulative encounter %: ldh [hMultiplicand],
-	; ld b,b
-	push hl
-	ld a, BANK(FishGroups)
-	call GetFarWord	
-.loop
-	; check for 100% aka 255. In table, probability is not percentage (out of 100)
-	; the probabilities add up to 255. So need to cross multiply to get % T.T
-	ld a, BANK(FishGroups)
-	call GetFarByte ; index? this is the probability
-
-	ld c, a ; current entry %, b has prev entry %, or 0 if first entry
-	sub b ; actual cumulative encounter % is difference between entry's % and prev entry's %, now in a
-	; push af ; if this table entry is a match, we will need this value, accumulate based on species match
-	ld b, c ; for the next entry's calculation, need raw % not the calculated difference
-	ld c, a ; adjusted %
+.old_text:
+	db "OLD       @"
+.good_text:
+	db "GOOD      @"
+.super_text:
+	db "SUPER     @"
+.rod_text:
+	db " ROD     @"
 	
-	inc hl
-	ld a, BANK(FishGroups)
-	call GetFarByte ; successfuly gets the Species in the Rod table
-	ld d, a
-	ld e, a
-	and a
-	call z, Dex_FishTimeGroupsGet ; if zero, not the species, 
-	; looks at Daytime table to determine the species
-	ld a, [wCurSpecies]
-	; we cannot assume we didnt call the ToD table, which can hold two species,
-	;  so check both d and e
-	cp d
-	jr z, .found
-	cp e
-	jr z, .found
-	; pop af ; dont need this value (diff of entry %), clean stack
-.resume
-	ld a, b
-	cp 255 ; this is how we tell if we are looking at the last entry of the table (FF)
-	jr z, .end
-	; we have not reached the end, increment to next entry % loop
-	inc hl ; species
-	inc hl ; encounter level
-	jr .loop
-.found
-	; return true flag for match, plus %
-	; b has adjusted %
-	; a is species rn, use to determine day/nite
-	cp d
-	jr nz, .trynite
-	push af ; species
+Print_Fishing_Map:
+	; Input: HL = ptr to map_id in FishMonMaps, E = Day %, D = Nite %
+	push de ; preserve Day % (E) and Nite % (D)
+	ld a, BANK(FishMonMaps)
+	call GetFarWord ; HL = map_id (H = map num, L = map group)
+	ld d, h
+	ld e, l
+	farcall GetMapGroupNum_Name ; returns landmark name ptr in DE
+
+	; Calculate screen row: row = 9 + [wPokedexEvoStage2]
 	ld a, [wPokedexEvoStage2]
-	add c
-	ld [wPokedexEvoStage2], a
-	pop af ; species
-.trynite
-	cp e
-	jr nz, .resume
+	hlcoord 2, 9
+	ld bc, SCREEN_WIDTH
+	call AddNTimes
+	push hl ; save map name screen coord
+	ld a, BANK(MapGroupNum_Names)
+	call PlaceFarString
+
+	; Move down 1 row for Day % and Nite %
+	pop hl
+	ld bc, SCREEN_WIDTH
+	add hl, bc
+	pop de ; restore Day % (E) and Nite % (D)
+	push de ; save Day % (E) and Nite % (D)
+	push hl ; save row start coord
+
+	; Print Day icon + Day % at col 3
+	inc hl ; col 3
+	ld [hl], $6b ; Day sun icon
+	inc hl ; col 4 (1-space padding before 3-char right-aligned PrintNum)
+	ld a, e ; Day %
+	ld [wTextDecimalByte], a
+	ld de, wTextDecimalByte
+	lb bc, 1, 3
+	call PrintNum
+	ld [hl], "<%>"
+
+	; Print Night icon + Nite % at col 11
+	pop hl ; row start coord (col 2)
+	ld bc, 9
+	add hl, bc ; col 11
+	ld [hl], $6c ; Night moon icon
+	inc hl ; col 12 (1-space padding before 3-char right-aligned PrintNum)
+	pop de ; D = Nite %
+	ld a, d
+	ld [wTextDecimalByte], a
+	ld de, wTextDecimalByte
+	lb bc, 1, 3
+	call PrintNum
+	ld [hl], "<%>"
+	ret
+
+
+inc_fishing_map_index:
+	ld a, [wPokedexStatus]
+	inc a
+	ld [wPokedexStatus], a
+	ret
+
+AnyRemaining_Fishing:
+	; Checks FishMonMaps starting from [wPokedexStatus]
+	; Returns 0 in 'a' if a match is found, else 1 in 'a'
+	ld a, [wPokedexStatus]
+	push af
+.map_loop
+	ld hl, FishMonMaps
+	ld bc, 3
+	ld a, [wPokedexStatus]
+	call AddNTimes
+
+	ld a, BANK(FishMonMaps)
+	call GetFarByte
+	cp -1
+	jr z, .notfound
+
+	inc hl
+	inc hl
+	ld a, BANK(FishMonMaps)
+	call GetFarByte ; FISHGROUP_* (1-based)
+	call Check_FishGroup_For_Current_Rod ; returns e = day%, d = nite%
+	ld a, e
+	or d
+	jr nz, .found
+
+	call inc_fishing_map_index
+	jr .map_loop
+
+.found
+	pop af
+	ld [wPokedexStatus], a
+	xor a
+	ret
+
+.notfound
+	pop af
+	ld [wPokedexStatus], a
+	ld a, 1
+	ret
+
+Check_FishGroup_For_Current_Rod:
+	; Input: A = FISHGROUP_* (1-based)
+	; Output: E = Day %, D = Nite % (0 if not found)
+	dec a ; convert 1-based FISHGROUP_* to 0-based index
+	ldh [hMultiplicand + 2], a
+	xor a
+	ldh [hMultiplicand + 0], a
+	ldh [hMultiplicand + 1], a
+	ld a, FISHGROUP_DATA_LENGTH
+	ldh [hMultiplier], a
+	call Multiply
+	ldh a, [hProduct + 2]
+	ld b, a
+	ldh a, [hProduct + 3]
+	ld c, a
+	ld hl, FishGroups
+	add hl, bc
+	inc hl ; skip bite rate byte -> points to Old Rod pointer
+
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_AREA_GOOD_ROD
+	jr z, .good_rod
+	cp DEXENTRY_AREA_SUPER_ROD
+	jr z, .super_rod
+	jr .read_rod_ptr
+
+.good_rod
+	inc hl
+	inc hl
+	jr .read_rod_ptr
+
+.super_rod
+	inc hl
+	inc hl
+	inc hl
+	inc hl ; points to Super Rod pointer
+
+.read_rod_ptr
+	ld a, BANK(FishGroups)
+	call GetFarWord ; HL = pointer to rod encounter table
+
+	xor a
+	ld [wPokedexEvoStage3], a ; Day cumulative raw rate (out of 255)
+	ld d, 0 ; Nite cumulative raw rate (out of 255)
+	ld b, 0 ; previous threshold byte
+
+.slot_loop
+	push de ; preserve Nite raw rate in D
+	ld a, BANK(FishGroups)
+	call GetFarByte ; threshold out of 255
+	ld c, a
+	sub b ; slot probability = current threshold - previous threshold
+	ld b, c ; update previous threshold
+	ld c, a ; C = this slot's raw probability
+
+	inc hl ; point to species byte
+	ld a, BANK(FishGroups)
+	call GetFarByte
+	ld d, a ; day species
+	ld e, a ; nite species
+	and a
+	call z, Dex_FishTimeGroupsGet ; if 0, loads day species in D, nite species in E
+
+	ld a, [wCurSpecies]
+	cp d
+	jr nz, .check_nite
 	ld a, [wPokedexEvoStage3]
 	add c
 	ld [wPokedexEvoStage3], a
-	jr .resume
-.end
-	pop hl
-	; call Fishing_Inc_Index
-	ld a, [wPokedexEvoStage2]
+
+.check_nite
+	ld a, [wCurSpecies]
+	cp e
+	pop de ; restore Nite raw rate in D
+	jr nz, .next_slot
+	ld a, d
+	add c
+	ld d, a
+
+.next_slot
+	ld a, b
+	cp 255
+	jr z, .done_slots
+	inc hl ; skip species byte -> level byte
+	inc hl ; skip level byte -> next threshold byte
+	jr .slot_loop
+
+.done_slots
+	; Convert raw rates (out of 255) to percentages (0..100)
+	ld a, d ; Nite raw rate
 	and a
-	ret nz
-	ld a, [wPokedexEvoStage3] ; will ret correct value if 0 or not
-	; and a
-	; ret nz
-	; xor a
-	; ; b should be this entry's percentage still, regardless of match or not
+	jr z, .nite_zero
+	call Adjust_percent_fish
+.nite_zero
+	ld d, a ; D = Nite %
+
+	ld a, [wPokedexEvoStage3] ; Day raw rate
+	and a
+	jr z, .day_zero
+	call Adjust_percent_fish
+.day_zero
+	ld e, a ; E = Day %
 	ret
-;;;;;;;;;;;;;;;;;;;;;;;;; Main 3 Fishing Funcs End;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;;;;;;;;;;;;;;;;;;;;;;;;; Fishing Utility Funcs ;;;;;;;;;;;;;;;;;;;;;;;
+
 Dex_FishTimeGroupsGet:
 	push hl
 	push bc
 	push af
-	inc hl
+	inc hl ; point to TimeFishGroups index
 	ld a, BANK(FishGroups)
-	call GetFarByte ; index
-	; a is the index
+	call GetFarByte
 	ld hl, TimeFishGroups
 	ld b, 0
 	ld c, a
@@ -453,13 +347,12 @@ Dex_FishTimeGroupsGet:
 	add hl, bc
 	ld a, BANK(TimeFishGroups)
 	call GetFarByte
-	ld d, a ; species 1
+	ld d, a ; Day species
 	inc hl
 	inc hl
 	ld a, BANK(TimeFishGroups)
 	call GetFarByte
-	ld e, a ; species 2
-.done	
+	ld e, a ; Nite species
 	pop af
 	pop bc
 	pop hl
@@ -469,11 +362,14 @@ Adjust_percent_fish:
 	push hl
 	push bc
 	push de
-	ldh [hMultiplicand], a
+	ldh [hMultiplicand + 2], a
+	xor a
+	ldh [hMultiplicand + 0], a
+	ldh [hMultiplicand + 1], a
 	ld a, 100
 	ldh [hMultiplier], a
 	call Multiply
-	ld b, 2
+	ld b, 4
 	ld a, 255
 	ldh [hDivisor], a
 	call Divide
@@ -488,94 +384,114 @@ Adjust_percent_fish:
 	ret
 
 
-Fishing_MonIndex_Addr:
-	; clobbers bc and de
-	; return addr in hl
-	; given: Wildmon Index (Fishing Group in bits 3+, rod type in bits 1&2)
-	ld a, [wPokedexStatus] ; wildmon index, will be zero if we are here for the first time
-	and 3 ; masks the rod value
-	push af ; rod value
-	ld a, [wPokedexStatus]
-	sra a; , 2 ; fish group #
-	sra a
-	ldh [hMultiplicand + 2], a
-	xor a
-	ldh [hMultiplicand + 0], a
-	ldh [hMultiplicand + 1], a
-; Multiply hMultiplicand (3 bytes) by hMultiplier. Result in hProduct.
-	ld a, FISHGROUP_DATA_LENGTH
-	ldh [hMultiplier], a
-	call Multiply ; wildmon entry index
-	ldh a, [hProduct + 2]
-	ld b, a
-	ldh a, [hProduct + 3]
-	ld c, a ; result of simple multiply in a
-	ld hl, FishGroups
-	add hl, bc; pointing to fishgroup bite rate
-	pop af ; 0 = old rod, 1 = good rod, 2 = super rod
-	inc hl ; skip the bite rate byte
-	add a ; double the value since the rod's are pointers/words
-	ld de, 0
-	ld e, a
-	add hl, de
-	ret
-
-Rods_check_any_remaining:
-	; given: hl is addr of next rod, already adjusted for prev rod type and/or new fishing group
-	; step 1, depending on this new rod type, if not old rod, check_this_rod individually until next fish group
-	ld a, [wPokedexStatus]
-	and 3 ; rod type mask for first 2 bits
-	jr z, .check_rods
-	cp 2 ; super rod
-	jr z, .super
-	; we are at good rod rn
-	call Check_this_rod ; 0 means not found
-	and a
-	jr nz, .found
-	call Fishing_Inc_Index
-	; check_this_rod calls inc_index which auto incs hl depending on rod type
-.super
-	call Check_this_rod ; 0 means not found
-	and a
-	jr nz, .found
-	call Fishing_Inc_Index
-.check_rods
-	; hl was already set properly to beginning of Fish group when this func is called
-	dec hl ; Dex_Check_Fishing assumed you havent already accounted for Fishing Group's bite rate bit
-	call Dex_Check_Fishing ; 0 means found
-	; and a
-	; jr z, .found
-	ret
-.found
-	xor a
-	ret
-	; call Dex_Check_Fishing with hl aligned to new fish group old rod
-	; we are about to exit so we dont need to align the hl addr with new incremented Wildmon index
-	; when we come back, will auto calculate new Wildmon Index addr
-
-Fishing_Inc_Index:
-	; given hl if using it
-	ld a, [wPokedexStatus] ; wildmon index
-	and 3 ; mask for first 2 bits
-	inc a
-	cp 3
-	jr z, .incfishgrp
-	; no new fish grp needed yet
-	ld a, [wPokedexStatus] ; wildmon index
-	inc a
-	ld [wPokedexStatus], a ; wildmon index
-	inc hl
-	inc hl ; two bytes to next ptr in fishgrp
-	ret
-.incfishgrp
-	ld a, [wPokedexStatus] ; wildmon index
-	sra a
-	sra a
-	inc a
-	sla a
-	sla a
-	ld [wPokedexStatus], a ; wildmon index, also zeros the rod type
-	inc hl
-	inc hl
-	inc hl ; need to skip extra byte for fishgrp bite rate
-	ret
+FishMonMaps::
+; Johto & Kanto maps with fishing encounters (derived from data/maps/maps.asm)
+	; Johto
+	treemon_map NEW_BARK_TOWN,              FISHGROUP_CHINCHOU_NO_SWARM
+	treemon_map ROUTE_29,                   FISHGROUP_SHORE
+	treemon_map CHERRYGROVE_CITY,           FISHGROUP_SHORE
+	treemon_map ROUTE_30,                   FISHGROUP_POND
+	treemon_map ROUTE_31,                   FISHGROUP_POND
+	treemon_map VIOLET_CITY,                FISHGROUP_POND
+	treemon_map ROUTE_32,                   FISHGROUP_QWILFISH
+	treemon_map RUINS_OF_ALPH_OUTSIDE,      FISHGROUP_POND
+	treemon_map UNION_CAVE_1F,              FISHGROUP_LAKE
+	treemon_map UNION_CAVE_B1F,             FISHGROUP_LAKE
+	treemon_map UNION_CAVE_B2F,             FISHGROUP_CHINCHOU_NO_SWARM
+	treemon_map ROUTE_33,                   FISHGROUP_POND
+	treemon_map AZALEA_TOWN,                FISHGROUP_POND
+	treemon_map SLOWPOKE_WELL_B1F,          FISHGROUP_LAKE
+	treemon_map SLOWPOKE_WELL_B2F,          FISHGROUP_LAKE
+	treemon_map ILEX_FOREST,                FISHGROUP_POND
+	treemon_map ROUTE_34,                   FISHGROUP_LAKE
+	treemon_map GOLDENROD_CITY,             FISHGROUP_POND
+	treemon_map ROUTE_35,                   FISHGROUP_POND
+	treemon_map NATIONAL_PARK,              FISHGROUP_POND
+	treemon_map ROUTE_36,                   FISHGROUP_LAKE
+	treemon_map ROUTE_37,                   FISHGROUP_POND
+	treemon_map ECRUTEAK_CITY,              FISHGROUP_POND
+	treemon_map ROUTE_38,                   FISHGROUP_POND
+	treemon_map ROUTE_39,                   FISHGROUP_POND
+	treemon_map OLIVINE_CITY,               FISHGROUP_CHINCHOU
+	treemon_map OLIVINE_PORT,               FISHGROUP_OCEAN
+	treemon_map ROUTE_40,                   FISHGROUP_SHORE
+	treemon_map BATTLE_TOWER_OUTSIDE,       FISHGROUP_POND
+	treemon_map ROUTE_41,                   FISHGROUP_OCEAN
+	treemon_map WHIRL_ISLAND_CAVES,         FISHGROUP_WHIRL_ISLANDS
+	treemon_map WHIRL_ISLAND_B1F_B2F,       FISHGROUP_WHIRL_ISLANDS
+	treemon_map WHIRL_ISLAND_LUGIA_CHAMBER, FISHGROUP_WHIRL_ISLANDS
+	treemon_map CIANWOOD_CITY,              FISHGROUP_SHORE
+	treemon_map ROUTE_42,                   FISHGROUP_LAKE
+	treemon_map MOUNT_MORTAR_1F_OUTSIDE,    FISHGROUP_LAKE
+	treemon_map MOUNT_MORTAR_1F_INSIDE,     FISHGROUP_LAKE
+	treemon_map MOUNT_MORTAR_2F_INSIDE,     FISHGROUP_LAKE
+	treemon_map MOUNT_MORTAR_B1F,           FISHGROUP_LAKE
+	treemon_map MAHOGANY_TOWN,              FISHGROUP_POND
+	treemon_map ROUTE_43,                   FISHGROUP_POND
+	treemon_map LAKE_OF_RAGE,               FISHGROUP_GYARADOS
+	treemon_map ROUTE_44,                   FISHGROUP_REMORAID
+	treemon_map ICE_PATH_1F,                FISHGROUP_LAKE
+	treemon_map ICE_PATH_B1F,               FISHGROUP_LAKE
+	treemon_map ICE_PATH_B2F_B3F,           FISHGROUP_LAKE
+	treemon_map BLACKTHORN_CITY,            FISHGROUP_GYARADOS
+	treemon_map DRAGONS_DEN_1F,             FISHGROUP_DRATINI
+	treemon_map DRAGONS_DEN_B1F,            FISHGROUP_DRATINI
+	treemon_map DRAGON_SHRINE,              FISHGROUP_DRATINI
+	treemon_map ROUTE_45,                   FISHGROUP_DRATINI_NO_SWARM
+	treemon_map DARK_CAVE_VIOLET_ENTRANCE,  FISHGROUP_LAKE
+	treemon_map DARK_CAVE_BLACKTHORN_ENTRANCE, FISHGROUP_LAKE
+	treemon_map ROUTE_46,                   FISHGROUP_LAKE
+	treemon_map ROUTE_27_WEST,              FISHGROUP_CHINCHOU_NO_SWARM
+	treemon_map TOHJO_FALLS,                FISHGROUP_LAKE
+	treemon_map TOHJO_FALLS_OUTSIDE,        FISHGROUP_GYARADOS
+	treemon_map ROUTE_26,                   FISHGROUP_SHORE
+	treemon_map ROUTE_27_EAST,              FISHGROUP_SHORE
+	treemon_map ROUTE_28,                   FISHGROUP_GYARADOS
+	treemon_map SILVER_CAVE_OUTSIDE,        FISHGROUP_GYARADOS
+	treemon_map SILVER_CAVE_ROOM_1,         FISHGROUP_LAKE
+	treemon_map SILVER_CAVE_ROOM_2,         FISHGROUP_LAKE
+	treemon_map SILVER_CAVE_ROOM_3,         FISHGROUP_LAKE
+	treemon_map SILVER_CAVE_ITEM_ROOMS,     FISHGROUP_LAKE
+	; Kanto
+	treemon_map PALLET_TOWN,                FISHGROUP_SHORE
+	treemon_map VIRIDIAN_CITY,              FISHGROUP_POND
+	treemon_map ROUTE_22,                   FISHGROUP_POND
+	treemon_map CERULEAN_CITY,              FISHGROUP_LAKE
+	treemon_map ROUTE_4,                    FISHGROUP_LAKE
+	treemon_map ROUTE_24,                   FISHGROUP_LAKE
+	treemon_map ROUTE_25,                   FISHGROUP_LAKE
+	treemon_map BILLS_BACK_YARD,            FISHGROUP_LAKE
+	treemon_map CERULEAN_CAVE_1F,           FISHGROUP_GYARADOS
+	treemon_map CERULEAN_CAVE_B1F,          FISHGROUP_GYARADOS
+	treemon_map ROUTE_10,                   FISHGROUP_CHINCHOU_LAKE
+	treemon_map ROUTE_10_NORTH,             FISHGROUP_CHINCHOU_LAKE
+	treemon_map VERMILION_CITY,             FISHGROUP_SHELLDER
+	treemon_map VERMILION_PORT,             FISHGROUP_OCEAN
+	treemon_map ROUTE_6,                    FISHGROUP_POND
+	treemon_map ROUTE_11,                   FISHGROUP_SHORE
+	treemon_map ROUTE_12,                   FISHGROUP_QWILFISH
+	treemon_map ROUTE_13,                   FISHGROUP_QWILFISH
+	treemon_map ROUTE_14,                   FISHGROUP_SHORE
+	treemon_map ROUTE_15,                   FISHGROUP_SHORE
+	treemon_map CELADON_CITY,               FISHGROUP_POND
+	treemon_map ROUTE_16,                   FISHGROUP_SHORE
+	treemon_map FUCHSIA_CITY,               FISHGROUP_GYARADOS
+	treemon_map SAFARI_ZONE_AREA_1,         FISHGROUP_DRATINI_NO_SWARM
+	treemon_map SAFARI_ZONE_AREA_2,         FISHGROUP_DRATINI_NO_SWARM
+	treemon_map SAFARI_ZONE_AREA_3,         FISHGROUP_DRATINI_NO_SWARM
+	treemon_map SAFARI_ZONE_AREA_4,         FISHGROUP_DRATINI_NO_SWARM
+	treemon_map ROUTE_17,                   FISHGROUP_SHORE
+	treemon_map ROUTE_18,                   FISHGROUP_SHORE
+	treemon_map ROUTE_19,                   FISHGROUP_STARYU
+	treemon_map ROUTE_20,                   FISHGROUP_HORSEA
+	treemon_map ROUTE_21,                   FISHGROUP_OCEAN
+	treemon_map CINNABAR_ISLAND,            FISHGROUP_SHORE
+	treemon_map SEAFOAM_ISLANDS,            FISHGROUP_OCEAN
+	treemon_map SEAFOAM_ISLANDS_B1F,        FISHGROUP_OCEAN
+	treemon_map SEAFOAM_ISLANDS_B2F,        FISHGROUP_OCEAN
+	treemon_map SEAFOAM_ISLANDS_B3F,        FISHGROUP_OCEAN
+	treemon_map SEAFOAM_ISLANDS_B4F,        FISHGROUP_OCEAN
+	treemon_map ROUTE_23,                   FISHGROUP_DRATINI_NO_SWARM
+	treemon_map ROUTE_23_NORTH,             FISHGROUP_DRATINI_NO_SWARM
+	treemon_map MOUNT_MOON_SQUARE,          FISHGROUP_LAKE
+	db -1

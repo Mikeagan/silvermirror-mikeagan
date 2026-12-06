@@ -26,7 +26,7 @@ Pokedex_DetailedArea:
 	farcall DisplayDexMonType_CustomGFX
 	ld a, [wPokedexEntryType]
 	cp DEXENTRY_AREA_NONE
-	jr c, .first
+	jp c, .first
 	call Pokedex_PrintPageNum
 	ld a, [wPokedexEntryType]
 
@@ -56,7 +56,11 @@ Pokedex_DetailedArea:
 	cp DEXENTRY_AREA_SURF_SWARM_ALT
 	jp z, .surf
 	
-	cp DEXENTRY_AREA_RODS
+	cp DEXENTRY_AREA_OLD_ROD
+	jp z, .rods
+	cp DEXENTRY_AREA_GOOD_ROD
+	jp z, .rods
+	cp DEXENTRY_AREA_SUPER_ROD
 	jp z, .rods
 
 	cp DEXENTRY_AREA_TREES_COMMON
@@ -225,12 +229,18 @@ Dex_FindFirstList:
 	and a
 	jp z, .surf_swarm_alt
 	
-	xor a
-	ld [wPokedexStatus], a
-	ld hl, FishGroups ; we want to start at the beginning
-	call Dex_Check_Fishing
+	call Dex_Check_OldRod
 	and a
-	jp z, .rods
+	jp z, .old_rod
+
+	call Dex_Check_GoodRod
+	and a
+	jp z, .good_rod
+
+	call Dex_Check_SuperRod
+	and a
+	jp z, .super_rod
+
 
 	call Dex_Check_Trees_firstcommon
 	and a
@@ -301,8 +311,14 @@ Dex_FindFirstList:
 .surf_swarm_alt
 	ld a, DEXENTRY_AREA_SURF_SWARM_ALT
 	ret
-.rods
-	ld a, DEXENTRY_AREA_RODS
+.old_rod
+	ld a, DEXENTRY_AREA_OLD_ROD
+	ret
+.good_rod
+	ld a, DEXENTRY_AREA_GOOD_ROD
+	ret
+.super_rod
+	ld a, DEXENTRY_AREA_SUPER_ROD
 	ret
 .commontrees
 	ld a, DEXENTRY_AREA_TREES_COMMON
@@ -867,9 +883,6 @@ Surf_check_any_remaining:
 	push de
 	push bc
 
-	ld b, 0
-	ld c, WATER_WILDDATA_LENGTH
-	add hl, bc
 	ld bc, 0 ; fake print line counter
 	push bc
 	push hl
@@ -2178,18 +2191,31 @@ Dex_Check_eventmons:
 	; ends with -1
 .loop
 	ld a, BANK(EventWildMons)
-	call GetFarByte ; will be -1 at the end, otherwise it's the % chance to encounter
+	call GetFarByte ; will be -1 at the end, otherwise it's the species
 	cp -1
 	jr z, .notfound
 	; we arent at the end yet, so this byte is the species
 	ld c, a ; pokemon species of entry in EventWildMons/GiftMons
-	call IsRoamerSpecies
-	jr z, .skip_entry
 	ld a, [wCurSpecies] ; current pokedex entry species
 	cp c
+	jr nz, .skip_entry
+
+	; check event flag (skip if already triggered/obtained)
+	push hl ; pointing to species byte
+	inc hl ; now pointing to event flag
+	ld a, BANK(EventWildMons)
+	call GetFarWord
+	ld d, h
+	ld e, l
+	ld b, CHECK_FLAG
+	call EventFlagAction
+	ld a, c
+	pop hl ; restore pointer to species byte
+	and a
 	jr z, .found
+
 .skip_entry
-	; species didnt match, inc hl by 7, need to check for -1
+	; species didnt match or event already completed, inc hl by 7
 	ld de, 7 ; size of specialencounter entry, 7 bytes
 	add hl, de
 	jr .loop
@@ -2200,9 +2226,9 @@ Dex_Check_eventmons:
 	ld a, 1
 	ret
 
-Pokedex_DetailedArea_eventmons:
+	Pokedex_DetailedArea_eventmons:
 	; 'hl' is EventWildMons/GiftMons
-	ld c, 7 ; specialencounter is 7 bytes, need to check for -1
+	ld bc, 7 ; specialencounter is 7 bytes, need to check for -1
 	ld a, [wPokedexStatus] ; wildmon index
 	call AddNTimes
 .loop
@@ -2212,46 +2238,35 @@ Pokedex_DetailedArea_eventmons:
 	jr z, .donedone
 
 	ld c, a ; pokemon species of entry in EventWildMons/GiftMons
-	call IsRoamerSpecies
-	jr z, .notfound
 	ld a, [wCurSpecies] ; current pokedex entry species
 	cp c
-	jr z, .found
-.notfound
+	jr nz, .notfound
 
-	; species didnt match, inc hl by 7, need to check for -1
-	ld de, 7 ; size of specialencounter entry, 7 bytes
-	add hl, de ; pointing to next species byte
-	call DexArea_IncWildMonIndex
-	jr .loop
-
-.found
-	; check event flag
+	; check event flag (skip if already triggered/obtained)
+	push hl ; pointing to species byte
 	inc hl ; now pointing to event flag
-	push hl ; pointing to event flag constant
 	ld a, BANK(EventWildMons)
 	call GetFarWord ; event flag constant in 'hl'
-	
 	ld d, h ; event flag
 	ld e, l ; event flag
 	ld b, CHECK_FLAG
 	call EventFlagAction
 	ld a, c
-	pop hl ; pointing to event flag constant
+	pop hl ; restore pointer to species byte
 	and a
-; TOGGLE EVENT CHECK:
-	; jr nz, .event_flag_set ; for conditional hint display 
+	jr nz, .notfound
 
 	; get map name
+	inc hl
 	inc hl
 	inc hl ; now pointing to map_id
 	push hl ; pointing to map_id
 	ld a, BANK(EventWildMons)
-	call GetFarWord ; map_id in 'hl'	
-	ld d, h 
+	call GetFarWord ; map_id in 'hl'
+	ld d, h
 	ld e, l
 	pop hl ; pointing to map_id
-	
+
 	; get blurb str
 	inc hl
 	inc hl ; now pointing to hint blurb str double ptr
@@ -2273,12 +2288,21 @@ Pokedex_DetailedArea_eventmons:
 	inc a
 	call DexEntry_NextCategory
 	ret
+
+.notfound
+	; species didnt match or event flag already set, inc hl by 7
+	ld de, 7 ; size of specialencounter entry, 7 bytes
+	add hl, de ; pointing to next species byte
+	call DexArea_IncWildMonIndex
+	jp .loop
+
 .inc_page
 	call DexArea_IncWildMonIndex
 	call DexEntry_IncPageNum
 	; page number is currently in a
 	xor a ; to ensure a isnt actually returned at -1. 0 is for normal
 	ret
+
 
 Dex_Print_EventMon_Info:
 	; 'de': location: 		hlcoord 2, 10

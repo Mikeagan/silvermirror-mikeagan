@@ -29,8 +29,6 @@ CasinoMons::
 	casinomon PORYGON,   8000
 	db -1
 
-
-
 NPCTradeMons_Locations::
 ; corresponds to NPCTrades:: in data/events/npc_trades.asm
 	table_width 2 ; map is 2 bytes
@@ -54,13 +52,15 @@ NPCTradeMons_Locations::
 
 EventWildMons::
 ; corresponds to EventWildMons in engine/pokedex/pokedex_area_page.asm
-	table_width 6
-	specialencounter LAPRAS,    EVENT_GOT_LAPRAS_FROM_SILPH_CO,  UNION_CAVE_B2F,              Friday_Lapras_Str
-	specialencounter ELECTRODE, EVENT_POWER_PLANT_ELECTRODE_1,   TEAM_ROCKET_BASE_B2F,        Trap_Electrode_Str
-	specialencounter ELECTRODE, EVENT_POWER_PLANT_ELECTRODE_2,   TEAM_ROCKET_BASE_B2F,        Trap_Electrode_Str
+	table_width 7
+	specialencounter LAPRAS,    0,                               UNION_CAVE_B2F,              Friday_Lapras_Str
+	specialencounter SNORLAX,   EVENT_ROUTE_11_SNORLAX_RESPAWN,  ROUTE_11,                    Route11_Snorlax_Str
+	specialencounter SNORLAX,   EVENT_ROUTE_12_SNORLAX,          ROUTE_12,                    Pokeflute_Snorlax_Str
+	specialencounter SNORLAX,   EVENT_ROUTE_16_SNORLAX,          ROUTE_16,                    Pokeflute_Snorlax_Str
+	specialencounter ELECTRODE, EVENT_POWER_PLANT_ELECTRODE_1,   TEAM_ROCKET_BASE_B2F,        Trap1_Electrode_Str
+	specialencounter ELECTRODE, EVENT_POWER_PLANT_ELECTRODE_2,   TEAM_ROCKET_BASE_B2F,        Trap2_Electrode_Str
 	specialencounter SUDOWOODO, EVENT_FOUGHT_SUDOWOODO,          ROUTE_36,                    Squirtbottle_Sudowoodo_Str
 	specialencounter GYARADOS,  EVENT_DEFEATED_GOLD_MAGIKARP,    LAKE_OF_RAGE,                Shiny_Gyarados_Str
-	specialencounter SNORLAX,   EVENT_FOUGHT_SNORLAX,            VERMILION_CITY,              Pokeflute_Snorlax_Str
 	specialencounter SUICUNE,   EVENT_FOUGHT_SUICUNE,            TIN_TOWER_1F,                ClearBell_Suicune_Str
 	specialencounter LUGIA,     EVENT_FOUGHT_LUGIA,              WHIRL_ISLAND_LUGIA_CHAMBER,  SilverWing_Lugia_Str
 	specialencounter HO_OH,     EVENT_FOUGHT_HO_OH,              TIN_TOWER_ROOF,              RainbowWing_HoOh_Str
@@ -69,16 +69,37 @@ EventWildMons::
 	specialencounter ZAPDOS,    EVENT_FOUGHT_ZAPDOS,             POWER_PLANT,                 Legendary_Bird_Str
 	specialencounter MOLTRES,   EVENT_FOUGHT_MOLTRES,            VICTORY_ROAD_1F,             Legendary_Bird_Str
 	specialencounter MEWTWO,    EVENT_FOUGHT_MEWTWO,             CERULEAN_CAVE_B1F,           Cerulean_Mewtwo_Str
-	specialencounter MEW,       EVENT_FOUND_MEW,                 ROUTE_24,                    Mystery_Mew_Str
+	specialencounter MEW,       EVENT_FOUND_MEW,                 VERMILION_PORT,              Mystery_Mew_Str
+	db -1
+
+GiftMons::
+	table_width 7
+	specialencounter HITMONLEE,  EVENT_GOT_HITMONLEE_FROM_DOJO,  FIGHTING_DOJO,               Dojo_Hitmonlee_Str
+	specialencounter HITMONCHAN, EVENT_GOT_HITMONCHAN_FROM_DOJO, FIGHTING_DOJO,               Dojo_Hitmonchan_Str
+	specialencounter HITMONTOP,  0,                              FIGHTING_DOJO,               Dojo_Hitmontop_Str
+	specialencounter LAPRAS,     EVENT_GOT_LAPRAS_FROM_SILPH_CO, SILPH_CO_7F,                 Silph_Lapras_Str
+	specialencounter MAGIKARP,   0,                              MOUNT_MOON_POKECENTER_1F,    Magikarp_Salesman_Str
+	specialencounter SHUCKLE,    EVENT_GAVE_SHUCKLE_TO_MANIA,             CIANWOOD_CITY,               Shuckie_Str
+	specialencounter SPEAROW,    0,                                       ROUTE_35_GOLDENROD_GATE,     Kenya_Str
+	specialencounter DRATINI,    EVENT_GOT_DRATINI,                       DRAGON_SHRINE,               Extremespeed_Dratini_Str
+	specialencounter EEVEE,      EVENT_GOT_EEVEE_FROM_CELADON_MANSION,    CELADON_MANSION_ROOF_HOUSE,  Bills_Eevee_Str
+	specialencounter HITMONTOP,  EVENT_GOT_HITMONTOP_FROM_KIYO,           MOUNT_MORTAR_1F_INSIDE,      Kiyo_Hitmontop_Str
+	specialencounter AERODACTYL, EVENT_FOSSIL_SCIENTIST_WORKING_AMBER,    CINNABAR_LAB_FOSSIL_ROOM,    Old_Amber_Str
+	specialencounter KABUTO,     EVENT_FOSSIL_SCIENTIST_WORKING_DOME,     CINNABAR_LAB_FOSSIL_ROOM,    Dome_Fossil_Str
+	specialencounter OMANYTE,    EVENT_FOSSIL_SCIENTIST_WORKING_HELIX,    CINNABAR_LAB_FOSSIL_ROOM,    Helix_Fossil_Str
 	db -1
 
 
 Friday_Lapras_Str:
-	db "EVERY FRIDAY"
+	db "WEEKENDS"
 	next "LV.20@"
 
-Trap_Electrode_Str:
-	db "TRAPS"
+Trap1_Electrode_Str:
+	db "TRAP 1"
+	next "LV.23@"
+
+Trap2_Electrode_Str:
+	db "TRAP 2"
 	next "LV.23@"
 
 Squirtbottle_Sudowoodo_Str:
@@ -86,9 +107,14 @@ Squirtbottle_Sudowoodo_Str:
 	next "LV.20@"
 
 Shiny_Gyarados_Str:
-	db "SHINY / LV.30@"
+	db "SHINY"
+	next "LV.30@"
 
 Pokeflute_Snorlax_Str:
+	db "#FLUTE"
+	next "LV.30@"
+
+Route11_Snorlax_Str:
 	db "#FLUTE"
 	next "LV.50@"
 
@@ -120,19 +146,6 @@ Mystery_Mew_Str:
 	db "MYSTERIOUS"
 	next "LV.50@"
 
-GiftMons::
-	table_width 6
-	specialencounter SHUCKLE,   EVENT_GAVE_SHUCKLE_TO_MANIA,             CIANWOOD_CITY,               Shuckie_Str
-	specialencounter SPEAROW,   0,                                       ROUTE_35_GOLDENROD_GATE,     Kenya_Str
-	specialencounter DRATINI,   EVENT_GOT_DRATINI,                       DRAGON_SHRINE,               Extremespeed_Dratini_Str
-	specialencounter EEVEE,     EVENT_GOT_EEVEE_FROM_CELADON_MANSION,    CELADON_MANSION_ROOF_HOUSE,  Bills_Eevee_Str
-	specialencounter HITMONTOP, EVENT_GOT_HITMONTOP_FROM_KIYO,           MOUNT_MORTAR_1F_INSIDE,      Kiyo_Hitmontop_Str
-	specialencounter AERODACTYL,EVENT_FOSSIL_SCIENTIST_WORKING_AMBER,    CINNABAR_LAB_FOSSIL_ROOM,    Old_Amber_Str
-	specialencounter KABUTO,    EVENT_FOSSIL_SCIENTIST_WORKING_DOME,     CINNABAR_LAB_FOSSIL_ROOM,    Dome_Fossil_Str
-	specialencounter OMANYTE,   EVENT_FOSSIL_SCIENTIST_WORKING_HELIX,    CINNABAR_LAB_FOSSIL_ROOM,    Helix_Fossil_Str
-	db -1
-
-
 Shuckie_Str:
 	db "SHUCKIE"
 	next "LV.15@"
@@ -147,20 +160,42 @@ Extremespeed_Dratini_Str:
 
 Bills_Eevee_Str:
 	db "GIFT"
-	next "LV.20@"
+	next "LV.10@"
 
 Kiyo_Hitmontop_Str:
 	db "KARATE KING"
-	next "LV.10@"
+	next "LV.50@"
 
 Old_Amber_Str:
 	db "OLD AMBER"
-	next "LV.20@"
+	next "LV.30@"
 
 Dome_Fossil_Str:
 	db "DOME FOSSIL"
-	next "LV.20@"
+	next "LV.30@"
 
 Helix_Fossil_Str:
 	db "HELIX FOSSIL"
-	next "LV.20@"
+	next "LV.30@"
+
+Dojo_Hitmonlee_Str:
+	db "FIGHTING DOJO"
+	next "LV.30@"
+
+Dojo_Hitmonchan_Str:
+	db "FIGHTING DOJO"
+	next "LV.30@"
+
+Dojo_Hitmontop_Str:
+	db "FIGHTING DOJO"
+	next "LV.30@"
+
+Silph_Lapras_Str:
+	db "SILPH CO. 7F"
+	next "LV.25@"
+
+Magikarp_Salesman_Str:
+	db "SALESMAN ¥500"
+	next "LV.5@"
+
+
