@@ -5,13 +5,22 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 ---
 
 ## Version 33 (Silver Mirror v1.2.2) - December 5, 2026
-### Pokédex `STAT` Tab 100% Wild Held Item Display & `PP MAX` Rename
+### Pokédex `AREA` & `STAT` Tab Overhaul, Roamer/Event Gating & `PP MAX` Rename
+- **Full Encounter Category & Safari Zone Support (`engine/pokedex/pokedex_area_page.asm`, `engine/pokedex/pokedex_2.asm`, `constants/pokedex_constants.asm`)**:
+  - Wired up `DEXENTRY_AREA_SAFARI` (`SAFARI ZONE AREA 1–4`) and added missing `SwarmWaterWildMonsAlt` detection in `Dex_FindFirstList` so every encounter table opens on its first valid category.
+  - Aligned `AREA` tab rendering with Silver Mirror's 2-column Day/Nite grass layout (`20, 20, 15, 10, 10, 10, 5, 5, 4, 1`), 4-slot Surf tables (`50, 30, 10, 10`), 6-slot Headbutt trees (`50, 15, 15, 10, 5, 5`), 2-slot Rock Smash tables (`70, 30`), and 3-time-group Safari Zone / Bug-Catching Contest tables (`data/wild/treemons.asm`, `data/wild/fish.asm`, `data/wild/bug_contest_safari_mons.asm`).
+  - Cleaned up unreachable trailing dead code after `.giftmon_text` in `Pokedex_DetailedArea_giftmons`.
+- **4-Roamer Tracking & Event Encounter Gating (`engine/pokedex/pokedex_area_page.asm`, `data/wild/non_wildmon_locations.asm`)**:
+  - Updated `Dex_Check_roaming` and `Pokedex_DetailedArea_roaming` to scan all 4 roamer slots (`wRoamMon1`–`wRoamMon4`, covering **Raikou**, **Entei**, **Suicune**, and **Mew**) and display `NO LOCATION FOUND` when a roamer is inactive or not yet unlocked.
+  - Gated `EventWildMons` (**Mew** at `Route 24`, legendaries, and static encounters) behind their active event flags (`EVENT_FOUND_MEW`, etc.) so unactivated or already-caught encounters do not appear prematurely.
+  - Verified all non-wild location tables in `data/wild/non_wildmon_locations.asm` (16 NPC trades, Goldenrod & Celadon Game Corners, 15 Event encounters, and 8 Gift Pokémon).
 - **Pokédex Wild Held Items (`[100%]` Display) (`engine/pokedex/pokedex_stats_page.asm`)**:
   - Updated `Pokedex_Get_Items` on page 4 (`P.4`) of the `STAT` tab to display a single **`[100%]`** row instead of separate `[23%]` and `[ 2%]` rows when both wild held item slots contain the same non-zero item (matching `LoadEnemyMon`'s 100% hold behavior in `engine/battle/core.asm`).
   - Reloaded `wBaseData` via `GetBaseData` for `wTempSpecies` before reading `wBaseItem1` and `wBaseItem2` so wild held items always reflect the currently viewed Pokémon when scrolling between species.
 - **`PP UP` Renamed to `PP MAX` (`data/items/names.asm`, `data/items/descriptions.asm`, `data/text/std_text.asm`, `maps/*`)**:
   - Renamed the **`PP UP`** item display name to **`PP MAX`** (preserving the internal `PP_UP` constant for mart/save compatibility) and updated `PPUpDesc` to `"Maximizes PP of one move."` to match its single-use PP-maximizing behavior.
   - Updated hardcoded NPC dialogue, Bug-Catching Contest prize text, Radio Tower Lucky Number prize text, and Celadon Game Corner Prize Room menu strings from `PP UP` to `PP MAX`.
+
 
 
 ---

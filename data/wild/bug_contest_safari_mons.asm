@@ -53,6 +53,7 @@ ContestMons::
 	assert_table_length 30
 	
 	map_id SAFARI_ZONE_AREA_1 ; FIELD ;silvermirror
+SafariMons::
 .Safari1
 	table_width 4, .Safari1
 ; morning

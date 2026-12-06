@@ -546,53 +546,99 @@ BlueScript:
 	jumptextfaceplayer OaksLabRivalMineLooksStrongerText
 
 ;OaksAssistantScript:
-;	checkevent EVENT_GOT_POKEDEX
-;	iffalse .NotYet
-;	faceplayer
-;	opentext
-;	callasm DebugFillPokedexSeen
-;	writetext OaksAssistantText
-;	waitbutton
-;	closetext
-;	end
-;
-;.NotYet
 ;	jumptextfaceplayer OaksAssistantText
 
 OaksAssistantScript:
+	checkflag ENGINE_POKEDEX
+	iffalse .NormalDialogue
+	faceplayer
+	opentext
+	writetext OaksAssistantOfferSeenText
+	yesorno
+	iffalse .Declined
+	callasm DebugFillPokedexSeen
+	playsound SFX_DEX_FANFARE_50_79
+	waitsfx
+	writetext OaksAssistantSeenDoneText
+	waitbutton
+	closetext
+	end
+
+.Declined:
+	writetext OaksAssistantText
+	waitbutton
+	closetext
+	end
+
+.NormalDialogue:
 	jumptextfaceplayer OaksAssistantText
-	
+
+;Normal Dialog used. The rest is for debugging.
 OaksAssistantText:
 	ntag "AIDE:"
 	text "I study #MON as"
 	line "PROF.OAK's AIDE."
 	done
 
-;DebugFillPokedexSeen:
-;	ld hl, wPokedexSeen
-;	ld bc, (NUM_POKEMON + 7) / 8
-;	ld a, $ff
-;	call ByteFill
-;	ret
+OaksAssistantOfferSeenText:
+	ntag "AIDE:"
+	text "I study #MON as"
+	line "PROF.OAK's AIDE."
 
-;OaksAssistantScript:
-;	faceplayer
-;	opentext
-;	writetext OaksAssistantTestLeavesText
-;	yesorno
-;	iffalse .End
-;	verbosegiveitem SILVER_LEAF, 5
-;	verbosegiveitem GOLD_LEAF, 5
-;.End
-;	closetext
-;	end
+	para "Would you like me"
+	line "to register seen"
+	cont "#MON data in"
+	cont "your #DEX?"
+	done
 
-;OaksAssistantTestLeavesText:
-;	ntag "AIDE:"
-;	text "[TEST] Want 5"
-;	line "SILVER LEAVES and"
-;	cont "5 GOLD LEAVES?"
-;	done
+OaksAssistantSeenDoneText:
+	ntag "AIDE:"
+	text "All done! Your"
+	line "#DEX entries"
+	cont "have been updated."
+	done
+
+DebugFillPokedexSeen:
+	; Clear all seen flags first so #152+ are reset on existing test saves
+	ld hl, wPokedexSeen
+	ld bc, (NUM_POKEMON + 7) / 8
+	xor a
+	call ByteFill
+
+	; Check if Gen 2 mode (Challenge Mode) is active
+	ld a, [wChallengeMode]
+	bit GAME_CHALLENGE_MODE_F, a
+	jr nz, .fill_all_252
+
+	; Check if Elite Four has been beaten
+	ld de, EVENT_BEAT_ELITE_FOUR
+	ld b, CHECK_FLAG
+	call EventFlagAction
+	ld a, c
+	and a
+	jr nz, .fill_all_252
+
+	; Gen 1 mode pre-E4: Mark #001-#144 (first 18 bytes) as seen
+	ld hl, wPokedexSeen
+	ld bc, 18
+	ld a, $ff
+	call ByteFill
+	; Mark #145-#151 (bits 0-6 of byte 19; bit 7 is #152 Chikorita) as seen
+	ld hl, wPokedexSeen + 18
+	ld [hl], $7f
+	ret
+
+.fill_all_252:
+	; Mark #001-#248 (first 31 bytes = 248 Pokemon) as seen
+	ld hl, wPokedexSeen
+	ld bc, 31
+	ld a, $ff
+	call ByteFill
+	; Mark #249-#252 (bits 0-3 of byte 32: Lugia, Ho-Oh, Celebi, MissingNo.) as seen
+	ld hl, wPokedexSeen + 31
+	ld [hl], $0f
+	ret
+
 
 OaksAssistant2Script:
 	faceplayer
