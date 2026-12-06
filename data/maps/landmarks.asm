@@ -64,7 +64,7 @@ Landmarks:
 ;	landmark 108,  56, NinjaDenName
 
 	assert_table_length KANTO_LANDMARK
-	landmark 140,  52, Route10NorthName
+	landmark 140,  44, Route10NorthName
 	landmark  52, 108, PalletTownName
 	landmark  52,  96, Route1Name
 	landmark  52,  84, ViridianCityName
