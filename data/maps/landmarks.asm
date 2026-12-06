@@ -30,13 +30,13 @@ Landmarks:
 	landmark  60, 112, Route34Name
 	landmark  60, 124, IlexForestName
 	landmark  76, 124, AzaleaTownName
-	landmark  80, 124, SlowpokeWellName
+	landmark  84, 124, SlowpokeWellName       ; was 80, 124
 	landmark  88, 124, Route33Name
 	landmark  92, 116, UnionCaveName
-	landmark  92,  96, Route32Name
+	landmark  92,  92, Route32Name            ; was 92, 96
 	landmark  84,  84, RuinsOfAlphName
 	landmark  92,  76, VioletCityName
-	landmark  92,  72, SproutTowerName
+	landmark  96,  72, SproutTowerName        ; was 92, 72
 	landmark 104,  76, Route31Name
 	landmark 108,  92, Route30Name
 	landmark 108, 108, CherrygroveCityName
@@ -46,10 +46,10 @@ Landmarks:
 	landmark 112,  76, DarkCaveName ; route 31
 	landmark 128,  76, DarkCaveName ; route 45
 	landmark 124,  88, DarkCaveName ; route 46
-	landmark 124,  96, Route46Name
+	landmark 124,  92, Route46Name            ; was 124, 96
 	landmark 132,  84, Route45Name
 	landmark 132,  68, BlackthornCityName
-	landmark 128,  68, DragonsDenName
+	landmark 132,  64, DragonsDenName         ; was 128, 68
 	landmark 132,  60, IcePathName
 	landmark 120,  60, Route44Name
 	landmark 108,  60, MahoganyTownName
@@ -64,7 +64,7 @@ Landmarks:
 ;	landmark 108,  56, NinjaDenName
 
 	assert_table_length KANTO_LANDMARK
-	landmark 140,  44, Route10NorthName
+	landmark 140,  52, Route10NorthName
 	landmark  52, 108, PalletTownName
 	landmark  52,  96, Route1Name
 	landmark  52,  84, ViridianCityName
@@ -77,17 +77,17 @@ Landmarks:
 	landmark 108,  52, CeruleanCityName
 	landmark 100,  44, CeruleanCaveName
 	landmark 108,  40, Route24Name
-	landmark 120,  36, Route25Name
-	landmark 124,  32, BillsHouseName
+	landmark 116,  36, Route25Name            ; was 120, 36
+	landmark 124,  36, BillsHouseName         ; was 124, 32
 	landmark 108,  64, Route5Name
 	landmark 108,  84, Route6Name
 	landmark 108,  92, VermilionCityName
-	landmark 116,  88, DiglettsCaveName ;route 11
-	landmark  56,  68, DiglettsCaveName ;route 2
+	landmark 116,  92, DiglettsCaveName       ; was 116, 88 (Route 11 entrance)
+	landmark  52,  68, DiglettsCaveName       ; was 56, 68  (Route 2 entrance)
 	landmark 124,  52, Route9Name
 	landmark 140,  56, Route10Name
 	landmark 140,  64, RockTunnelName
-	landmark 136,  68, PowerPlantName
+	landmark 132,  68, PowerPlantName         ; was 136, 68
 	landmark 140,  76, LavenderTownName
 	landmark 144,  76, PokemonTowerName
 	landmark 124,  76, Route8Name
@@ -98,7 +98,7 @@ Landmarks:
 	landmark 116,  68, UndergroundName
 	landmark 124,  92, Route11Name
 	landmark 140,  92, Route12Name
-	landmark 136, 108, Route13Name
+	landmark 132, 108, Route13Name            ; was 136, 108
 	landmark 124, 112, Route14Name
 	landmark 108, 116, Route15Name
 	landmark  80,  76, Route16Name
@@ -106,7 +106,7 @@ Landmarks:
 	landmark  80, 116, Route18Name
 	landmark  92, 116, FuchsiaCityName
 	landmark  92, 108, SafariZoneName
-	landmark  92, 128, Route19Name
+	landmark  92, 124, Route19Name            ; was 92, 128
 	landmark  76, 132, SeafoamIslandsName
 	landmark  64, 132, Route20Name
 	landmark  52, 132, CinnabarIslandName
@@ -116,11 +116,11 @@ Landmarks:
 	landmark  28,  72, Route23Name
 	landmark  28,  56, VictoryRoadName
 	landmark  28,  44, IndigoPlateauName
-	landmark  28,  96, Route26Name
+	landmark  28,  92, Route26Name            ; was 28, 96
 	landmark  24, 108, Route27Name
 	landmark  12, 108, TohjoFallsName
 ; hof \engine\pokegear\pokegear.asm > TownMap_GetKantoLandmarkLimits:
-	landmark  16,  84, Route28Name
+	landmark  12,  84, Route28Name            ; was 16, 84
 ; end
 	landmark 108, 100, SSAnneName
 ;	landmark 140,  44, Route10North
