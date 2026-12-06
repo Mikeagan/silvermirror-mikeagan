@@ -5,10 +5,13 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 ---
 
 ## Version 33 (Silver Mirror v1.2.2) - December 6, 2026
-### Pokédex `AREA` & `STAT` Tab Overhaul, Map-Based Fishing Rods, Roamer/Event Gating & `PP MAX` Rename
+### Pokédex `AREA` & `STAT` Tab Overhaul, Map-Based Fishing Rods, Town Map Alignment, Roamer/Event Gating & `PP MAX` Rename
 - **Location-Based Fishing Rods (`OLD ROD`, `GOOD ROD`, `SUPER ROD`) (`engine/pokedex/pokedex_area_page_fishing.asm`, `engine/pokedex/pokedex_area_page.asm`, `engine/pokedex/pokedex_2.asm`, `data/wild/fish.asm`)**:
   - Replaced abstract `FISHGROUP_*` group names with three dedicated rod categories (**`OLD ROD`**, **`GOOD ROD`**, and **`SUPER ROD`**) that walk `FishMonMaps` and display actual route/city names alongside aligned Day (`☀️`) and Night (`🌙`) encounter percentages (`Print_Fishing_Map`).
   - Fixed `Adjust_percent_fish` 32-bit `Multiply`/`Divide` register handling (`hMultiplicand + 2` and `ld b, 4`) and cleaned up unused `FishGroups_Names` and backup tables in `data/wild/fish.asm`.
+- **Town Map & Pokédex Area Map Landmark Alignment (`data/maps/landmarks.asm`, `data/maps/maps.asm`, `engine/pokegear/pokegear.asm`)**:
+  - Centered 15 off-grid landmark coordinates in `data/maps/landmarks.asm` (`Route10NorthName` at `140, 52`, `SlowpokeWellName`, `Route32Name`, `SproutTowerName`, `Route46Name`, `DragonsDenName`, `Route25Name`, `BillsHouseName`, both `DiglettsCaveName` entrances, `PowerPlantName`, `Route13Name`, `Route19Name`, `Route26Name`, and `Route28Name`) so blinking nest dots and cursors sit squarely on their 8×8 map tiles.
+  - Assigned `LANDMARK_ROUTE_10_NORTH` to `Route10North` and `LANDMARK_TOHJO_FALLS` to `TohjoFallsOutside` in `data/maps/maps.asm` (replacing `LANDMARK_SPECIAL`) so encounters on both maps light up their blinking dots on the Pokédex Area Map, and updated `TownMap_GetKantoLandmarkLimits` (`ld e, LANDMARK_ROUTE_10_NORTH`) so Route 10 North is selectable on the Kanto Town Map.
 - **Headbutt Trees, Rock Smash & Surfing Pagination Fixes (`engine/pokedex/pokedex_area_page_trees_rocks.asm`, `engine/pokedex/pokedex_area_page.asm`)**:
   - Updated `Dex_Check_Trees` and `Dex_Check_rocksmash` to scan `TreeMonMaps` and `RockMonMaps` directly (and fixed `RockSmash` table indexing into `TreeMons`), eliminating false blank boxes for Safari/Contest-only species (**Scyther**, **Pinsir**, **Paras**) and preventing `ROCK SMASH` from appearing on unrelated Pokémon.
   - Fixed `Surf_check_any_remaining` double-stride pointer advancement so multi-page surf lists (such as **Poliwhirl**) stop cleanly on their final valid page without trailing empty pages.
@@ -26,6 +29,7 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 - **`PP UP` Renamed to `PP MAX` (`data/items/names.asm`, `data/items/descriptions.asm`, `data/text/std_text.asm`, `maps/*`)**:
   - Renamed the **`PP UP`** item display name to **`PP MAX`** (preserving the internal `PP_UP` constant for mart/save compatibility) and updated `PPUpDesc` to `"Maximizes PP of one move."` to match its single-use PP-maximizing behavior.
   - Updated hardcoded NPC dialogue, Bug-Catching Contest prize text, Radio Tower Lucky Number prize text, and Celadon Game Corner Prize Room menu strings from `PP UP` to `PP MAX`.
+
 
 ---
 
