@@ -8,6 +8,8 @@ String_kanto_text:
 	db "KANTO:     @"
 String_swarm_text:
 	db "SWARM:     @"
+String_swarm_alt_text:
+	db "SWARM E4:  @"
 
 Pokedex_DetailedArea:
 	xor a
@@ -37,8 +39,11 @@ Pokedex_DetailedArea:
 	ld hl, SwarmGrassWildMons
 	cp DEXENTRY_AREA_GRASS_SWARM
 	jp z, .grass ; _swarm
+	ld hl, SwarmGrassWildMonsAlt
+	cp DEXENTRY_AREA_GRASS_SWARM_ALT
+	jp z, .grass ; _swarm_alt
 	
-	ld hl,JohtoWaterWildMons
+	ld hl, JohtoWaterWildMons
 	cp DEXENTRY_AREA_SURF_JOHTO
 	jp z, .surf
 	ld hl, KantoWaterWildMons
@@ -46,6 +51,9 @@ Pokedex_DetailedArea:
 	jp z, .surf
 	ld hl, SwarmWaterWildMons
 	cp DEXENTRY_AREA_SURF_SWARM
+	jp z, .surf
+	ld hl, SwarmWaterWildMonsAlt
+	cp DEXENTRY_AREA_SURF_SWARM_ALT
 	jp z, .surf
 	
 	cp DEXENTRY_AREA_RODS
@@ -60,6 +68,9 @@ Pokedex_DetailedArea:
 
 	cp DEXENTRY_AREA_CONTEST
 	jp z, .bugcontest
+	
+	cp DEXENTRY_AREA_SAFARI
+	jp z, .safari
 
 	cp DEXENTRY_AREA_ROAMING
 	jp z, .roaming
@@ -138,6 +149,9 @@ Pokedex_DetailedArea:
 .bugcontest
 	call Pokedex_DetailedArea_bugcontest
 	jr .skip_empty_area_check
+.safari
+	call Pokedex_DetailedArea_safari
+	jr .skip_empty_area_check
 .roaming
 	call Pokedex_DetailedArea_roaming
 	jr .skip_empty_area_check
@@ -174,53 +188,69 @@ Dex_FindFirstList:
 	ld a, BANK(KantoGrassWildMons)
 	call Dex_Check_Grass
 	and a
-	jr z, .grass_kanto
+	jp z, .grass_kanto
 	ld hl, SwarmGrassWildMons
 	ld a, BANK(SwarmGrassWildMons)
 	call Dex_Check_Grass
 	and a
-	jr z, .grass_swarm
+	jp z, .grass_swarm
+
+	ld hl, SwarmGrassWildMonsAlt
+	ld a, BANK(SwarmGrassWildMonsAlt)
+	call Dex_Check_Grass
+	and a
+	jp z, .grass_swarm_alt
 
 	ld hl, JohtoWaterWildMons
 	ld a, BANK(JohtoWaterWildMons)
 	call Dex_Check_Surf
 	and a
-	jr z, .surf_johto
+	jp z, .surf_johto
 
 	ld hl, KantoWaterWildMons
 	ld a, BANK(KantoWaterWildMons)
 	call Dex_Check_Surf
 	and a
-	jr z, .surf_kanto
-	
+	jp z, .surf_kanto
+
 	ld hl, SwarmWaterWildMons
 	ld a, BANK(SwarmWaterWildMons)
 	call Dex_Check_Surf
 	and a
-	jr z, .surf_swarm
+	jp z, .surf_swarm
 
+	ld hl, SwarmWaterWildMonsAlt
+	ld a, BANK(SwarmWaterWildMonsAlt)
+	call Dex_Check_Surf
+	and a
+	jp z, .surf_swarm_alt
+	
 	xor a
 	ld [wPokedexStatus], a
 	ld hl, FishGroups ; we want to start at the beginning
 	call Dex_Check_Fishing
 	and a
-	jr z, .rods
+	jp z, .rods
 
 	call Dex_Check_Trees_firstcommon
 	and a
-	jr z, .commontrees
+	jp z, .commontrees
 
 	call Dex_Check_Trees_firstrare
 	and a
-	jr z, .raretrees
+	jp z, .raretrees
 
 	call Dex_Check_rocksmash
 	and a
-	jr z, .rocksmash
+	jp z, .rocksmash
 
 	call Dex_Check_bugcontest
 	and a
-	jr z, .contest
+	jp z, .contest
+	
+	call Dex_Check_safari
+	and a
+	jp z, .safari
 
 	call Dex_Check_roaming
 	and a
@@ -256,6 +286,9 @@ Dex_FindFirstList:
 .grass_swarm
 	ld a, DEXENTRY_AREA_GRASS_SWARM
 	ret
+.grass_swarm_alt
+	ld a, DEXENTRY_AREA_GRASS_SWARM_ALT
+	ret
 .surf_johto
 	ld a, DEXENTRY_AREA_SURF_JOHTO
 	ret
@@ -264,6 +297,9 @@ Dex_FindFirstList:
 	ret
 .surf_swarm
 	ld a, DEXENTRY_AREA_SURF_SWARM
+	ret
+.surf_swarm_alt
+	ld a, DEXENTRY_AREA_SURF_SWARM_ALT
 	ret
 .rods
 	ld a, DEXENTRY_AREA_RODS
@@ -279,6 +315,9 @@ Dex_FindFirstList:
 	ret
 .contest
 	ld a, DEXENTRY_AREA_CONTEST
+	ret
+.safari
+	ld a, DEXENTRY_AREA_SAFARI
 	ret
 .roaming
 	ld a, DEXENTRY_AREA_ROAMING
@@ -401,11 +440,16 @@ Pokedex_DetailedArea_grass:
 	jr .title_done
 .chk_kanto
 	cp DEXENTRY_AREA_GRASS_KANTO
-	jr nz, .swarm
+	jr nz, .chk_swarm
 	ld de, String_kanto_text
 	jr .title_done
-.swarm
+.chk_swarm
+	cp DEXENTRY_AREA_GRASS_SWARM
+	jr nz, .swarm_alt
 	ld de, String_swarm_text
+	jr .title_done
+.swarm_alt
+	ld de, String_swarm_alt_text
 .title_done
 	ld hl, .grass_walk_text
 	call Print_Category_text
@@ -436,6 +480,8 @@ Pokedex_DetailedArea_grass:
 	pop bc ; line counter
 	push bc ; line counter
 	push hl ; points to map group/num
+	call IsGrassEntryDummy
+	jr z, .done
 	; skip map encounter rates
 	inc hl
 	inc hl
@@ -502,7 +548,7 @@ Pokedex_DetailedArea_grass:
 	call Grass_check_any_remaining
 	and a
 	jr z, .reached_end
-	; call DexArea_IncWildMonIndex
+	call DexArea_IncWildMonIndex
 	call DexEntry_IncPageNum
 	; page number is currently in a
 	xor a ; to ensure a isnt actually returned at -1. 0 is for normal
@@ -558,10 +604,12 @@ Grass_check_any_remaining:
 	push de
 	push bc
 .landmark_loop
-	call DexArea_IncWildMonIndex
+	call IsGrassEntryDummy
+	jr z, .skip_dummy
 	ld bc, 6
 	add hl, bc
 	push hl ; now pointing to species
+
 ; day
 	xor a
 	call Pokedex_Parse_grass ; encounter % in a
@@ -580,6 +628,12 @@ Grass_check_any_remaining:
 	ld b, 0
 	ld c, GRASS_WILDDATA_LENGTH - 6
 	add hl, bc
+	jr .check_next
+.skip_dummy
+	ld b, 0
+	ld c, GRASS_WILDDATA_LENGTH
+	add hl, bc
+.check_next
 	ld a, BANK(JohtoGrassWildMons)
 	call GetFarByte ; hl is preserved
 	cp -1
@@ -593,6 +647,7 @@ Grass_check_any_remaining:
 .entries_remaining
 	ld a, 1
 	jr .done
+
 
 
 Add_encounter_percent_grass:
@@ -661,12 +716,18 @@ Pokedex_DetailedArea_surf:
 	jr .title_done
 .chk_kanto
 	cp DEXENTRY_AREA_SURF_KANTO
-	jr nz, .swarm
+	jr nz, .chk_swarm
 	ld de, String_kanto_text
 	jr .title_done
-.swarm
+.chk_swarm
+	cp DEXENTRY_AREA_SURF_SWARM
+	jr nz, .swarm_alt
 	ld de, String_swarm_text
+	jr .title_done
+.swarm_alt
+	ld de, String_swarm_alt_text
 .title_done
+
 	ld hl, .surfing_text
 	call Print_Category_text
 
@@ -864,12 +925,10 @@ Surf_check_any_remaining:
 	ret
 
 Add_encounter_percent_water:
-	; total in b
-	; current count in c
 	ld a, c
 	and a
 	jr nz, .slot2
-	ld a, 60
+	ld a, 50
 	jr .done
 .slot2
 	cp 1
@@ -879,10 +938,23 @@ Add_encounter_percent_water:
 .slot3
 	ld a, 10
 .done
+	ret
+
 	; whatever value is currently in a will added to b
 	ret
 
 ;;;;;;;; First Pass Checking ;;;;;;;;;;;;;;
+IsGrassEntryDummy:
+	; Input: HL = pointer to map group/num of a grass wildmon entry
+	; Output: Z if encounter rate is 0% (Safari Zone dummy map), NZ if real map
+	push hl
+	inc hl
+	inc hl ; point to morning encounter rate byte
+	ld a, BANK(JohtoGrassWildMons)
+	call GetFarByte
+	and a
+	pop hl
+	ret
 
 Dex_Check_Grass:
 	; hl is JohtoGrassWildMons, KantoGrassWildMons, or SwarmGrassWildMons
@@ -891,6 +963,8 @@ Dex_Check_Grass:
 	ret z
 .landmark_loop
 	push hl ; points to map group/num
+	call IsGrassEntryDummy
+	jr z, .skip_dummy
 	inc hl
 	inc hl
 	inc hl
@@ -901,6 +975,7 @@ Dex_Check_Grass:
 	call Pokedex_LookCheck_grass
 	and a
 	jr z, .found
+.skip_dummy
 	pop hl ; points to map group/num
 	call DexArea_IncWildMonIndex
 	ld b, 0
@@ -917,6 +992,7 @@ Dex_Check_Grass:
 	pop hl
 	xor a
 	ret
+
 
 Pokedex_LookCheck_grass:
 	ld bc, 0 ; up to NUM_GRASSMON * 2 (day / nite)
@@ -1031,7 +1107,7 @@ Pokedex_LookCheck_surf:
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; BUG CATCHING CONTEST ;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 Dex_Check_bugcontest:
 	ld hl, ContestMons
-	ld b, 10 ; Silver Mirror has 10 ContestMons entries (no -1 terminator before Safari1)
+	ld b, 30 ; 10 Morn + 10 Day + 10 Nite entries in ContestMons
 .loop
 	inc hl
 	ld a, BANK(ContestMons)
@@ -1056,7 +1132,7 @@ Pokedex_DetailedArea_bugcontest:
 	call Dex_Check_bugcontest
 	and a
 	jp nz, Pokedex_Skip_Empty_Area_Category
-	
+
 	xor a
 	ld [wPokedexEvoStage2], a
 	ld [wPokedexEvoStage3], a
@@ -1077,38 +1153,13 @@ Pokedex_DetailedArea_bugcontest:
 	call PlaceString
 	hlcoord 2, 12
 	ld de, .String_Saturday
-	call PlaceString		
+	call PlaceString
 
 	ld hl, ContestMons
-	ld e, 0
-	ld b, 10 ; Silver Mirror has 10 ContestMons entries before Safari1
-.loop
-	ld a, BANK(ContestMons)
-	call GetFarByte
-	ld d, a ; encounter %
-	inc hl
-	ld a, BANK(ContestMons)
-	call GetFarByte
-	ld c, a ; pokemon species
-	ld a, [wCurSpecies]
-	cp c
-	jr z, .found
-.continue
-	inc hl
-	inc hl
-	inc hl
-	dec b
-	jr nz, .loop
-	jr .done
-.found
+	call .CalcContestRates ; returns D = Morn%, E = Day%, B = Nite%
 	ld a, d
-	add e
-	ld e, a
-	jr .continue
-.done
-	; if 'e' is above zero, print
-	xor a
-	cp e
+	or e
+	or b
 	jr z, .donedone
 	call BugContest_Print
 .donedone
@@ -1116,10 +1167,67 @@ Pokedex_DetailedArea_bugcontest:
 	inc a
 	call DexEntry_NextCategory
 	ret
+
+.CalcContestRates:
+	; Input: HL = ContestMons. Output: D = Morn%, E = Day%, B = Nite%
+	ld d, 0
+	ld c, 10
+.morn_loop
+	call .CheckEntry
+	add d
+	ld d, a
+	dec c
+	jr nz, .morn_loop
+
+	ld e, 0
+	ld c, 10
+.day_loop
+	call .CheckEntry
+	add e
+	ld e, a
+	dec c
+	jr nz, .day_loop
+
+	ld b, 0
+	ld c, 10
+.nite_loop
+	call .CheckEntry
+	add b
+	ld b, a
+	dec c
+	jr nz, .nite_loop
+	ret
+
+.CheckEntry:
+	push bc
+	push de
+	ld a, BANK(ContestMons)
+	call GetFarByte ; % chance
+	ld d, a
+	inc hl
+	ld a, BANK(ContestMons)
+	call GetFarByte ; species
+	inc hl
+	inc hl
+	inc hl ; advance HL to next 4-byte entry
+	ld e, a
+	ld a, [wCurSpecies]
+	cp e
+	jr nz, .no_match
+	ld a, d
+	pop de
+	pop bc
+	ret
+.no_match
+	pop de
+	pop bc
+	xor a
+	ret
+
 .bugcontest_text:
 	db "BUG       @" ; CATCH CONTEST@"
 .contest_text:
-	db " CONTEST @"	
+	db " CONTEST @"
 .park_text:
 	db " NATIONAL PARK@"
 .String_Tuesday:
@@ -1131,27 +1239,330 @@ Pokedex_DetailedArea_bugcontest:
 
 
 BugContest_Print:
-	ld a, e ; encounter %
-	ld [wTextDecimalByte], a
-	hlcoord 3, 14
-	ld [hl], $6b ; day icon tile
-	ld de, 8
-	add hl, de
-	ld [hl], $6c ; nite icon tile
-	hlcoord 7, 14
-	ld [hl], "<%>"
-	ld de, 8
-	add hl, de
-	ld [hl], "<%>"
-	ld de, wTextDecimalByte
-	hlcoord 4, 14
-	lb bc, 1, 3
-	call PrintNum
-	ld de, wTextDecimalByte
-	hlcoord 12, 14
-	lb bc, 1, 3
-	call PrintNum
+	; Input: D = Morn%, E = Day%, B = Nite%
+	push bc
+	push de
+	hlcoord 2, 14
+	pop de
+	pop bc
+
+	ld [hl], $65 ; Morning icon tile (rising sun)
+	inc hl
+	ld a, d
+	call .PrintPercent
+	inc hl
+	ld [hl], $6b ; Day icon tile (sun)
+	inc hl
+	ld a, e
+	call .PrintPercent
+	inc hl
+	ld [hl], $6c ; Night icon tile (moon)
+	inc hl
+	ld a, b
+	call .PrintPercent
 	ret
+
+.PrintPercent:
+	ld [wTextDecimalByte], a
+	push de
+	push bc
+	ld de, wTextDecimalByte
+	lb bc, 1, 2
+	call PrintNum
+	pop bc
+	pop de
+	ld [hl], "<%>"
+	inc hl
+	ret
+
+
+
+Dex_Check_safari:
+	ld hl, SafariMons ; first entry of SAFARI_ZONE_AREA_1
+	ld c, 4 ; 4 Safari Zone areas
+.area_loop
+	ld b, 30 ; 30 entries per area (10 Morn, 10 Day, 10 Nite)
+.entry_loop
+	inc hl ; species byte
+	ld a, BANK(SafariMons)
+	call GetFarByte
+	ld d, a
+	ld a, [wCurSpecies]
+	cp d
+	jr z, .found
+	inc hl
+	inc hl
+	inc hl ; advance to next 4-byte entry
+	dec b
+	jr nz, .entry_loop
+	inc hl
+	inc hl ; skip next map_id (2 bytes)
+	dec c
+	jr nz, .area_loop
+	ld a, 1
+	ret
+.found
+	xor a
+	ret
+
+Pokedex_DetailedArea_safari:
+	call Dex_Check_safari
+	and a
+	jp nz, Pokedex_Skip_Empty_Area_Category
+	xor a
+	ld [wPokedexEvoStage2], a
+	ld [wPokedexEvoStage3], a ; rows printed on this page (0..2)
+
+	; Print category title: SAFARI ZONE
+	ld de, .safari_text
+	ld hl, .zone_text
+	call Print_Category_text
+
+	ld a, [wPokedexStatus] ; current area index (0..3)
+	ld c, a
+.area_loop
+	ld a, c
+	cp 4
+	jp nc, .done_all_areas
+
+	call .GetAreaPtr ; HL = SafariMons + (c * 122)
+	push bc
+	call .CalcAreaRates ; returns D = Morn%, E = Day%, B = Nite%
+	ld a, d
+	or e
+	or b
+	jr z, .next_area_pop ; species not in this area
+
+	; Print area name on row (9 + row*2) and rates on row (10 + row*2)
+	ld a, b ; save Nite% in A temporarily
+	pop bc ; C = area index (0..3)
+	ld b, a ; put Nite% back into B!
+	push bc
+	push de
+	push bc ; save Nite% in B
+	ld a, [wPokedexEvoStage3]
+	call .PrintAreaName
+	pop bc ; restore Nite% in B
+	pop de ; restore Morn% in D, Day% in E
+	ld a, [wPokedexEvoStage3]
+	call .PrintAreaRates
+
+
+	ld a, [wPokedexEvoStage3]
+	inc a
+	ld [wPokedexEvoStage3], a
+	cp 3
+	jr z, .page_full_pop
+
+.next_area_pop
+	pop bc
+	inc c
+	jr .area_loop
+
+.page_full_pop
+	pop bc
+	inc c
+	ld a, c
+	ld [wPokedexStatus], a
+.check_more
+	ld a, c
+	cp 4
+	jr nc, .done_all_areas
+	call .GetAreaPtr
+	push bc
+	call .CalcAreaRates
+	pop bc
+	ld a, d
+	or e
+	or b
+	jr nz, .has_more_pages
+	inc c
+	jr .check_more
+
+.has_more_pages
+	call DexEntry_IncPageNum
+	xor a
+	ret
+
+.done_all_areas
+	xor a
+	ld [wPokedexStatus], a
+	ld [wPokedexEntryPageNum], a
+	ld a, [wPokedexEntryType]
+	inc a
+	call DexEntry_NextCategory
+	xor a
+	ret
+
+.GetAreaPtr:
+	; Input: C = area index (0..3). Output: HL = SafariMons + (C * 122)
+	ld hl, SafariMons
+	ld a, c
+	and a
+	ret z
+	ld de, 122 ; (30 entries * 4 bytes) + 2-byte map_id
+.offset_loop
+	add hl, de
+	dec a
+	jr nz, .offset_loop
+	ret
+
+.CalcAreaRates:
+	; Input: HL = start of 30 entries. Output: D = Morn%, E = Day%, B = Nite%
+	ld d, 0
+	ld c, 10
+.morn_loop
+	call .CheckEntry
+	add d
+	ld d, a
+	dec c
+	jr nz, .morn_loop
+
+	ld e, 0
+	ld c, 10
+.day_loop
+	call .CheckEntry
+	add e
+	ld e, a
+	dec c
+	jr nz, .day_loop
+
+	ld b, 0
+	ld c, 10
+.nite_loop
+	call .CheckEntry
+	add b
+	ld b, a
+	dec c
+	jr nz, .nite_loop
+	ret
+
+.CheckEntry:
+	push bc
+	push de
+	ld a, BANK(SafariMons)
+	call GetFarByte ; % chance
+	ld d, a
+	inc hl
+	ld a, BANK(SafariMons)
+	call GetFarByte ; species
+	inc hl
+	inc hl
+	inc hl ; advance HL to next 4-byte entry
+	ld e, a
+	ld a, [wCurSpecies]
+	cp e
+	jr nz, .no_match
+	ld a, d
+	pop de
+	pop bc
+	ret
+.no_match
+	pop de
+	pop bc
+	xor a
+	ret
+
+
+.PrintAreaName:
+	; Input: A = row slot (0..2), C = area index (0..3)
+	push bc
+	add a ; *2
+	add 9 ; row 9, 11, or 13
+	ld b, a
+	ld c, 2
+	call .GetTileCoord ; HL = wTilemap + (row * 20) + 2
+	pop bc
+	push hl
+	ld a, c
+	add a ; *2
+	ld e, a
+	ld d, 0
+	ld hl, .AreaNames
+	add hl, de
+	ld a, [hli]
+	ld d, [hl]
+	ld e, a
+	pop hl
+	call PlaceString
+	ret
+
+.PrintAreaRates:
+	; Input: A = row slot (0..2), D = Morn%, E = Day%, B = Nite%
+	push bc
+	push de
+	add a ; *2
+	add 10 ; row 10, 12, or 14
+	ld b, a
+	ld c, 2
+	call .GetTileCoord ; HL = wTilemap + ((row+1) * 20) + 2
+	pop de
+	pop bc
+
+	ld [hl], $65 ; Morning icon tile (rising sun)
+	inc hl
+	ld a, d
+	call .PrintPercent
+	inc hl
+	ld [hl], $6b ; Day icon tile (sun)
+	inc hl
+	ld a, e
+	call .PrintPercent
+	inc hl
+	ld [hl], $6c ; Night icon tile (moon)
+	inc hl
+	ld a, b
+	call .PrintPercent
+	ret
+
+
+.PrintPercent:
+	ld [wPokedexEvoStage2], a
+	push de
+	push bc
+	ld de, wPokedexEvoStage2
+	lb bc, 1, 2
+	call PrintNum
+	pop bc
+	pop de
+	ld [hl], "<%>"
+	inc hl
+	ret
+
+.GetTileCoord:
+	; Input: B = row, C = col. Output: HL = wTilemap + B*20 + C
+	hlcoord 0, 0
+	ld de, SCREEN_WIDTH
+	ld a, b
+	and a
+	jr z, .add_col
+.row_loop
+	add hl, de
+	dec a
+	jr nz, .row_loop
+.add_col
+	ld b, 0
+	add hl, bc
+	ret
+
+.safari_text:
+	db "SAFARI    @"
+.zone_text:
+	db " ZONE    @"
+.AreaNames:
+	dw .Area1Name
+	dw .Area2Name
+	dw .Area3Name
+	dw .Area4Name
+.Area1Name:
+	db "AREA 1 (FIELD)@"
+.Area2Name:
+	db "AREA 2 (FOREST)@"
+.Area3Name:
+	db "AREA 3 (SAVANNAH)@"
+.Area4Name:
+	db "AREA 4 (DEEP)@"
+
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; CONTEST END ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; ROAMING ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -1175,14 +1586,12 @@ Dex_Check_roaming:
 	ld hl, wRoamMon2Species
 	cp [hl]
 	jr z, .found
-	ld a, 3 ;NUM_ROAMMONS
-	cp 3
-	jr nz, .no_third_roamer
-	ld a, [wCurSpecies]
 	ld hl, wRoamMon3Species
 	cp [hl]
 	jr z, .found
-.no_third_roamer	
+	ld hl, wRoamMon4Species
+	cp [hl]
+	jr z, .found
 	; none found
 	ld a, 1
 	ret
@@ -1214,14 +1623,14 @@ Pokedex_DetailedArea_roaming:
 	ld hl, wRoamMon2Species
 	cp [hl]
 	call z, Dex_Print_Roamer_Info
-	; call Dex_Print_Roamer_Info
-	
-	ld a, 3 ;NUM_ROAMMONS
-	cp 3
-	jr nz, .donedone
 
 	ld a, [wCurSpecies]
 	ld hl, wRoamMon3Species
+	cp [hl]
+	call z, Dex_Print_Roamer_Info
+
+	ld a, [wCurSpecies]
+	ld hl, wRoamMon4Species
 	cp [hl]
 	call z, Dex_Print_Roamer_Info
 .donedone
@@ -1231,6 +1640,7 @@ Pokedex_DetailedArea_roaming:
 	ret
 .roaming_text:
 	db "ROAMING   @"
+
 
 Dex_Print_Roamer_Info:
 	; push bc ; line counter in c
@@ -1748,6 +2158,19 @@ Dex_Print_TradeMon_Info:
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; NPC TRADES END ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; EVENT MONS ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+IsRoamerSpecies:
+	; Input: C = species ID
+	; Output: Z if C is one of the 4 roamers (RAIKOU, ENTEI, SUICUNE, MEW), NZ otherwise
+	ld a, c
+	cp RAIKOU
+	ret z
+	cp ENTEI
+	ret z
+	cp SUICUNE
+	ret z
+	cp MEW
+	ret
+
 Dex_Check_eventmons:
 ; EventWildMons or GiftMons in 'hl'
 ; return zero in 'a' if found, else 1 in 'a'
@@ -1760,9 +2183,12 @@ Dex_Check_eventmons:
 	jr z, .notfound
 	; we arent at the end yet, so this byte is the species
 	ld c, a ; pokemon species of entry in EventWildMons/GiftMons
+	call IsRoamerSpecies
+	jr z, .skip_entry
 	ld a, [wCurSpecies] ; current pokedex entry species
 	cp c
 	jr z, .found
+.skip_entry
 	; species didnt match, inc hl by 7, need to check for -1
 	ld de, 7 ; size of specialencounter entry, 7 bytes
 	add hl, de
@@ -1779,17 +2205,20 @@ Pokedex_DetailedArea_eventmons:
 	ld c, 7 ; specialencounter is 7 bytes, need to check for -1
 	ld a, [wPokedexStatus] ; wildmon index
 	call AddNTimes
-.loop	
+.loop
 	ld a, BANK(EventWildMons)
 	call GetFarByte ; will be -1 at the end, otherwise it's the species
 	cp -1
 	jr z, .donedone
 
 	ld c, a ; pokemon species of entry in EventWildMons/GiftMons
+	call IsRoamerSpecies
+	jr z, .notfound
 	ld a, [wCurSpecies] ; current pokedex entry species
 	cp c
 	jr z, .found
-.notfound	
+.notfound
+
 	; species didnt match, inc hl by 7, need to check for -1
 	ld de, 7 ; size of specialencounter entry, 7 bytes
 	add hl, de ; pointing to next species byte
@@ -1915,7 +2344,6 @@ Pokedex_DetailedArea_giftmons:
 
 .giftmon_text:
 	db "GIFT      @"
-	ret
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; GIFT MONS END ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
