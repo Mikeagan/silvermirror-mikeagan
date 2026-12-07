@@ -359,10 +359,10 @@ Print_area_entry:
 
 	hlcoord 3, 10
 	call DexEntry_adjusthlcoord
-	ld [hl], $6b ; day icon tile
+	ld [hl], $6b ; Day icon tile (sun)
 	ld de, 8
 	add hl, de
-	ld [hl], $6c ; nite icon tile
+	ld [hl], $6c ; Night icon tile (moon)
 
 	hlcoord 7, 10
 	call DexEntry_adjusthlcoord
