@@ -4,6 +4,20 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
+## Version 34 (Silver Mirror v1.2.2) - December 8, 2026
+### Pokédex Nest Map Encounter Cycling (`SELECT`), Custom Nest Icons, Solid Player Marker & `PICS` Tab Polish
+- **Pokédex Nest Map Encounter Mode Cycling (`engine/pokegear/pokegear.asm`, `engine/overworld/wildmons.asm`, `gfx/pokegear/area_type_ui.png`)**:
+  - Added a **`SELECT`** mode switcher (`SELECT ▶`) on a centered light-grey top banner (`AreaTypeUIGFX` in VRAM Bank 1) that cycles live between **5 encounter categories** across both Johto and Kanto: **`GRASS OR CAVE`** (green), **`SURFING`** (blue), **`OLD ROD`** (brown), **`GOOD ROD`** (red), and **`SUPER ROD`** (purple).
+  - Updated `FindNest` in `engine/overworld/wildmons.asm` to filter nest locations by active encounter category—supporting Challenge Mode grass/water tables, roaming Pokémon (`wRoamMon1`–`4`), and `FishMonMaps` / `FishGroups` / `TimeFishGroups` rod tables—while keeping vanilla Town Map city and route colors intact via BG Palette 7 (`$0f`).
+- **Custom Category Nest Icons & Solid Player Icon (`gfx/pokegear/dexmap_nest_icon.png`, `engine/pokegear/pokegear.asm`)**:
+  - Replaced the single generic nest dot with **3 category-specific map icons** in `vTiles0` (`$7d` monster icon for Grass/Cave, `$7f` Lapras icon for Surfing, and `$7e` fishing hook icon for Old/Good/Super Rod).
+  - Replaced the `SELECT ▶ YOU` toggle with a permanently visible, solid player icon (`wShadowOAMSprite36`–`39`) in the active region so blinking nest dots layer cleanly on top without hiding the player's location.
+- **`PICS` Tab `START ► CRY` & Flash-Free Unown Cycling (`engine/pokedex/pokedex.asm`)**:
+  - Protected VRAM Bank 1 attributes on `(13, 0)`–`(14, 0)` across `UP`/`DOWN` scrolling (`Pokedex_ReinitDexEntryScreen`) and `SELECT ► SHINY` toggles (`Pokedex_toggle_shininess_Entry`) so **`START ► CRY`** never drops or corrupts.
+  - Updated Unown's **`A`**-button form switcher in `.do_menu_action` to refresh the active letter, front sprite, back sprite (`LoadSafeBackpic`), and center animated mini-icon (`LoadMenuMonIcon`) in-place without full-screen redraw flashes or repeated cries on every form step, dedicating **`START`** to on-demand cry playback.
+
+---
+
 ## Version 33 (Silver Mirror v1.2.2) - December 6, 2026
 ### Pokédex `AREA` & `STAT` Tab Overhaul, Map-Based Fishing Rods, Town Map Alignment, Roamer/Event Gating & `PP MAX` Rename
 - **Location-Based Fishing Rods (`OLD ROD`, `GOOD ROD`, `SUPER ROD`) (`engine/pokedex/pokedex_area_page_fishing.asm`, `engine/pokedex/pokedex_area_page.asm`, `engine/pokedex/pokedex_2.asm`, `data/wild/fish.asm`)**:

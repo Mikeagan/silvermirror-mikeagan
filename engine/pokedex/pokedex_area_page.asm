@@ -359,10 +359,10 @@ Print_area_entry:
 
 	hlcoord 3, 10
 	call DexEntry_adjusthlcoord
-	ld [hl], $6b ; day icon tile
+	ld [hl], $6b ; Day icon tile (sun)
 	ld de, 8
 	add hl, de
-	ld [hl], $6c ; nite icon tile
+	ld [hl], $6c ; Night icon tile (moon)
 
 	hlcoord 7, 10
 	call DexEntry_adjusthlcoord
@@ -1940,11 +1940,11 @@ Print_casinomon:
 		; ret
 
 Dex_Check_npctrades:
-; return zero in 'a' if found, else 1 in 'a'
+; return zero in 'a' if found (and not yet completed), else 1 in 'a'
 	ld hl, NPCTrades
 	ld bc, 0 ; count in b, corresponding to NUM_NPC_TRADES
 	ld de, NPCTRADE_GETMON
-	add hl, de	
+	add hl, de
 .loop
 	ld a, NUM_NPC_TRADES
 	cp b ; count, trade entry index
@@ -1952,13 +1952,27 @@ Dex_Check_npctrades:
 
 	ld a, BANK(NPCTrades)
 	call GetFarByte
-	
-	ld c, a ; pokemon species of entry in EventWildMons/GiftMons
+
+	ld c, a ; pokemon species of entry in NPCTrades
 	ld a, [wCurSpecies] ; current pokedex entry species
 	cp c
+	jr nz, .next
+
+	; Skip if this NPC trade has already been completed
+	push hl
+	push bc
+	ld c, b ; trade index in c for SmallFarFlagAction
+	ld hl, wTradeFlags
+	ld b, CHECK_FLAG
+	predef SmallFarFlagAction
+	ld a, c
+	pop bc
+	pop hl
+	and a
 	jr z, .found
-	
-	; species didnt match, inc hl by NPCTRADE_STRUCT_LENGTH
+
+.next
+	; species didnt match or trade already done, inc hl by NPCTRADE_STRUCT_LENGTH
 	ld de, NPCTRADE_STRUCT_LENGTH ; size of npctrade entry, NPCTRADE_STRUCT_LENGTH
 	add hl, de
 	inc b ; count, trade entry index
@@ -1975,7 +1989,7 @@ Pokedex_DetailedArea_npctrades:
 	call Dex_Check_npctrades
 	and a
 	jp nz, Pokedex_Skip_Empty_Area_Category
-	
+
 	xor a
 	ld [wPokedexEvoStage2], a ; signals additional species entries
 	ld [wPokedexEvoStage3], a
@@ -2002,13 +2016,27 @@ Pokedex_DetailedArea_npctrades:
 
 	ld a, BANK(NPCTrades)
 	call GetFarByte
-	
-	ld c, a ; pokemon species of entry in EventWildMons/GiftMons
+
+	ld c, a ; pokemon species of entry in NPCTrades
 	ld a, [wCurSpecies] ; current pokedex entry species
 	cp c
+	jr nz, .return
+
+	; Skip if this NPC trade has already been completed
+	push hl
+	push bc
+	ld c, b ; trade index in c for SmallFarFlagAction
+	ld hl, wTradeFlags
+	ld b, CHECK_FLAG
+	predef SmallFarFlagAction
+	ld a, c
+	pop bc
+	pop hl
+	and a
 	jr z, .found
+
 .return
-	; species didnt match, inc hl by NPCTRADE_STRUCT_LENGTH
+	; species didnt match or trade already done, inc hl by NPCTRADE_STRUCT_LENGTH
 	ld de, NPCTRADE_STRUCT_LENGTH ; size of npctrade entry, NPCTRADE_STRUCT_LENGTH
 	add hl, de
 	inc b ; count, trade entry index
@@ -2024,7 +2052,7 @@ Pokedex_DetailedArea_npctrades:
 	call DexEntry_IncPageNum
 	; page number is currently in a
 	xor a ; to ensure a isnt actually returned at -1. 0 is for normal
-	ret	
+	ret
 .found
 	ld a, [wPokedexEvoStage2]
 	and a
@@ -2037,9 +2065,10 @@ Pokedex_DetailedArea_npctrades:
 	jr .return
 
 .npctrade_text:
-	db "NPC       @" 
+	db "NPC       @"
 .trade_text:
 	db " TRADE   @"
+
 
 Dex_Print_TradeMon_Info:
 	; 'de': location: 		hlcoord 2, 10

@@ -3004,9 +3004,20 @@ Pokedex_GetArea:
 	ld a, $1
 	ldh [hInMenu], a
 	ld de, PokedexNestIconGFX
-	ld hl, vTiles0 tile $7f
-	lb bc, BANK(PokedexNestIconGFX), 1
+	ld hl, vTiles0 tile $7d
+	lb bc, BANK(PokedexNestIconGFX), 3
 	call Request2bpp
+
+	; Load AreaTypeUIGFX (36 tiles) into VRAM Bank 1 vTiles2 $00..$23
+	ld a, $1
+	ldh [rVBK], a
+	ld de, AreaTypeUIGFX
+	ld hl, vTiles2 tile $00
+	lb bc, BANK(AreaTypeUIGFX), 36
+	call Get2bpp
+	xor a
+	ldh [rVBK], a
+
 	call .GetPlayerOrFastShipIcon
 	ld hl, vTiles0 tile $78
 	ld c, 4
@@ -3015,26 +3026,52 @@ Pokedex_GetArea:
 	call FillJohtoMap
 	call .PlaceString_MonsNest
 	call TownMapPals
-	hlcoord 5, 2, wAttrmap
-	ld bc, 10
-	ld a, $02 ; $01 = cream badge, $04 = brown/gold
-	call ByteFill
 	hlbgcoord 0, 0, vBGMap1
 	call TownMapBGUpdate
 	call FillKantoMap
 	call .PlaceString_MonsNest
 	call TownMapPals
-	hlcoord 5, 2, wAttrmap
-	ld bc, 10
-	ld a, $02 ; $01 = cream badge, $04 = brown/gold
-	call ByteFill
 	hlbgcoord 0, 0
 	call TownMapBGUpdate
-	ld b, SCGB_POKEGEAR_PALS
+	
+		ld b, SCGB_POKEGEAR_PALS
 	call GetSGBLayout
 	call SetPalettes
+
+	; Load light-grey banner palette ONLY into unused BG Palette 7 ($0f) so map colors stay 100% vanilla!
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals2)
+	ldh [rSVBK], a
+
+	ld hl, .AreaTypeBannerPal7
+	ld de, wBGPals1 palette 7
+	ld bc, 1 palettes
+	call CopyBytes
+
+	ld hl, .AreaTypeBannerPal7
+	ld de, wBGPals2 palette 7
+	ld bc, 1 palettes
+	call CopyBytes
+
+	pop af
+	ldh [rSVBK], a
+
+	ld a, $1
+	ldh [hCGBPalUpdate], a
+	call DelayFrame
+
 	xor a
 	ldh [hBGMapMode], a
+
+	
+	xor a
+	ld [wPokedexStatus], a 
+	; 0=Grass/Cave, 
+	; 1=Surfing, 
+	; 2=Old Rod, 
+	; 3=Good Rod, 
+	; 4=Super Rod
 
 
 ; Check which region to show first
@@ -3056,18 +3093,29 @@ Pokedex_GetArea:
 	ld a, [hl]
 	and A_BUTTON | B_BUTTON
 	jr nz, .a_b
-	ldh a, [hJoypadDown]
+	ld a, [hl]
 	and SELECT
-	jr nz, .select
+	jr nz, .cycle_area_type
 	call .LeftRightInput
 	call .BlinkNestIcons
-	jr .next
 
-.select
-	call .HideNestsShowPlayer
 .next
 	call DelayFrame
 	jr .loop
+
+.cycle_area_type
+	ld a, [wPokedexStatus]
+	inc a
+	cp 5
+	jr c, .set_area_type
+	xor a
+.set_area_type
+	ld [wPokedexStatus], a
+	ld de, SFX_SWITCH_POKEMON
+	call PlaySFX
+	ld a, [wTownMapCursorLandmark]
+	call .GetAndPlaceNest
+	jr .next
 
 .a_b
 	call ClearSprites
@@ -3116,8 +3164,12 @@ Pokedex_GetArea:
 	ld a, e
 	and $10
 	jr nz, .copy_sprites
-	call ClearSprites
+	ld hl, wShadowOAMSprite00
+	ld bc, wShadowOAMSprite36 - wShadowOAMSprite00
+	xor a
+	call ByteFill
 	ret
+
 
 .copy_sprites
 	hlcoord 0, 0
@@ -3145,14 +3197,11 @@ Pokedex_GetArea:
 	ld l, c
 	ld de, .String_SNest
 	call PlaceString
-; Draw "SELECT ▶ YOU" banner at top-left of map (row 2, col 1)
-	hlcoord 5, 2
-	ld de, .String_SelectYou
-	call PlaceString
 	ret
 
 .String_SNest:
 	db "'s NEST@"
+
 
 .String_SelectYou:
 	db "SELECT▶YOU@"
@@ -3177,8 +3226,13 @@ Pokedex_GetArea:
 
 .GetAndPlaceNest:
 	ld [wTownMapCursorLandmark], a
+	call .PlaceAreaTypeBanner
+	ld a, [wTownMapCursorLandmark]
 	ld e, a
+	ld a, [wPokedexStatus]
+	ld d, a
 	farcall FindNest ; load nest landmarks into wTilemap[0,0]
+	call ClearSprites
 	decoord 0, 0
 	ld hl, wShadowOAMSprite00
 .nestloop
@@ -3197,7 +3251,18 @@ Pokedex_GetArea:
 	ld a, e
 	sub 4
 	ld [hli], a ; x
-	ld a, $7f ; nest icon
+	; Pick nest icon tile based on wPokedexStatus:
+	; 0 -> $7d (Grass/Cave), 1 -> $7f (Surfing), 2..4 -> $7e (Fishing Rod)
+	ld a, [wPokedexStatus]
+	and a
+	ld b, $7d
+	jr z, .got_nest_tile
+	cp 1
+	ld b, $7f
+	jr z, .got_nest_tile
+	ld b, $7e
+.got_nest_tile
+	ld a, b
 	ld [hli], a ; tile id
 	xor a
 	ld [hli], a ; attributes
@@ -3206,23 +3271,25 @@ Pokedex_GetArea:
 	inc de
 	jr .nestloop
 
+
 .done_nest
-	; Add blinking region-switch arrow to OAM (x = 18*8+8 = 152 on Johto, 1*8+8 = 16 on Kanto; y = 2*8+16 = 32)
+	; Add blinking region-switch arrow to OAM (col 18 on Johto, col 1 on Kanto; row 2)
 	ld a, 32
 	ld [hli], a ; y
 	ld a, [wTownMapCursorLandmark]
 	and a
-	ld a, 152 ; Johto -> right arrow at col 18
+	ld a, 152 ; Johto -> right arrow at col 18 (18*8+8)
 	ld b, "▶"
 	jr z, .got_arrow_oam
-	ld a, 16  ; Kanto -> left arrow at col 1
+	ld a, 16  ; Kanto -> left arrow at col 1 (1*8+8)
 	ld b, $ca ; "◀"
 .got_arrow_oam
 	ld [hli], a ; x
 	ld a, b
 	ld [hli], a ; tile id ("▶" or "◀")
-	xor a
-	ld [hli], a ; OAM palette 0 (white/black)
+	ld a, PAL_OW_ROCK ; grey/dark OAM palette
+	ld [hli], a ; attributes
+	call .PlacePlayerOAM
 	; Copy OAM buffer to wTilemap for .BlinkNestIcons
 	ld hl, wShadowOAM
 	decoord 0, 0
@@ -3230,8 +3297,156 @@ Pokedex_GetArea:
 	call CopyBytes
 	ret
 
-.HideNestsShowPlayer:
-	call ClearSprites ; <-- hides nest dots while SELECT is held
+	
+.PlaceAreaTypeBanner:
+	; 1. Fill cols 1..18 on row 2 with solid grey ($0f in VRAM Bank 1)
+	; First set cols 1 and 18 via 16-byte buffer at (1, 2) and (3, 2)
+	ld hl, wStringBuffer1
+	ld bc, 16
+	ld a, $0f ; solid grey background tile in AreaTypeUIGFX
+	call ByteFill
+
+	ld de, wStringBuffer1
+	hlbgcoord 1, 2
+	lb bc, BANK(@), 1
+	call Request2bpp
+	ld de, wStringBuffer1
+	hlbgcoord 3, 2
+	lb bc, BANK(@), 1
+	call Request2bpp
+
+	ld de, wStringBuffer1
+	hlbgcoord 1, 2, vBGMap1
+	lb bc, BANK(@), 1
+	call Request2bpp
+	ld de, wStringBuffer1
+	hlbgcoord 3, 2, vBGMap1
+	lb bc, BANK(@), 1
+	call Request2bpp
+
+	; 2. Build centered "SELECT ▶ [6-TILE MODE LABEL]" in wStringBuffer1[3..12] (cols 4..13)
+	ld hl, wStringBuffer1 + 4
+	ld [hl], $0c ; SEL
+	inc hl
+	ld [hl], $0d ; EC
+	inc hl
+	ld [hl], $0e ; T
+	inc hl
+	ld [hl], $10 ; ▶ right arrow (tile $10 in 144x16 sheet)
+	inc hl
+	push hl
+
+	; Copy 6 tiles of the active mode label
+	ld a, [wPokedexStatus]
+	ld e, a
+	ld d, 0
+	ld hl, .AreaTypeTileLists
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	pop de
+	ld bc, 6
+	call CopyBytes
+
+	; Copy cols 1..16 (16 bytes) to vBGMap0 (Kanto) and vBGMap1 (Johto)
+	ld de, wStringBuffer1
+	hlbgcoord 1, 2
+	lb bc, BANK(@), 1
+	call Request2bpp
+
+	ld de, wStringBuffer1
+	hlbgcoord 1, 2, vBGMap1
+	lb bc, BANK(@), 1
+	call Request2bpp
+
+	; 3. Set VRAM Bank 1 + Palette 7 ($0f) across cols 1..18 on row 2
+	ld hl, wStringBuffer1
+	ld bc, 16
+	ld a, $0f ; VRAM Bank 1, Palette 7
+	call ByteFill
+
+	ld a, $1
+	ldh [rVBK], a
+	ld de, wStringBuffer1
+	hlbgcoord 1, 2
+	lb bc, BANK(@), 1
+	call Request2bpp
+	ld de, wStringBuffer1
+	hlbgcoord 3, 2
+	lb bc, BANK(@), 1
+	call Request2bpp
+
+	ld de, wStringBuffer1
+	hlbgcoord 1, 2, vBGMap1
+	lb bc, BANK(@), 1
+	call Request2bpp
+	ld de, wStringBuffer1
+	hlbgcoord 3, 2, vBGMap1
+	lb bc, BANK(@), 1
+	call Request2bpp
+
+	; Update Palette 7's text color (Color 3) to match the active mode (0..4)
+	ld a, [wPokedexStatus]
+	ld e, a
+	ld d, 0
+	ld hl, .AreaTypeModeColors
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld c, a
+	ld b, [hl]
+
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals2)
+	ldh [rSVBK], a
+	ld a, c
+	ld [wBGPals1 palette 7 + 6], a
+	ld [wBGPals2 palette 7 + 6], a
+	ld a, b
+	ld [wBGPals1 palette 7 + 7], a
+	ld [wBGPals2 palette 7 + 7], a
+	pop af
+	ldh [rSVBK], a
+
+	ld a, $1
+	ldh [hCGBPalUpdate], a
+	call DelayFrame
+	xor a
+	ldh [rVBK], a
+	ret
+
+.AreaTypeBannerPal7:
+	RGB 28, 31, 20
+	RGB 28, 28, 28
+	RGB 24, 24, 24
+	RGB 00, 18, 00
+
+.AreaTypeModeColors:
+	RGB 00, 18, 00 ; 0: GRASS OR CAVE (Green)
+	RGB 00, 08, 28 ; 1: SURFING       (Blue)
+	RGB 16, 08, 00 ; 2: OLD ROD       (Brown)
+	RGB 24, 02, 02 ; 3: GOOD ROD      (Red)
+	RGB 17, 00, 26 ; 4: SUPER ROD     (Purple)
+
+.AreaTypeTileLists:
+	dw .Tiles_GrassCave
+	dw .Tiles_Surfing
+	dw .Tiles_OldRod
+	dw .Tiles_GoodRod
+	dw .Tiles_SuperRod
+
+.Tiles_GrassCave: db $00, $01, $02, $03, $04, $05
+.Tiles_Surfing:   db $06, $07, $08, $09, $0a, $0b
+.Tiles_OldRod:    db $1e, $1f, $20, $21, $22, $23
+.Tiles_GoodRod:   db $18, $19, $1a, $1b, $1c, $1d
+.Tiles_SuperRod:  db $12, $13, $14, $15, $16, $17
+
+
+
+.PlacePlayerOAM:
 	call .CheckPlayerLocation
 	ret c
 	ld a, [wTownMapPlayerIconLandmark]
@@ -3240,11 +3455,11 @@ Pokedex_GetArea:
 	ld c, e
 	ld b, d
 	ld de, .PlayerOAM
-	ld hl, wShadowOAMSprite00
+	ld hl, wShadowOAMSprite36
 .ShowPlayerLoop:
 	ld a, [de]
 	cp $80
-	jr z, .clear_oam
+	ret z
 	add b
 	ld [hli], a ; y
 	inc de
@@ -3267,13 +3482,6 @@ Pokedex_GetArea:
 	ld [hli], a ; attributes
 	pop bc
 	jr .ShowPlayerLoop
-
-.clear_oam
-	ld hl, wShadowOAMSprite04
-	ld bc, wShadowOAMEnd - wShadowOAMSprite04
-	xor a
-	call ByteFill
-	ret
 
 .PlayerOAM:
 	; y pxl, x pxl, tile offset
@@ -3307,12 +3515,13 @@ Pokedex_GetArea:
 	ret
 
 .clear
-	ld hl, wShadowOAM
-	ld bc, wShadowOAMEnd - wShadowOAM
+	ld hl, wShadowOAMSprite36
+	ld bc, wShadowOAMEnd - wShadowOAMSprite36
 	xor a
 	call ByteFill
 	scf
 	ret
+
 
 .GetPlayerOrFastShipIcon:
 	ld a, [wTownMapPlayerIconLandmark]
@@ -3508,6 +3717,8 @@ INCBIN "gfx/pokegear/kanto.bin"
 
 PokedexNestIconGFX:
 INCBIN "gfx/pokegear/dexmap_nest_icon.2bpp"
+AreaTypeUIGFX:
+INCBIN "gfx/pokegear/area_type_ui.2bpp"
 FlyMapLabelBorderGFX:
 INCBIN "gfx/pokegear/flymap_label_border.1bpp"
 
