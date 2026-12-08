@@ -56,7 +56,6 @@ IF !DEF(wBaseHPAtkDefSpdEVs)
 	call Pokedex_CatchRate
 	call Pokedex_Get_Growth
 	call Pokedex_PrintBaseExp
-	call Pokedex_HeightWeight
 	jr .done
 	
 ; Page 3: Egg Cycles, Egg Groups, Gender Ratio
@@ -69,6 +68,7 @@ IF !DEF(wBaseHPAtkDefSpdEVs)
 ; Page 4: Print Held items
 .print_page4
 	call Pokedex_Get_Items
+	call Pokedex_HeightWeight
 	jr .done
 	
 ELSE  ;if using EVs and not statexp
@@ -78,7 +78,6 @@ ELSE  ;if using EVs and not statexp
 .print_page3
 	call Pokedex_Get_Growth
 	call Pokedex_PrintBaseExp
-	call Pokedex_HeightWeight
 	jr .done
 .print_page4
 	call Pokedex_EggG_SetUp
@@ -87,6 +86,7 @@ ELSE  ;if using EVs and not statexp
 	jr .done
 .print_page5
 	call Pokedex_Get_Items
+	call Pokedex_HeightWeight
 ENDC ; done handling EVs/StatExp differences
 
 .done
@@ -713,16 +713,25 @@ Pokedex_HeightWeight:
 	push hl
 	push bc
 	push de
-; height string
+
+	; --- 1. Place Height & Weight Labels (2 rows apart) ---
+IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
+	hlcoord 2, 13
+ELSE ; using EVs
+	hlcoord 2, 12
+ENDC
+	ld de, .String_Height_blank
+	call PlaceString
+
 IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
 	hlcoord 2, 15
 ELSE ; using EVs
 	hlcoord 2, 14
 ENDC
-	ld de, .String_HeightWeight_blank
+	ld de, .String_Weight_blank
 	call PlaceString
 
-; get pokemon's dex entry ptr in b:de
+	; --- 2. Get Pokémon's dex entry ptr in b:de ---
 	ld a, [wTempSpecies]
 	ld b, a
 	call GetDexEntryPointer
@@ -739,27 +748,31 @@ ENDC
 	push hl ; keep the ptr, for weight
 	ld a, b ; bank
 	push af ; keep bank
+
+	; --- 3. Print Height (Adaptive: always 1 space after "HEIGHT:") ---
 	call GetFarWord
 	ld a, h
-	ld [wPoisonStepCount], a ; weight ptr, 2 bytes
+	ld [wPoisonStepCount], a ; height ptr, 2 bytes
 	ld a, l
-	ld [wPoisonStepCount + 1], a ; weight ptr, 2 bytes
-	ld de, wPoisonStepCount ; weight ptr, 2 bytes
-; Print the height, with two of the four digits in front of the decimal point
+	ld [wPoisonStepCount + 1], a ; height ptr, 2 bytes
+	ld de, wPoisonStepCount
+
 IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
-	hlcoord 4, 15
+	hlcoord 10, 13
 ELSE ; using EVs
-	hlcoord 4, 14
+	hlcoord 10, 12
 ENDC
-	lb bc, 2, (2 << 4) | 4
+	lb bc, PRINTNUM_LEFTALIGN | 2, (2 << 4) | 4
 	call PrintNum
-IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
-	hlcoord 6, 15
-ELSE ; using EVs
-	hlcoord 6, 14
-ENDC
+	; PrintNum with LEFTALIGN leaves hl right after the 2nd inch digit!
+	ld [hl], "″"
+	; Replace the decimal point (3 tiles back from hl: -3 = '.', -2 = tens_in, -1 = ones_in)
+	dec hl
+	dec hl
+	dec hl
 	ld [hl], "′"
-; get weight
+
+	; --- 4. Get & Print Weight (Adaptive: always 1 space after "WEIGHT:") ---
 	pop af ; bank
 	pop hl ; ptr
 	inc hl
@@ -769,60 +782,34 @@ ENDC
 	ld [wPoisonStepCount], a ; weight ptr, 2 bytes
 	ld a, l
 	ld [wPoisonStepCount + 1], a ; weight ptr, 2 bytes
-	ld de, wPoisonStepCount ; weight ptr, 2 bytes
-; 2 digit weight (actually 3, but we are cutting off decimal since it's always 0)
-	ld a, h
-	cp 3
-	jr c, .normal_weight
-	cp 4
-	jr nc, .heavy_weight
-	jr z, .heavy_weight
-	ld a, l
-	cp $e8
-	jr c, .normal_weight
-.heavy_weight	
-	
+	ld de, wPoisonStepCount
+
 IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
-	hlcoord 14, 15
+	hlcoord 10, 15
 ELSE ; using EVs
-	hlcoord 14, 14
+	hlcoord 10, 14
 ENDC
-	lb bc, 2, (3 << 4) | 4
+	lb bc, PRINTNUM_LEFTALIGN | 2, (4 << 4) | 5
 	call PrintNum
-IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
-	hlcoord 17, 15
-ELSE ; using EVs
-	hlcoord 17, 14
-ENDC
+	; PrintNum leaves hl right where the decimal point would go, so PlaceString writes "lbs" right after the last digit!
 	ld de, .String_pounds
 	call PlaceString
-	jr .done
-; 3 digit weight (actually 4, but we are cutting off decimal since it's always 0)
-.normal_weight	
-	; Print the weight, with 3 of the 4 digits in front of the decimal point
-IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
-	hlcoord 13, 15
-ELSE ; using EVs
-	hlcoord 13, 14
-ENDC
-	lb bc, 2, (3 << 4) | 4
-	call PrintNum
-IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
-	hlcoord 16, 15
-ELSE ; using EVs
-	hlcoord 16, 14
-ENDC	
-	ld de, .String_pounds
-	call PlaceString
-.done	
+
 	pop de
 	pop bc
-	pop hl	
+	pop hl
 	ret
-.String_HeightWeight_blank:
-	db "HT     ″ WT       @" ; HT  ?'??"
+
+.String_Height_blank:
+	db "HEIGHT: @"
+.String_Weight_blank:
+	db "WEIGHT: @"
 .String_pounds:
-	db "lbs@"
+	db "LBS@"
+
+
+
+
 
 BS_HP_text:
 	db " HP@"

@@ -52,16 +52,28 @@ GetTimeDayOrNite:
 
 FindNest:
 ; Parameters:
+; d: 0 = Grass/Cave, 1 = Surfing, 2 = Old Rod, 3 = Good Rod, 4 = Super Rod
 ; e: 0 = Johto, 1 = Kanto
 ; wNamedObjectIndex: species
+	push de
 	call InitWildMonBank
 	hlcoord 0, 0
 	ld bc, SCREEN_WIDTH * SCREEN_HEIGHT
 	xor a
 	call ByteFill
+	pop de
+
+	ld a, d
+	and a
+	jr z, .grass_mode
+	cp 1
+	jr z, .surf_mode
+	jp .FindFish
+
+.grass_mode
 	ld a, e
 	and a
-	jr nz, .kanto
+	jr nz, .kanto_grass
 	decoord 0, 0
 	ld a, [wChallengeMode]
 	bit GAME_CHALLENGE_MODE_F, a
@@ -72,21 +84,12 @@ FindNest:
 	ld hl, JohtoGrassWildMonsChallenge
 .LoadedGrassMons
 	call .FindGrass
-	ld a, [wChallengeMode]
-	bit GAME_CHALLENGE_MODE_F, a
-	jp nz, .ChallengeModeWater
-	ld hl, JohtoWaterWildMons
-	jp .LoadedWaterMons
-.ChallengeModeWater
-	ld hl, JohtoWaterWildMonsChallenge
-.LoadedWaterMons
-	call .FindWater
 	call .RoamMon1
 	call .RoamMon2
 	call .RoamMon3
 	ret
 
-.kanto
+.kanto_grass
 	decoord 0, 0
 	ld a, [wChallengeMode]
 	bit GAME_CHALLENGE_MODE_F, a
@@ -97,6 +100,27 @@ FindNest:
 	ld hl, KantoGrassWildMonsChallenge
 .LoadedKantoGrassMons
 	call .FindGrass
+	call .RoamMon4
+	ret
+
+.surf_mode
+	ld a, e
+	and a
+	jr nz, .kanto_surf
+	decoord 0, 0
+	ld a, [wChallengeMode]
+	bit GAME_CHALLENGE_MODE_F, a
+	jp nz, .ChallengeModeWater
+	ld hl, JohtoWaterWildMons
+	jp .LoadedWaterMons
+.ChallengeModeWater
+	ld hl, JohtoWaterWildMonsChallenge
+.LoadedWaterMons
+	call .FindWater
+	ret
+
+.kanto_surf
+	decoord 0, 0
 	ld a, [wChallengeMode]
 	bit GAME_CHALLENGE_MODE_F, a
 	jp nz, .KantoChallengeModeWater
@@ -105,10 +129,143 @@ FindNest:
 .KantoChallengeModeWater
 	ld hl, KantoWaterWildMonsChallenge
 .LoadedKantoWaterMons
-;	jp .FindWater
 	call .FindWater
-	call .RoamMon4
 	ret
+
+.FindFish:
+; d = rod mode (2 = Old Rod, 3 = Good Rod, 4 = Super Rod)
+; e = region (0 = Johto, 1 = Kanto)
+	ld a, d
+	sub 2
+	ld [wCurDamage], a ; 0 = Old, 1 = Good, 2 = Super
+	ld a, e
+	ld [wCurDamage + 1], a ; 0 = Johto, 1 = Kanto
+	decoord 0, 0
+	ld hl, FishMonMaps
+.fish_map_loop
+	ld a, BANK(FishMonMaps)
+	call GetFarByte
+	cp -1
+	ret z
+	ld b, a ; map_group
+	inc hl
+	ld a, BANK(FishMonMaps)
+	call GetFarByte
+	ld c, a ; map_number
+	inc hl
+	ld a, BANK(FishMonMaps)
+	call GetFarByte ; fishgroup id (1-based)
+	inc hl
+	push hl
+	push de
+	push bc
+	call .CheckFishGroupForMon
+	pop bc
+	jr nc, .next_fish_map
+	call GetWorldMapLocation
+	cp KANTO_LANDMARK
+	jr nc, .is_kanto_fish
+	; Johto landmark
+	ld a, [wCurDamage + 1]
+	and a
+	jr nz, .next_fish_map
+	jr .append_fish_landmark
+.is_kanto_fish
+	ld a, [wCurDamage + 1]
+	and a
+	jr z, .next_fish_map
+.append_fish_landmark
+	call .AppendNest
+	pop de
+	jr nc, .next_fish_map_no_pop
+	ld [de], a
+	inc de
+	jr .next_fish_map_no_pop
+.next_fish_map
+	pop de
+.next_fish_map_no_pop
+	pop hl
+	jr .fish_map_loop
+
+.CheckFishGroupForMon:
+; a = 1-based FISHGROUP_* constant
+	and a
+	ret z
+	dec a
+	ld hl, FishGroups
+	ld bc, FISHGROUP_DATA_LENGTH
+	call AddNTimes
+	inc hl ; skip bite chance -> Old Rod pointer
+	ld a, [wCurDamage] ; 0 = Old, 1 = Good, 2 = Super
+	and a
+	jr z, .got_rod_ptr
+	inc hl
+	inc hl
+	dec a
+	jr z, .got_rod_ptr
+	inc hl
+	inc hl
+.got_rod_ptr
+	ld a, BANK(FishGroups)
+	call GetFarWord
+	ld b, 0 ; prev threshold
+.fish_slot_loop
+	ld a, BANK(FishGroups)
+	call GetFarByte ; threshold
+	ld c, a
+	inc hl
+	ld a, BANK(FishGroups)
+	call GetFarByte ; species (or 0 for TimeFishGroups)
+	inc hl
+	inc hl ; skip level
+	and a
+	jr z, .check_time_fish
+	ld d, a
+	ld a, [wNamedObjectIndex]
+	cp d
+	jr z, .fish_found
+	jr .fish_next_slot
+.check_time_fish
+	dec hl
+	dec hl
+	ld a, BANK(FishGroups)
+	call GetFarByte ; TimeFishGroups index
+	inc hl
+	inc hl
+	push hl
+	push bc
+	ld hl, TimeFishGroups
+	ld c, a
+	ld b, 0
+	add hl, bc
+	add hl, bc
+	add hl, bc
+	add hl, bc
+	ld a, BANK(TimeFishGroups)
+	call GetFarByte ; day species
+	ld d, a
+	inc hl
+	inc hl
+	ld a, BANK(TimeFishGroups)
+	call GetFarByte ; nite species
+	ld e, a
+	pop bc
+	pop hl
+	ld a, [wNamedObjectIndex]
+	cp d
+	jr z, .fish_found
+	cp e
+	jr z, .fish_found
+.fish_next_slot
+	ld a, c
+	cp 255
+	jr nz, .fish_slot_loop
+	and a
+	ret
+.fish_found
+	scf
+	ret
+
 
 .FindGrass:
 	call GetNextWildMonDataByte

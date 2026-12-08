@@ -1,3 +1,6 @@
+; Set to 1 to enable VRAM Bank 1 tile dump on the PICS tab; set to 0 for normal release
+DEF POKEDEX_PICS_DEBUG EQU 0
+
 ; Pokedex_RunJumptable.Jumptable indexes
 	const_def
 	const DEXSTATE_MAIN_SCR
@@ -372,14 +375,14 @@ Pokedex_UpdateDexEntryScreen:
 	ld hl, hJoyPressed
 	ld a, [hl]
 	and B_BUTTON
-	jr nz, .return_to_prev_screen
+	jp nz, .return_to_prev_screen
 	vc_hook print_forbid_5
 	ld a, [hl]
 	and A_BUTTON
-	jr nz, .do_menu_action
+	jp nz, .do_menu_action
 	ld a, [hl] ;
 	and START ;
-	jr nz, .start_pressed;jp nz, Area_Page_map ; .toCry ;
+	jp nz, .start_pressed;jp nz, Area_Page_map ; .toCry ;
 	ld a, [hl]
 	and SELECT ;
 	call nz, Pokedex_toggle_shininess_Entry
@@ -398,7 +401,11 @@ Pokedex_UpdateDexEntryScreen:
 	jr nz, .normal_menu_action
 	call Pokedex_GetSelectedMon
 	cp UNOWN
+IF POKEDEX_PICS_DEBUG
+	jr nz, .cycle_vram_dump
+ELSE
 	jr nz, .normal_menu_action
+ENDC
 	ld a, [wPokedexStatus]
 	inc a
 	cp NUM_UNOWN + 1 ; 27
@@ -407,8 +414,60 @@ Pokedex_UpdateDexEntryScreen:
 .set_next_unown
 	ld [wPokedexStatus], a
 	ld [wUnownLetter], a
-	jp Pics_Page
 
+	; Update active form letter at (7, 9) in-place ("UNOWN A" .. "UNOWN Z")
+	dec a ; 0..25
+	add "A"
+	hlcoord 7, 9
+	ld [hl], a
+
+	; Reload frontpic, backpic, and center mini-icon for the new Unown letter
+	xor a
+	ldh [hBGMapMode], a
+	call Pokedex_LoadSelectedMonTiles
+	call Pics_Page.LoadSafeBackpic
+
+	call ClearSprites
+	callfar ClearSpriteAnims
+	ld a, [wStatsScreenFlags]
+	push af
+	call Pokedex_GetSelectedMon
+	ld [wTempSpecies], a
+	ld [wTempIconSpecies], a
+	xor a
+	ld [wCurIcon], a
+	ld [wCurIconTile], a
+	ld a, 12 ; bottom-right coordinates in Pokedex_InitAnimatedMonIcon
+	ld [wStatsScreenFlags], a
+	xor a
+	ldh [hObjectStructIndex], a
+	ld hl, LoadMenuMonIcon
+	ld a, BANK(LoadMenuMonIcon)
+	ld e, MONICON_UNUSED
+	rst FarCall
+	call DelayFrame
+	pop af
+	ld [wStatsScreenFlags], a
+	callfar PlaySpriteAnimations
+	farcall SetDexMonIconColor_NoShiny
+
+	ld a, 1
+	ldh [hBGMapMode], a
+	call WaitBGMap2
+	ret
+
+
+
+IF POKEDEX_PICS_DEBUG
+.cycle_vram_dump
+	ld a, [wPokedexStatus]
+	add $20
+	and %11100000
+	ld [wPokedexStatus], a
+	jp Pics_Page
+ENDC
+	
+	
 .normal_menu_action
 	ld a, [wDexArrowCursorPosIndex]
 	ld hl, DexEntryScreen_MenuActionJumptable
@@ -494,8 +553,25 @@ Pokedex_toggle_shininess_Entry:
 	ld [hl], " "
 .done
 	call WaitBGMap
+
+	; Flush VRAM Bank 1 attribute on (13, 0) and (14, 0) for ► CRY on PICS page
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr nz, .not_pics_shiny
+	hlcoord 13, 0, wAttrmap
+	set 3, [hl]
+	inc hl
+	set 3, [hl]
+	ld a, 2
+	ldh [hBGMapMode], a
+	call WaitBGMap2
+	ld a, 1
+	ldh [hBGMapMode], a
+.not_pics_shiny
+
 	call Pokedex_toggle_shininess2
 	ret
+
 
 Pokedex_toggle_shininess_Pics:
 	call Pokedex_toggle_shininess1
@@ -639,6 +715,22 @@ Pokedex_ReinitDexEntryScreen:
 	ld [wCurPartySpecies], a
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
+
+	; Keep VRAM Bank 1 enabled on (13, 0) and (14, 0) for ► CRY on PICS page
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr nz, .not_pics_reinit
+	hlcoord 13, 0, wAttrmap
+	set 3, [hl]
+	inc hl
+	set 3, [hl]
+	ld a, 2
+	ldh [hBGMapMode], a
+	call WaitBGMap2
+	ld a, 1
+	ldh [hBGMapMode], a
+.not_pics_reinit
+
 	ld a, [wCurPartySpecies]
 	call PlayMonCry
 	ld hl, wJumptableIndex
@@ -647,6 +739,7 @@ Pokedex_ReinitDexEntryScreen:
 	cp -2
 	jp z, Pokedex_Handle_Reinit_Evo
 	ret
+
 
 Pokedex_Handle_Reinit_Evo:
 	ld a, [wCurDexMode]
@@ -818,6 +911,9 @@ Evos_Page:
 	; Clear any leftover sprite animations before redrawing
 	call ClearSprites
 	callfar ClearSpriteAnims
+
+	; Reload custom VRAM Bank 1 UI tiles ($4e, $50-$51, $60-$76, $7f) in case AREA overwrote them
+	call Pokedex_LoadPageNums
 
 	; Draw standard INFO frame & header (frontpic, name, dex #, footprint, type badges, bottom bar)
 	call Pokedex_DrawDexEntryScreenBG
@@ -1311,18 +1407,31 @@ Evos_Page:
 	db "LEVEL + STAT@"
 
 
-
-
 Pics_Page:
-	; If entering PICS from another tab, reset Unown form to A (1)
+	; Check if already on PICS
 	ld a, [wPokedexEntryType]
 	cp DEXENTRY_PICS
+	jr nz, .not_already_pics
+
+	; Only short-circuit if the player pressed A (not UP/DOWN scrolling!)
+	ldh a, [hJoyPressed]
+	and A_BUTTON
 	jr z, .keep_unown_form
+
+	; If Unown, reload so pressing A cycles Unown forms
+	call Pokedex_GetSelectedMon
+	cp UNOWN
+	jr z, .keep_unown_form
+
+	; Same non-Unown species + A pressed on PICS: play cry with zero flicker!
+	ret;jp PlayMonCry
+
+.not_already_pics
+	; Entering PICS from another tab: reset Unown form to A (1)
 	ld a, 1
 	ld [wPokedexStatus], a
 	ld [wUnownLetter], a
 .keep_unown_form
-
 	; Switch entry type to DEXENTRY_PICS so UP/DOWN scrolling stays on PICS
 	ld a, DEXENTRY_PICS
 	ld [wPokedexEntryType], a
@@ -1330,13 +1439,15 @@ Pics_Page:
 	ld [wPokedexEntryPageNum], a
 	ldh [hBGMapMode], a
 
+
 	; Clear any leftover sprite animations before redrawing
 	call ClearSprites
 	callfar ClearSpriteAnims
 
 	; Redraw the standard INFO frame & top header (frontpic, name, number, divider, bottom bar)
 	call Pokedex_DrawDexEntryScreenBG
-	;-------------------------------------------------------------------------------------
+
+	;-----------------------------------------------------------------------------
 	; First lets move the Pokemon's Dex Number
 	; Clear default horizontal "No.###" at (10, 1..14, 1) 
 	; and stack No. / ### at (9, 1) and (9, 2)
@@ -1354,15 +1465,13 @@ Pics_Page:
 	ld de, wTempSpecies
 	lb bc, PRINTNUM_LEADINGZEROS | 1, 3
 	call PrintNum
-	;-------------------------------------------------------------------------------------
+	;------------------------------------------------------------------------------
 	; Now lets clear the Pokemons name from its current position
 	; This way we can Print it somewhere else
 	hlcoord 9, 3
 	lb bc, 1, 10
 	call ClearBox
-	;-------------------------------------------------------------------------------------
-	
-
+	;------------------------------------------------------------------------------
 	
 	call Pokedex_DrawFootprint
 	farcall DisplayDexMonType_CustomGFX
@@ -1372,22 +1481,16 @@ Pics_Page:
 	call Pokedex_GetSelectedMon
 	ld [wTempSpecies], a
 	call .LoadSafeBackpic
-
-	; Place "▶CRY" at (13, 0) using standard VRAM Bank 0 font characters
-	; Place "T▶CRY" at (12, 0) to replace tile $43's vertical bar with clean "START▶CRY"
-	; Place "T▶CRY)" cleanly from (12, 0) to (17, 0)
-	hlcoord 12, 0
-	ld a, "T"
+	
+	; Place "▶ CRY" using Pokedex_ExtraTiles ($50-$51 in VRAM Bank 1)
+	hlcoord 13, 0
+	ld a, $50 ; > CRY 1 [VRAM 1]
 	ld [hli], a
-	ld a, "▶"
+	inc a     ; $51, > CRY 2 [VRAM 1]
 	ld [hli], a
-	ld a, "C"
+	ld a, $58 ; curved text border, right at col 15
 	ld [hli], a
-	ld a, "R"
-	ld [hli], a
-	ld a, "Y"
-	ld [hli], a
-	ld [hl], $58 ; curved text border, right at col 17
+	ld [hl], $34 ; restore top border tile at col 16
 
 
 	; Clear the description area (rows 9..15)
@@ -1395,17 +1498,15 @@ Pics_Page:
 	lb bc, 7, 18  ;7,18
 	call ClearBox
 	
-	;-------------------------------------------------------------------------------------
+	;------------------------------------------------------------------------------
 	; Now print the Pokemon's name at (1, 9) 
 	ld a, [wTempSpecies]
 	ld [wNamedObjectIndex], a
 	call GetPokemonName
 	hlcoord 1, 9
 	ld de, wStringBuffer1
-	call PlaceString
-	;-------------------------------------------------------------------------------------
-	
-	;-------------------------------------------------------------------------------------
+	call PlaceString	
+	;----------------------------------------------------------------------------
 	; This handles the Pokemon types.
 	; Copy the exact 8 type-badge tiles drawn by DisplayDexMonType_CustomGFX
 	; from (9, 4..16, 4) down to (1, 10..8, 10), then clear row 4
@@ -1418,24 +1519,19 @@ Pics_Page:
 	lb bc, 1, 10
 	call ClearBox
 	; This will be paired with a change on engine/gfx/cgb_layouts.asm
-	;-------------------------------------------------------------------------------------
-	
-	;-------------------------------------------------------------------------------------
+	;----------------------------------------------------------------------------
 	; Move caught Poké Ball icon from (16, 1) to (X, Y) on PICS page
 	hlcoord 16, 1
 	ld a, [hl]
 	ld [hl], " "
 	hlcoord 10, 10
 	ld [hl], a
-	;-------------------------------------------------------------------------------------
-	
-	;-------------------------------------------------------------------------------------
+	;----------------------------------------------------------------------------
 	; Draw horizontal orange divider below the name and types (cols 1..18, row 11)
 	hlcoord 1, 11
 	ld bc, 19
 	ld a, $4e
-	call ByteFill
-	;-------------------------------------------------------------------------------------
+	call ByteFill;----------------------------------------------------------------------------
 	
 	; If viewing UNOWN, show active letter after "UNOWN" and draw caught Poké Balls above A-Z
 	; Print "FORMS" label on the right side of the nameplate banner (col 13, row 9)
@@ -1514,27 +1610,68 @@ Pics_Page:
 	jr nz, .unown_caught_tracker_loop
 	jr .done_forms_box
 .not_unown_forms
+IF POKEDEX_PICS_DEBUG
+; Debug: Dump VRAM Bank 1 tiles into rows 12..16 (8 tiles per row)
+	ld a, [wPokedexStatus]
+	and %11100000
+	ld [wPokedexStatus], a
+	ld d, a ; starting tile ID ($00, $20, $40, ...)
+
+	hlcoord 1, 12
+	ld b, 4 ; 4 rows (rows 12..15: +00, +08, +10, +18)
+.vram_dump_row_loop
+	push bc
+	push hl
+
+	; Print 2-digit hex label ("00:")
+	ld a, d
+	swap a
+	and $0f
+	call .PrintHexNibble
+	ld [hli], a
+	ld a, d
+	and $0f
+	call .PrintHexNibble
+	ld [hli], a
+	ld a, ":"
+	ld [hli], a
+	inc hl ; 1 space
+
+	; Print 8 consecutive VRAM Bank 1 tiles
+	ld c, 8
+.vram_dump_tile_loop
+	ld a, d
+	ld [hl], a
+	push hl
+	push bc
+	ld bc, wAttrmap - wTilemap
+	add hl, bc
+	set 3, [hl]
+	pop bc
+	pop hl
+	inc hl
+	inc d
+	dec c
+	jr nz, .vram_dump_tile_loop
+
+	pop hl
+	ld bc, SCREEN_WIDTH
+	add hl, bc
+	pop bc
+	dec b
+	jr nz, .vram_dump_row_loop
+	jp .done_forms_box
+ELSE
 	hlcoord 3, 13
 	ld de, .no_other_forms_text
 	call PlaceString
+ENDC
 
 .done_forms_box
-
-
-	;-------------------------------------------------------------------------------------
+	;----------------------------------------------------------------------
 	; Draw the 2x2 footprint at (9, 3..10, 4) AFTER row 4 is cleared & tiles are loaded
 	call Pokedex_DrawFootprint
-	;-------------------------------------------------------------------------------------
-	
-	; Write 1 pure Color-0 (white) tile into VRAM Bank 1 at vTiles2 tile $7e
-	;ld a, $1
-	;ldh [rVBK], a
-	;ld hl, vTiles2 tile $7e
-	;ld bc, 16
-	;xor a
-	;call ByteFill
-	;xor a
-	;ldh [rVBK], a
+	;----------------------------------------------------------------------
 	
 	; Erase the short orange divider above the mini-icon (cols 8..12, row 5)
 	hlcoord 8, 5
@@ -1566,11 +1703,6 @@ Pics_Page:
 	ld [hli], a
 	ld [hli], a
 	
-	; Clear the entire 7x7 top-right area (cols 12..18, rows 1..7) so no divider or P.# tiles remain
-	;hlcoord 13, 1
-	;lb bc, 7, 6
-	;call ClearBox
-	
 	;Place 7x6 Backpic at (12, 2)
 	ld a, $00 ;$00 ;$20 ;30
 	ldh [hGraphicStartTile], a
@@ -1578,23 +1710,6 @@ Pics_Page:
 	lb bc, 7, 6
 	predef PlaceGraphic
 	
-	
-	;--------------------------------------------------------------------
-	; This is a white box to be drawn above the back sprite
-	; it only allows a 7x6 so this makes it 7x7 to match front
-	; This helps keep the back sprite height matching the front
-	
-	; Place 7x6 Backpic at (12, 2) (row 1 stays white $7f padding so total box is 7x7)
-	;ld a, $20
-	;ldh [hGraphicStartTile], a
-	; load the coordinates to start drawing the backpic Sprite
-	; This need to match exactly on engine/gfx/cgb_layouts.asm
-	;hlcoord 13, 2 ;1,9  (13,2 will be the final)
-	;lb bc, 7, 6   ;7x6 image to draw
-	;predef PlaceGraphic
-	;--------------------------------------------------------------------
-
-
 	; Restore shiny star icon if active
 	hlcoord 8, 1
 	ld a, [wPokedexShinyToggle]
@@ -1607,7 +1722,37 @@ Pics_Page:
 .shiny_done
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
-	call WaitBGMap
+	;call WaitBGMap
+
+	; Keep VRAM Bank 1 enabled on (13, 0) and (14, 0) for $50/$51 (> CRY)
+	hlcoord 13, 0, wAttrmap
+	set 3, [hl]
+	inc hl
+	set 3, [hl]
+
+IF POKEDEX_PICS_DEBUG
+; Force VRAM Bank 1 (bit 3) on cols 5..12 of rows 12..15 so the dump shows Bank 1!
+	hlcoord 5, 12, wAttrmap
+	ld b, 4
+.bank1_attr_row
+	ld c, 8
+.bank1_attr_col
+	set 3, [hl]
+	inc hl
+	dec c
+	jr nz, .bank1_attr_col
+	ld de, SCREEN_WIDTH - 8
+	add hl, de
+	dec b
+	jr nz, .bank1_attr_row
+ENDC
+
+	ld a, 2
+	ldh [hBGMapMode], a
+	call WaitBGMap2
+	ld a, 1
+	ldh [hBGMapMode], a
+	call WaitBGMap2
 
 	; Load Party Menu Mon Icon cleanly at bottom-right
 	ld a, [wStatsScreenFlags]
@@ -1629,7 +1774,25 @@ Pics_Page:
 	ld [wStatsScreenFlags], a
 	callfar PlaySpriteAnimations
 	farcall SetDexMonIconColor_NoShiny
+
+	;ldh a, [hJoyPressed]
+	;and A_BUTTON
+	;jr z, .skip_entry_cry
+	;call Pokedex_GetSelectedMon
+	;call PlayMonCry
+;.skip_entry_cry
 	ret
+
+IF POKEDEX_PICS_DEBUG
+.PrintHexNibble:
+	cp 10
+	jr c, .digit
+	add "A" - 10
+	ret
+.digit
+	add "0"
+	ret
+ENDC
 
 .LoadSafeBackpic:
 	ld a, BANK(sScratch)
@@ -3985,6 +4148,16 @@ Pokedex_GetSGBLayout:
 	ld b, a
 	call GetSGBLayout
 
+	; Keep VRAM Bank 1 enabled on (13, 0) and (14, 0) for ► CRY on PICS page
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	ret nz
+	hlcoord 13, 0, wAttrmap
+	set 3, [hl]
+	inc hl
+	set 3, [hl]
+	ret
+
 Pokedex_ApplyUsualPals:
 ; This applies the palettes used for most Pokédex screens.
 	ld a, $e4
@@ -4116,51 +4289,66 @@ Pokedex_LoadGFX:
 	ret
 
 Pokedex_LoadPageNums:
-; load pagenum tiles to vram1
-; lcd needs to be enabled or it will crash !!!
+; load pagenum & custom Pokédex UI tiles into VRAM Bank 1 (vTiles2)
+; LCD must be enabled before Request2bpp or the game will hang/crash!
 	ldh a, [rLCDC]
-	push af ; preserve the state of lcd for after we're done
+	push af ; preserve LCDC state to restore on exit
 	bit rLCDC_ENABLE, a
 	jr nz, .lcdalreadyon
 	call EnableLCD
 
 .lcdalreadyon
 	ld a, $1
-	ldh [rVBK], a
+	ldh [rVBK], a ; switch to VRAM Bank 1
+
+	; Load "(A)" prompt ($60) + "P.1"–"P.0" ($61–$6c) + horizontal orange divider ($6d)
 	ld de, Pokedex_PageNumTiles tile 0
 	ld hl, vTiles2 tile $60
-	lb bc, BANK(Pokedex_PageNumTiles), 14
+	lb bc, BANK(Pokedex_PageNumTiles), 14 ; tiles 0..13 -> VRAM Bank 1 $60..$6d
 	call Request2bpp
-; ; corner of box	
+
+; ; corner of box (unused)
 	; ld de, Pokedex_PageNumTiles tile 16
 	; ld hl, vTiles2 tile $6f
 	; lb bc, BANK(Pokedex_PageNumTiles), 1
 	; call Request2bpp
-; plain line	
+
+	; Load plain horizontal orange divider line into VRAM Bank 1 $4e
 	ld de, Pokedex_PageNumTiles tile 13
 	ld hl, vTiles2 tile $4e
-	lb bc, BANK(Pokedex_PageNumTiles), 1
+	lb bc, BANK(Pokedex_PageNumTiles), 1 ; tile 13 -> VRAM Bank 1 $4e
 	call Request2bpp
-; ; vertical line
+
+; ; vertical line (unused)
 ; 	ld de, Pokedex_PageNumTiles tile 15
 ; 	ld hl, vTiles2 tile $5a
 ; 	lb bc, BANK(Pokedex_PageNumTiles), 1
-; 	call Request2bpp	
-; single black tile at vram1 $7f
+; 	call Request2bpp
+
+	; Load solid black tile into VRAM Bank 1 $7f (used for blank/space background cells)
 	ld de, Pokedex_ExtraTiles tile 31
 	ld hl, vTiles2 tile $7f
-	lb bc, BANK(Pokedex_ExtraTiles), 1
+	lb bc, BANK(Pokedex_ExtraTiles), 1 ; tile 31 -> VRAM Bank 1 $7f
 	call Request2bpp
+
+	; Load secondary page-number digits (".5.6.7.0.9.+") into VRAM Bank 1 $70–$76
 	ld de, Pokedex_ExtraTiles tile 38
 	ld hl, vTiles2 tile $70
-	lb bc, BANK(Pokedex_ExtraTiles), 7
+	lb bc, BANK(Pokedex_ExtraTiles), 7 ; tiles 38..44 -> VRAM Bank 1 $70..$76
+	call Request2bpp
+
+	; Load "▶ CRY" button label (Row 1, Cols 4–5 of Pokedex_ExtraTiles) into VRAM Bank 1 $50–$51
+	ld de, Pokedex_ExtraTiles tile 19
+	ld hl, vTiles2 tile $50
+	lb bc, BANK(Pokedex_ExtraTiles), 2 ; tiles 24..25 -> VRAM Bank 1 $50..$51
 	call Request2bpp
 
 	ld a, $0
-	ldh [rVBK], a
+	ldh [rVBK], a ; switch back to VRAM Bank 0
 	pop af
-	ldh [rLCDC], a
+	ldh [rLCDC], a ; restore original LCDC state
 	ret
+
 
 Pokedex_LoadInversedFont:
 	ld a, 1
