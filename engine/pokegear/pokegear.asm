@@ -3033,9 +3033,34 @@ Pokedex_GetArea:
 	call TownMapPals
 	hlbgcoord 0, 0
 	call TownMapBGUpdate
-	ld b, SCGB_POKEGEAR_PALS
+	
+		ld b, SCGB_POKEGEAR_PALS
 	call GetSGBLayout
 	call SetPalettes
+
+	; Load light-grey banner palette ONLY into unused BG Palette 7 ($0f) so map colors stay 100% vanilla!
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals2)
+	ldh [rSVBK], a
+
+	ld hl, .AreaTypeBannerPal7
+	ld de, wBGPals1 palette 7
+	ld bc, 1 palettes
+	call CopyBytes
+
+	ld hl, .AreaTypeBannerPal7
+	ld de, wBGPals2 palette 7
+	ld bc, 1 palettes
+	call CopyBytes
+
+	pop af
+	ldh [rSVBK], a
+
+	ld a, $1
+	ldh [hCGBPalUpdate], a
+	call DelayFrame
+
 	xor a
 	ldh [hBGMapMode], a
 
@@ -3336,10 +3361,10 @@ Pokedex_GetArea:
 	lb bc, BANK(@), 1
 	call Request2bpp
 
-	; 3. Set VRAM Bank 1 attribute ($08) across cols 1..18 on row 2
+	; 3. Set VRAM Bank 1 + Palette 7 ($0f) across cols 1..18 on row 2
 	ld hl, wStringBuffer1
 	ld bc, 16
-	ld a, $08
+	ld a, $0f ; VRAM Bank 1, Palette 7
 	call ByteFill
 
 	ld a, $1
@@ -3361,10 +3386,50 @@ Pokedex_GetArea:
 	hlbgcoord 3, 2, vBGMap1
 	lb bc, BANK(@), 1
 	call Request2bpp
+
+	; Update Palette 7's text color (Color 3) to match the active mode (0..4)
+	ld a, [wPokedexStatus]
+	ld e, a
+	ld d, 0
+	ld hl, .AreaTypeModeColors
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld c, a
+	ld b, [hl]
+
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals2)
+	ldh [rSVBK], a
+	ld a, c
+	ld [wBGPals1 palette 7 + 6], a
+	ld [wBGPals2 palette 7 + 6], a
+	ld a, b
+	ld [wBGPals1 palette 7 + 7], a
+	ld [wBGPals2 palette 7 + 7], a
+	pop af
+	ldh [rSVBK], a
+
+	ld a, $1
+	ldh [hCGBPalUpdate], a
 	call DelayFrame
 	xor a
 	ldh [rVBK], a
 	ret
+
+.AreaTypeBannerPal7:
+	RGB 28, 31, 20
+	RGB 28, 28, 28
+	RGB 24, 24, 24
+	RGB 00, 18, 00
+
+.AreaTypeModeColors:
+	RGB 00, 18, 00 ; 0: GRASS OR CAVE (Green)
+	RGB 00, 08, 28 ; 1: SURFING       (Blue)
+	RGB 16, 08, 00 ; 2: OLD ROD       (Brown)
+	RGB 24, 02, 02 ; 3: GOOD ROD      (Red)
+	RGB 17, 00, 26 ; 4: SUPER ROD     (Purple)
 
 .AreaTypeTileLists:
 	dw .Tiles_GrassCave
