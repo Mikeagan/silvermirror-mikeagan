@@ -2,6 +2,7 @@ ContestSafariMonsChallenge:
 	;   %, species,   min, max
 
 	map_id NATIONAL_PARK_BUG_CONTEST
+ContestMonsChallenge::
 .NationalPark
 	table_width 4, .NationalPark
 ; default (all times)
@@ -49,8 +50,9 @@ ContestSafariMonsChallenge:
 	db  5, SCYTHER,    13, 16
 	db  5, PINSIR,     13, 16
 	assert_table_length 30
-	
+
 	map_id SAFARI_ZONE_AREA_1 ; FIELD ;GEN2
+SafariMonsChallenge::
 .Safari1
 	table_width 4, .Safari1
 ; morning

@@ -395,14 +395,14 @@ Pokedex_UpdateDexEntryScreen:
 .do_menu_action
 	ld a, [wDexArrowCursorPosIndex]
 	cp 5 ; PICS tab
-	jr nz, .normal_menu_action
+	jp nz, .normal_menu_action
 	ld a, [wPokedexEntryType]
 	cp DEXENTRY_PICS
 	jr nz, .normal_menu_action
 	call Pokedex_GetSelectedMon
 	cp UNOWN
 IF POKEDEX_PICS_DEBUG
-	jr nz, .cycle_vram_dump
+	jp nz, .cycle_vram_dump
 ELSE
 	jr nz, .normal_menu_action
 ENDC
@@ -464,7 +464,7 @@ IF POKEDEX_PICS_DEBUG
 	add $20
 	and %11100000
 	ld [wPokedexStatus], a
-	jp Pics_Page
+	jp Pics_Page.keep_unown_form
 ENDC
 	
 	
@@ -474,14 +474,8 @@ ENDC
 	call Pokedex_LoadPointer
 	jp hl
 
-	
 .start_pressed
-	ld a, [wPokedexEntryType]
-	cp DEXENTRY_PICS
-	jp nz, Area_Page_map
-	call Pokedex_GetSelectedMon
-	call PlayMonCry
-	ret
+	jp Area_Page_map
 
 .return_to_prev_screen
 	ld a, [wLastVolume]
@@ -555,19 +549,19 @@ Pokedex_toggle_shininess_Entry:
 	call WaitBGMap
 
 	; Flush VRAM Bank 1 attribute on (13, 0) and (14, 0) for ► CRY on PICS page
-	ld a, [wPokedexEntryType]
-	cp DEXENTRY_PICS
-	jr nz, .not_pics_shiny
-	hlcoord 13, 0, wAttrmap
-	set 3, [hl]
-	inc hl
-	set 3, [hl]
-	ld a, 2
-	ldh [hBGMapMode], a
-	call WaitBGMap2
-	ld a, 1
-	ldh [hBGMapMode], a
-.not_pics_shiny
+;	ld a, [wPokedexEntryType]
+;	cp DEXENTRY_PICS
+;	jr nz, .not_pics_shiny
+;	hlcoord 13, 0, wAttrmap
+;	set 3, [hl]
+;	inc hl
+;	set 3, [hl]
+;	ld a, 2
+;	ldh [hBGMapMode], a
+;	call WaitBGMap2
+;	ld a, 1
+;	ldh [hBGMapMode], a
+;.not_pics_shiny
 
 	call Pokedex_toggle_shininess2
 	ret
@@ -604,15 +598,9 @@ Pokedex_toggle_shininess1:
 	set 0, [hl]
 	ret
 Pokedex_toggle_shininess2:
-; play sound based on setting
-	ld de, SFX_BUMP
-	ld a, [wPokedexShinyToggle]
-	bit 0, a
-	jr z, .got_sound
-	ld de, SFX_SHINE
-.got_sound
-	call PlaySFX
-	call WaitSFX
+; play the selected Pokemon's cry when toggling shininess
+	call Pokedex_GetSelectedMon
+	call PlayMonCry
 	ret
 
 Pokedex_ReinitDexEntryScreen:
@@ -716,20 +704,13 @@ Pokedex_ReinitDexEntryScreen:
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
 
-	; Keep VRAM Bank 1 enabled on (13, 0) and (14, 0) for ► CRY on PICS page
+	ld a, SCGB_POKEDEX
+	call Pokedex_GetSGBLayout
 	ld a, [wPokedexEntryType]
-	cp DEXENTRY_PICS
-	jr nz, .not_pics_reinit
-	hlcoord 13, 0, wAttrmap
-	set 3, [hl]
-	inc hl
-	set 3, [hl]
-	ld a, 2
-	ldh [hBGMapMode], a
-	call WaitBGMap2
-	ld a, 1
-	ldh [hBGMapMode], a
-.not_pics_reinit
+	cp DEXENTRY_AREA_NONE
+	jr c, .not_area_reinit
+	farcall ApplyAreaBlueMoonPalette
+.not_area_reinit
 
 	ld a, [wCurPartySpecies]
 	call PlayMonCry
@@ -873,6 +854,15 @@ Area_Page_map:
 	ld [wCurPartySpecies], a
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
+
+	ld a, SCGB_POKEDEX
+	call Pokedex_GetSGBLayout
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_AREA_NONE
+	jr c, .not_area_map_return
+	farcall ApplyAreaBlueMoonPalette
+.not_area_map_return
+	
 	ld a, [wPokedexEntryType]
 	cp DEXENTRY_EVO
 	jr nz, .not_evo_map_return
@@ -883,7 +873,26 @@ Area_Page_map:
 .not_evo_map_return
 	pop af
 	ld [wPrevDexEntryJumptableIndex], a ; same ram as wStatsScreenFlags
+	ld a, [wPokedexEntryType]
+	cp DEXENTRY_PICS
+	jr nz, .not_pics_map_return
+	xor a
+	ld [wPokedexEntryType], a
+	call Pics_Page
+.not_pics_map_return
 	ret
+
+;	ld a, [wPokedexEntryType]
+;	cp DEXENTRY_EVO
+;	jr nz, .not_evo_map_return
+;	ld a, [wPokedexEntryPageNum]
+;	dec a
+;	ld [wPokedexEntryPageNum], a
+;	call Evos_Page
+;.not_evo_map_return
+;	pop af
+;	ld [wPrevDexEntryJumptableIndex], a ; same ram as wStatsScreenFlags
+;	ret
 
 Evos_Page:
 	; Clean up if switching from PICS
@@ -1482,15 +1491,15 @@ Pics_Page:
 	ld [wTempSpecies], a
 	call .LoadSafeBackpic
 	
-	; Place "▶ CRY" using Pokedex_ExtraTiles ($50-$51 in VRAM Bank 1)
+	; Place "▶ MAP" using PokedexLZ ($5e-$60 in VRAM Bank 0)
 	hlcoord 13, 0
-	ld a, $50 ; > CRY 1 [VRAM 1]
+	ld a, $5e ; ►
 	ld [hli], a
-	inc a     ; $51, > CRY 2 [VRAM 1]
+	ld a, $5f ; MA
 	ld [hli], a
-	ld a, $58 ; curved text border, right at col 15
+	ld a, $60 ; P
 	ld [hli], a
-	ld [hl], $34 ; restore top border tile at col 16
+	ld [hl], $58 ; curved text border, right at col 16
 
 
 	; Clear the description area (rows 9..15)
@@ -1725,19 +1734,19 @@ ENDC
 	;call WaitBGMap
 
 	; Keep VRAM Bank 1 enabled on (13, 0) and (14, 0) for $50/$51 (> CRY)
-	hlcoord 13, 0, wAttrmap
-	set 3, [hl]
-	inc hl
-	set 3, [hl]
+	;hlcoord 13, 0, wAttrmap
+	;set 3, [hl]
+	;inc hl
+	;set 3, [hl]
 
 IF POKEDEX_PICS_DEBUG
-; Force VRAM Bank 1 (bit 3) on cols 5..12 of rows 12..15 so the dump shows Bank 1!
+; Force VRAM Bank 0 (clear bit 3) on cols 5..12 of rows 12..15 so the dump shows Bank 0 (pokedex.png)!
 	hlcoord 5, 12, wAttrmap
 	ld b, 4
 .bank1_attr_row
 	ld c, 8
 .bank1_attr_col
-	set 3, [hl]
+	res 3, [hl]
 	inc hl
 	dec c
 	jr nz, .bank1_attr_col
@@ -3358,13 +3367,13 @@ Pokedex_DrawFootprint:
 .pics_footprint
 	hlcoord 9, 3
 .draw
-	ld a, $6d ; $62
+	ld a, $6d
 	ld [hli], a
 	inc a
 	ld [hl], a
 	ld de, SCREEN_WIDTH - 1
 	add hl, de
-	ld a, $6f ; $64
+	ld a, $6f
 	ld [hli], a
 	inc a
 	ld [hl], a
@@ -4149,13 +4158,13 @@ Pokedex_GetSGBLayout:
 	call GetSGBLayout
 
 	; Keep VRAM Bank 1 enabled on (13, 0) and (14, 0) for ► CRY on PICS page
-	ld a, [wPokedexEntryType]
-	cp DEXENTRY_PICS
-	ret nz
-	hlcoord 13, 0, wAttrmap
-	set 3, [hl]
-	inc hl
-	set 3, [hl]
+;	ld a, [wPokedexEntryType]
+;	cp DEXENTRY_PICS
+;	ret nz
+;	hlcoord 13, 0, wAttrmap
+;	set 3, [hl]
+;	inc hl
+;	set 3, [hl]
 	ret
 
 Pokedex_ApplyUsualPals:
@@ -4240,7 +4249,7 @@ Pokedex_LoadAnyFootprint:
 
 	ld e, l
 	ld d, h
-	ld hl, vTiles2 tile $6d ; $62 is vanilla location for footprints
+	ld hl, vTiles2 tile $6d;$7c ; moved from $6d so $6d-$6f stay free for ► CRY
 	lb bc, BANK(Footprints), 4
 	call Request1bpp
 	ret
@@ -4338,10 +4347,10 @@ Pokedex_LoadPageNums:
 	call Request2bpp
 
 	; Load "▶ CRY" button label (Row 1, Cols 4–5 of Pokedex_ExtraTiles) into VRAM Bank 1 $50–$51
-	ld de, Pokedex_ExtraTiles tile 19
-	ld hl, vTiles2 tile $50
-	lb bc, BANK(Pokedex_ExtraTiles), 2 ; tiles 24..25 -> VRAM Bank 1 $50..$51
-	call Request2bpp
+;	ld de, Pokedex_ExtraTiles tile 19
+;	ld hl, vTiles2 tile $50
+;	lb bc, BANK(Pokedex_ExtraTiles), 2 ; tiles 24..25 -> VRAM Bank 1 $50..$51
+;	call Request2bpp
 
 	ld a, $0
 	ldh [rVBK], a ; switch back to VRAM Bank 0

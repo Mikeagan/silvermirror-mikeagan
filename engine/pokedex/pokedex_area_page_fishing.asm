@@ -263,6 +263,11 @@ Check_FishGroup_For_Current_Rod:
 	inc hl
 	inc hl
 	inc hl ; points to Super Rod pointer
+	ld a, [wChallengeMode]
+	bit GAME_CHALLENGE_MODE_F, a
+	jr z, .read_rod_ptr
+	inc hl
+	inc hl ; points to Super Rod 2 pointer (Gen 2 / Challenge Mode)
 
 .read_rod_ptr
 	ld a, BANK(FishGroups)

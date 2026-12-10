@@ -1,11 +1,11 @@
 # Pokémon Silver Mirror — Custom Mod (Mikeagan)
-**Base Version:** SM 1.2.2 | **Mod Version:** 33
+**Base Version:** SM 1.2.2 | **Mod Version:** 34
 
 A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a 6-tabbed Legacy Pokédex encyclopedia, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
 
 ---
 
-## Legacy Pokédex (`INFO` | `STAT` | `MOVES` | `AREA` | `EVO` | `PICS`) — Updated in Version 33
+## Legacy Pokédex (`INFO` | `STAT` | `MOVES` | `AREA` | `EVO` | `PICS`) — Updated in Version 34
 - **Main List**: Displays **`No. ###`** for the currently highlighted Pokémon alongside caught status indicators.
 - **`INFO`**: Displays species category, height, weight, and Pokédex entry lore across both `P.1` and `P.2` (including during new-catch Pokédex registration).
 - **`STAT`**: 4-page stat breakdown cycling cleanly from `P.1` to `P.4`:
@@ -14,9 +14,10 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
   - **Page 3**: Egg Cycles, Egg Groups, and Gender Ratio.
   - **Page 4**: Wild Held Items (`[23%]` common / `[ 2%]` rare, or `[100%]` when both item slots match).
 - **`MOVES`**: Lists Level-Up, Egg, and TM/HM/Move Tutor compatibility.
-- **`AREA`**: Displays complete encounter locations and Day/Night percentages across Johto/Kanto Grass, Swarms, Surfing, Fishing (**`OLD ROD`**, **`GOOD ROD`**, and **`SUPER ROD`** by route/city), Common/Rare Headbutt Trees, Rock Smash, Bug-Catching Contest, **Safari Zone (Areas 1–4)**, **All 4 Roamers** (`Raikou`, `Entei`, `Suicune`, `Mew` when active), Game Corner Prizes, NPC Trades, Special/Event Encounters (gated by event flags, including Mew at Vermilion Port prior to roaming), and Gift Pokémon.
+- **`AREA` & Interactive Nest Map (`START ► MAP`)**: Displays complete encounter locations and Day/Night percentages across Johto/Kanto Grass, Swarms, Surfing, Fishing (**`OLD ROD`**, **`GOOD ROD`**, and **`SUPER ROD`** by route/city), Common/Rare Headbutt Trees, Rock Smash, Bug-Catching Contest, **Safari Zone (Areas 1–4)**, **All 4 Roamers** (`Raikou`, `Entei`, `Suicune`, `Mew` when active), Game Corner Prizes, NPC Trades, Special/Event Encounters (gated by event flags, including Mew at Vermilion Port prior to roaming), and Gift Pokémon. Pressing **`START`** opens the Johto/Kanto Nest Map with a solid player marker, blinking category-specific nest icons (Grass/Cave, Surfing, and Fishing Rod), and **`SELECT`** cycling across color-coded **`GRASS OR CAVE`**, **`SURFING`**, **`OLD ROD`**, **`GOOD ROD`**, and **`SUPER ROD`** filters.
 - **`EVO`**: Displays the **`EVOLUTION TREE`** header and full evolution chains with animated party mini-sprites framed on crisp white backdrops, a **`▶`** selection cursor marking the current species, caught Poké Ball icons next to each caught evolution stage, and clear requirements (`LINK CORD/TRADE`, `HAPPINESS DAY`, `HAPPINESS NIGHT`, usable/held evolution items, and location-based evolutions).
-- **`PICS`**: Redesigned side-by-side showcase featuring the front sprite, centered Pokédex number (`No. ###`), footprint, framed animated party mini-sprite, and back sprite across the top row, above a full-width species name, type, and **`FORMS`** banner (`START ▶ CRY` and `SELECT ▶ SHINY` supported). For **Unown**, pressing **`A`** cycles live through all 26 forms (`UNOWN A`–`Z`) across the front sprite, mini-sprite, and back sprite while displaying a centered `A–M` / `N–Z` caught tracker with Poké Ball icons above every captured letter (`wUnownDex`); all other species display **`NO OTHER FORMS`**.
+- **`PICS`**: Redesigned side-by-side showcase featuring the front sprite, centered Pokédex number (`No. ###`), footprint, framed animated party mini-sprite, and back sprite across the top row, above a full-width species name, type, and **`FORMS`** banner (`START ► CRY` and `SELECT ► SHINY` supported). For **Unown**, pressing **`A`** cycles smoothly in-place through all 26 forms (`UNOWN A`–`Z`) across the front sprite, mini-sprite, and back sprite while displaying a centered `A–M` / `N–Z` caught tracker with Poké Ball icons above every captured letter (`wUnownDex`); all other species display **`NO OTHER FORMS`**.
+
 
 ---
 
@@ -99,6 +100,7 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 - **Classic Evo Mode**: A third starting mode keeping wild encounters and Kanto trainers restricted to the original 151 Pokémon pre-Elite Four, while permitting Gen 2 evolutions.
 - **Summary Screen DVs / Stat EXP Toggle**: Press `START` on the Pokémon summary screen to cycle between Current Stats, DVs, and Stat EXP in the party menu.
 - **Faster Egg Hatching**: Implement a held-item or ability-based bonus alongside a Day-Care Man dialogue option to check remaining Egg cycles and reduce steps by half.
-- **Pokédex AREA Tab Dynamic Encounter Tables & Town Map Fixes**: Dynamically switch between Classic and Alternate Gen 2 encounter tables (`SwarmGrassWildMonsAlt`, `SwarmWaterWildMonsAlt`, and `SUPER ROD2` / `TimeFishGroups`) based on active game mode, and fix Town Map / Area Map landmark cursor coordinates so every `AREA` location highlights accurately on the map.
+- **Pokédex AREA Tab Dynamic Alternate Encounter Tables**: Dynamically switch between Classic and Alternate Gen 2 encounter tables (`SwarmGrassWildMonsAlt`, `SwarmWaterWildMonsAlt`, and `SUPER ROD2` / `TimeFishGroups`) based on active game mode.
+
 
 

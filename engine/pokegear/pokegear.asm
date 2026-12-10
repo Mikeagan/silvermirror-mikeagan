@@ -3008,15 +3008,16 @@ Pokedex_GetArea:
 	lb bc, BANK(PokedexNestIconGFX), 3
 	call Request2bpp
 
-	; Load AreaTypeUIGFX (36 tiles) into VRAM Bank 1 vTiles2 $00..$23
+	; Load AreaTypeUIGFX (40 tiles, including Sun $26 & Moon $27) into VRAM Bank 1
 	ld a, $1
 	ldh [rVBK], a
 	ld de, AreaTypeUIGFX
 	ld hl, vTiles2 tile $00
-	lb bc, BANK(AreaTypeUIGFX), 36
+	lb bc, BANK(AreaTypeUIGFX), 40
 	call Get2bpp
 	xor a
 	ldh [rVBK], a
+
 
 	call .GetPlayerOrFastShipIcon
 	ld hl, vTiles0 tile $78
@@ -3094,8 +3095,11 @@ Pokedex_GetArea:
 	and A_BUTTON | B_BUTTON
 	jr nz, .a_b
 	ld a, [hl]
-	and SELECT
+	and START
 	jr nz, .cycle_area_type
+	ld a, [hl]
+	and SELECT
+	jr nz, .cycle_time_of_day
 	call .LeftRightInput
 	call .BlinkNestIcons
 
@@ -3105,11 +3109,17 @@ Pokedex_GetArea:
 
 .cycle_area_type
 	ld a, [wPokedexStatus]
+	ld b, a
+	and $f0 ; preserve time-of-day filter in upper nibble
+	ld c, a
+	ld a, b
+	and $0f ; extract mode (0..4)
 	inc a
 	cp 5
 	jr c, .set_area_type
 	xor a
 .set_area_type
+	or c
 	ld [wPokedexStatus], a
 	ld de, SFX_SWITCH_POKEMON
 	call PlaySFX
@@ -3117,6 +3127,28 @@ Pokedex_GetArea:
 	call .GetAndPlaceNest
 	jr .next
 
+.cycle_time_of_day
+	ld a, [wPokedexStatus]
+	ld b, a
+	and $0f ; preserve mode (0..4)
+	ld c, a
+	ld a, b
+	swap a
+	and $0f ; extract time filter (0=ALL, 1=DAY, 2=NITE)
+	inc a
+	cp 3
+	jr c, .set_time_of_day
+	xor a
+.set_time_of_day
+	swap a
+	or c
+	ld [wPokedexStatus], a
+	ld de, SFX_READ_TEXT_2
+	call PlaySFX
+	ld a, [wTownMapCursorLandmark]
+	call .GetAndPlaceNest
+	jr .next
+	
 .a_b
 	call ClearSprites
 	pop af
@@ -3251,10 +3283,10 @@ Pokedex_GetArea:
 	ld a, e
 	sub 4
 	ld [hli], a ; x
-	; Pick nest icon tile based on wPokedexStatus:
+	; Pick nest icon tile based on wPokedexStatus & $0f:
 	; 0 -> $7d (Grass/Cave), 1 -> $7f (Surfing), 2..4 -> $7e (Fishing Rod)
 	ld a, [wPokedexStatus]
-	and a
+	and $0f
 	ld b, $7d
 	jr z, .got_nest_tile
 	cp 1
@@ -3299,45 +3331,59 @@ Pokedex_GetArea:
 
 	
 .PlaceAreaTypeBanner:
-	; 1. Fill cols 1..18 on row 2 with solid grey ($0f in VRAM Bank 1)
-	; First set cols 1 and 18 via 16-byte buffer at (1, 2) and (3, 2)
+	; 1. Fill cols 1..18 in wStringBuffer1[0..17] with blank grey ($0b)
 	ld hl, wStringBuffer1
-	ld bc, 16
-	ld a, $0f ; solid grey background tile in AreaTypeUIGFX
+	ld bc, 18
+	ld a, $0b ; solid grey blank tile from end of SURFING
 	call ByteFill
 
-	ld de, wStringBuffer1
-	hlbgcoord 1, 2
-	lb bc, BANK(@), 1
-	call Request2bpp
-	ld de, wStringBuffer1
-	hlbgcoord 3, 2
-	lb bc, BANK(@), 1
-	call Request2bpp
-
-	ld de, wStringBuffer1
-	hlbgcoord 1, 2, vBGMap1
-	lb bc, BANK(@), 1
-	call Request2bpp
-	ld de, wStringBuffer1
-	hlbgcoord 3, 2, vBGMap1
-	lb bc, BANK(@), 1
-	call Request2bpp
-
-	; 2. Build centered "SELECT ▶ [6-TILE MODE LABEL]" in wStringBuffer1[3..12] (cols 4..13)
-	ld hl, wStringBuffer1 + 4
+	; Build "SELECT ▶" at wStringBuffer1[1..4] (cols 2..5)
+	ld hl, wStringBuffer1 + 1
 	ld [hl], $0c ; SEL
 	inc hl
 	ld [hl], $0d ; EC
 	inc hl
 	ld [hl], $0e ; T
 	inc hl
-	ld [hl], $10 ; ▶ right arrow (tile $10 in 144x16 sheet)
+	ld [hl], $0f ; ▶
 	inc hl
-	push hl
 
-	; Copy 6 tiles of the active mode label
+	; Sun/Moon indicator at wStringBuffer1[5..6] (cols 6..7)
 	ld a, [wPokedexStatus]
+	swap a
+	and $0f
+	and a
+	jr nz, .not_all_time
+	ld [hl], $26 ; Sun
+	inc hl
+	ld [hl], $27 ; Moon
+	jr .build_start_mode
+.not_all_time
+	cp 1
+	jr nz, .nite_icon_only
+	ld [hl], $26 ; Sun
+	inc hl
+	ld [hl], $0b ; blank grey
+	jr .build_start_mode
+.nite_icon_only
+	ld [hl], $27 ; Moon
+	inc hl
+	ld [hl], $0b ; blank grey
+
+.build_start_mode
+	; Build "START ▶" at wStringBuffer1[7..10] (cols 8..11)
+	ld hl, wStringBuffer1 + 7
+	ld [hl], $10 ; STA
+	inc hl
+	ld [hl], $11 ; RT
+	inc hl
+	ld [hl], $12 ; T
+	inc hl
+	ld [hl], $13 ; ▶
+
+	; Copy 6 tiles of active mode label into wStringBuffer1[11..16] (cols 12..17)
+	ld a, [wPokedexStatus]
+	and $0f
 	ld e, a
 	ld d, 0
 	ld hl, .AreaTypeTileLists
@@ -3346,24 +3392,25 @@ Pokedex_GetArea:
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
-	pop de
+	ld de, wStringBuffer1 + 11
 	ld bc, 6
 	call CopyBytes
 
-	; Copy cols 1..16 (16 bytes) to vBGMap0 (Kanto) and vBGMap1 (Johto)
+	; 2. Write tile indices to cols 1..18 on vBGMap0 (Kanto) and vBGMap1 (Johto)
+	xor a
+	ldh [rVBK], a
 	ld de, wStringBuffer1
 	hlbgcoord 1, 2
-	lb bc, BANK(@), 1
-	call Request2bpp
-
+	ld c, 18
+	call .CopyRow2Strip
 	ld de, wStringBuffer1
 	hlbgcoord 1, 2, vBGMap1
-	lb bc, BANK(@), 1
-	call Request2bpp
+	ld c, 18
+	call .CopyRow2Strip
 
-	; 3. Set VRAM Bank 1 + Palette 7 ($0f) across cols 1..18 on row 2
+	; 3. Write VRAM Bank 1 + Palette 7 ($0f) attributes to cols 1..18 on both maps
 	ld hl, wStringBuffer1
-	ld bc, 16
+	ld bc, 18
 	ld a, $0f ; VRAM Bank 1, Palette 7
 	call ByteFill
 
@@ -3371,65 +3418,59 @@ Pokedex_GetArea:
 	ldh [rVBK], a
 	ld de, wStringBuffer1
 	hlbgcoord 1, 2
-	lb bc, BANK(@), 1
-	call Request2bpp
-	ld de, wStringBuffer1
-	hlbgcoord 3, 2
-	lb bc, BANK(@), 1
-	call Request2bpp
-
+	ld c, 18
+	call .CopyRow2Strip
 	ld de, wStringBuffer1
 	hlbgcoord 1, 2, vBGMap1
-	lb bc, BANK(@), 1
-	call Request2bpp
-	ld de, wStringBuffer1
-	hlbgcoord 3, 2, vBGMap1
-	lb bc, BANK(@), 1
-	call Request2bpp
+	ld c, 18
+	call .CopyRow2Strip
 
-	; Update Palette 7's text color (Color 3) to match the active mode (0..4)
-	ld a, [wPokedexStatus]
-	ld e, a
-	ld d, 0
-	ld hl, .AreaTypeModeColors
-	add hl, de
-	add hl, de
-	ld a, [hli]
-	ld c, a
-	ld b, [hl]
-
+	; 4. Load Palette 7 (Grey banner + Orange Sun on Color 2 + Black text/Moon on Color 3)
 	ldh a, [rSVBK]
 	push af
 	ld a, BANK(wBGPals2)
 	ldh [rSVBK], a
-	ld a, c
-	ld [wBGPals1 palette 7 + 6], a
-	ld [wBGPals2 palette 7 + 6], a
-	ld a, b
-	ld [wBGPals1 palette 7 + 7], a
-	ld [wBGPals2 palette 7 + 7], a
+
+	ld hl, .AreaTypeBannerPal7
+	ld de, wBGPals1 palette 7
+	ld bc, 8
+	call CopyBytes
+	ld hl, .AreaTypeBannerPal7
+	ld de, wBGPals2 palette 7
+	ld bc, 8
+	call CopyBytes
+
 	pop af
 	ldh [rSVBK], a
 
 	ld a, $1
 	ldh [hCGBPalUpdate], a
-	call DelayFrame
 	xor a
 	ldh [rVBK], a
 	ret
 
-.AreaTypeBannerPal7:
-	RGB 28, 31, 20
-	RGB 28, 28, 28
-	RGB 24, 24, 24
-	RGB 00, 18, 00
 
-.AreaTypeModeColors:
-	RGB 00, 18, 00 ; 0: GRASS OR CAVE (Green)
-	RGB 00, 08, 28 ; 1: SURFING       (Blue)
-	RGB 16, 08, 00 ; 2: OLD ROD       (Brown)
-	RGB 24, 02, 02 ; 3: GOOD ROD      (Red)
-	RGB 17, 00, 26 ; 4: SUPER ROD     (Purple)
+
+.CopyRow2Strip:
+	di
+.wait_vblank
+	ldh a, [rSTAT]
+	and $02 ; LCD Mode 2/3 busy bit
+	jr nz, .wait_vblank
+	ld a, [de]
+	ld [hli], a
+	inc de
+	dec c
+	jr nz, .wait_vblank
+	ei
+	ret
+
+.AreaTypeBannerPal7:
+	RGB 00, 06, 31 ; Color 0 (White in PNG   -> Deep Royal Blue Moon)
+	RGB 20, 20, 20 ; Color 1 (Lt Grey in PNG -> Medium Grey Background)
+	RGB 31, 14, 00 ; Color 2 (Dk Grey in PNG -> Orange Sun)
+	RGB 00, 00, 00 ; Color 3 (Black in PNG   -> Crisp Black Text)
+
 
 .AreaTypeTileLists:
 	dw .Tiles_GrassCave
@@ -3440,9 +3481,11 @@ Pokedex_GetArea:
 
 .Tiles_GrassCave: db $00, $01, $02, $03, $04, $05
 .Tiles_Surfing:   db $06, $07, $08, $09, $0a, $0b
-.Tiles_OldRod:    db $1e, $1f, $20, $21, $22, $23
-.Tiles_GoodRod:   db $18, $19, $1a, $1b, $1c, $1d
-.Tiles_SuperRod:  db $12, $13, $14, $15, $16, $17
+.Tiles_OldRod:    db $20, $21, $22, $23, $24, $25
+.Tiles_GoodRod:   db $1a, $1b, $1c, $1d, $1e, $1f
+.Tiles_SuperRod:  db $14, $15, $16, $17, $18, $19
+
+
 
 
 

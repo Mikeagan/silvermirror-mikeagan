@@ -52,10 +52,19 @@ GetTimeDayOrNite:
 
 FindNest:
 ; Parameters:
-; d: 0 = Grass/Cave, 1 = Surfing, 2 = Old Rod, 3 = Good Rod, 4 = Super Rod
+; d: bits 0..3 = Mode (0=Grass/Cave, 1=Surfing, 2=Old Rod, 3=Good Rod, 4=Super Rod)
+;    bits 4..7 = Time Filter (0=All, 1=Day, 2=Nite)
 ; e: 0 = Johto, 1 = Kanto
 ; wNamedObjectIndex: species
+	ld a, d
+	swap a
+	and $0f
+	ld [wStatsScreenFlags], a ; 0 = All, 1 = Day, 2 = Nite
+	ld a, d
+	and $0f
+	ld d, a
 	push de
+	
 	call InitWildMonBank
 	hlcoord 0, 0
 	ld bc, SCREEN_WIDTH * SCREEN_HEIGHT
@@ -205,6 +214,11 @@ FindNest:
 	jr z, .got_rod_ptr
 	inc hl
 	inc hl
+	ld a, [wChallengeMode]
+	bit GAME_CHALLENGE_MODE_F, a
+	jr z, .got_rod_ptr
+	inc hl
+	inc hl ; Super Rod 2 pointer (Gen 2 / Challenge Mode)
 .got_rod_ptr
 	ld a, BANK(FishGroups)
 	call GetFarWord
@@ -251,11 +265,20 @@ FindNest:
 	ld e, a
 	pop bc
 	pop hl
+	ld a, [wStatsScreenFlags]
+	cp 2 ; NITE only -> skip Day species check
+	jr z, .check_nite_fish
 	ld a, [wNamedObjectIndex]
 	cp d
 	jr z, .fish_found
+.check_nite_fish
+	ld a, [wStatsScreenFlags]
+	cp 1 ; DAY only -> skip Night species check
+	jr z, .fish_next_slot
+	ld a, [wNamedObjectIndex]
 	cp e
 	jr z, .fish_found
+
 .fish_next_slot
 	ld a, c
 	cp 255
@@ -265,7 +288,6 @@ FindNest:
 .fish_found
 	scf
 	ret
-
 
 .FindGrass:
 	call GetNextWildMonDataByte
@@ -279,9 +301,37 @@ FindNest:
 	ld c, a
 	inc hl
 	inc hl
-	inc hl
-;	ld a, NUM_GRASSMON * 3
-	ld a, NUM_GRASSMON * 2 ; only day/nite encounter tables
+	inc hl ; HL now points to first Day slot (7 slots = 14 bytes, then 7 Night slots = 14 bytes)
+
+	ld a, [wStatsScreenFlags]
+	and a
+	jr z, .search_all_grass
+	cp 2
+	jr z, .search_nite_only
+
+	; Day only (first NUM_GRASSMON slots)
+	ld a, NUM_GRASSMON
+	call .SearchMapForMon
+	jr nc, .next_grass
+	ld [de], a
+	inc de
+	jr .next_grass
+
+.search_nite_only
+	; Skip Day slots (NUM_GRASSMON * 2 bytes), search Night slots
+	push bc
+	ld bc, NUM_GRASSMON * 2
+	add hl, bc
+	pop bc
+	ld a, NUM_GRASSMON
+	call .SearchMapForMon
+	jr nc, .next_grass
+	ld [de], a
+	inc de
+	jr .next_grass
+
+.search_all_grass
+	ld a, NUM_GRASSMON * 2 ; both Day and Night tables
 	call .SearchMapForMon
 	jr nc, .next_grass
 	ld [de], a
@@ -292,6 +342,7 @@ FindNest:
 	ld bc, GRASS_WILDDATA_LENGTH
 	add hl, bc
 	jr .FindGrass
+
 
 .FindWater:
 	call GetNextWildMonDataByte
