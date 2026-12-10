@@ -4,6 +4,16 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
+## Version 35 (Silver Mirror v1.2.2) - December 9, 2026
+### Oak's Lab Pokédex Seen Registration Aide & Unown Form A Default
+- **Oak's Lab Pokédex Seen Registration (`maps/OaksLab.asm`)**:
+  - Updated Prof. Oak's Aide in Pallet Town (`OaksAssistantScript` / `DebugFillPokedexSeen`) to register all **252 Pokémon** (including `MISSINGNO.`) as seen in the Pokédex regardless of game mode or Elite Four progress once the player receives the Pokédex.
+  - Added `CheckAllPokedexSeenAsm` so the Aide automatically reverts to normal dialogue once all 252 seen flags are registered, and polished `OaksAssistantOfferSeenText` and `OaksAssistantDeclinedText`.
+- **Unown Form A Default (`maps/OaksLab.asm`, `engine/pokedex/pokedex.asm`)**:
+  - Updated `Pokedex_LoadSelectedMonTiles` to fall back to **`UNOWN_A`** when `wFirstUnownSeen` is `0` so Unown renders cleanly before being encountered in the wild.
+
+---
+
 ## Version 34 (Silver Mirror v1.2.2) - December 9, 2026
 ### Dynamic Gen 1 / Gen 2 Encounter Switching, Nest Map Controls (`START` & `SELECT`), Blue Moon UI & Unified Pokédex Top Bar
 - **Dynamic Gen 1 / Gen 2 (`ChallengeMode`) Encounter Switching (`engine/pokedex/pokedex_area_page.asm`, `engine/pokedex/pokedex_area_page_fishing.asm`, `engine/overworld/wildmons.asm`)**:
