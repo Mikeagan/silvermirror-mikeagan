@@ -11,6 +11,51 @@ String_swarm_text:
 String_swarm_alt_text:
 	db "SWARM E4:  @"
 
+GetActiveGrassBank:
+	ld a, [wChallengeMode]
+	bit GAME_CHALLENGE_MODE_F, a
+	jr nz, .challenge
+	ld a, BANK(JohtoGrassWildMons)
+	ret
+.challenge
+	ld a, BANK(JohtoGrassWildMonsChallenge)
+	ret
+
+GetActiveWaterBank:
+	ld a, [wChallengeMode]
+	bit GAME_CHALLENGE_MODE_F, a
+	jr nz, .challenge
+	ld a, BANK(JohtoWaterWildMons)
+	ret
+.challenge
+	ld a, BANK(JohtoWaterWildMonsChallenge)
+	ret
+
+GetActiveContestTable:
+	ld a, [wChallengeMode]
+	bit GAME_CHALLENGE_MODE_F, a
+	jr nz, .challenge
+	ld hl, ContestMons
+	ld a, BANK(ContestMons)
+	ret
+.challenge
+	ld hl, ContestMonsChallenge
+	ld a, BANK(ContestMonsChallenge)
+	ret
+
+GetActiveSafariTable:
+	ld a, [wChallengeMode]
+	bit GAME_CHALLENGE_MODE_F, a
+	jr nz, .challenge
+	ld hl, SafariMons
+	ld a, BANK(SafariMons)
+	ret
+.challenge
+	ld hl, SafariMonsChallenge
+	ld a, BANK(SafariMonsChallenge)
+	ret
+
+
 Pokedex_DetailedArea:
 	xor a
 	ld [wCurDamage], a
@@ -30,6 +75,12 @@ Pokedex_DetailedArea:
 	call Pokedex_PrintPageNum
 	ld a, [wPokedexEntryType]
 
+	ld b, a
+	ld a, [wChallengeMode]
+	bit GAME_CHALLENGE_MODE_F, a
+	ld a, b
+	jr nz, .challenge_tables
+
 	ld hl, JohtoGrassWildMons
 	cp DEXENTRY_AREA_GRASS_JOHTO
 	jp z, .grass ; _johto
@@ -42,7 +93,7 @@ Pokedex_DetailedArea:
 	ld hl, SwarmGrassWildMonsAlt
 	cp DEXENTRY_AREA_GRASS_SWARM_ALT
 	jp z, .grass ; _swarm_alt
-	
+
 	ld hl, JohtoWaterWildMons
 	cp DEXENTRY_AREA_SURF_JOHTO
 	jp z, .surf
@@ -55,7 +106,36 @@ Pokedex_DetailedArea:
 	ld hl, SwarmWaterWildMonsAlt
 	cp DEXENTRY_AREA_SURF_SWARM_ALT
 	jp z, .surf
-	
+	jr .check_non_grass_water
+
+.challenge_tables
+	ld hl, JohtoGrassWildMonsChallenge
+	cp DEXENTRY_AREA_GRASS_JOHTO
+	jp z, .grass ; _johto
+	ld hl, KantoGrassWildMonsChallenge
+	cp DEXENTRY_AREA_GRASS_KANTO
+	jp z, .grass ; _kanto
+	ld hl, SwarmGrassWildMonsChallenge
+	cp DEXENTRY_AREA_GRASS_SWARM
+	jp z, .grass ; _swarm
+	ld hl, SwarmGrassWildMonsAltChallenge
+	cp DEXENTRY_AREA_GRASS_SWARM_ALT
+	jp z, .grass ; _swarm_alt
+
+	ld hl, JohtoWaterWildMonsChallenge
+	cp DEXENTRY_AREA_SURF_JOHTO
+	jp z, .surf
+	ld hl, KantoWaterWildMonsChallenge
+	cp DEXENTRY_AREA_SURF_KANTO
+	jp z, .surf
+	ld hl, SwarmWaterWildMonsChallenge
+	cp DEXENTRY_AREA_SURF_SWARM
+	jp z, .surf
+	ld hl, SwarmWaterWildMonsAltChallenge
+	cp DEXENTRY_AREA_SURF_SWARM_ALT
+	jp z, .surf
+
+.check_non_grass_water
 	cp DEXENTRY_AREA_OLD_ROD
 	jp z, .rods
 	cp DEXENTRY_AREA_GOOD_ROD
@@ -90,6 +170,7 @@ Pokedex_DetailedArea:
 
 	cp DEXENTRY_AREA_GIFTMONS
 	jp z, .giftmons
+
 	
 	; loop back around as if we are arriving for the first time, creating a closed-loop rotation
 .first
@@ -175,24 +256,83 @@ Pokedex_DetailedArea:
 	cp -1 ; -1 means we skipped, ;;;; 0 is normal
 	jp z, .checkpoint
 ; .done
+	call ApplyAreaBlueMoonPalette
 	xor a
 	ret
 .none_found_text:
 	db "NOT LOCATED@"
 
+ApplyAreaBlueMoonPalette::
+	; 1. Load BG Palette 7: Black bg, White text, Royal Blue accent (Color 2)
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+	ld hl, .AreaBlueMoonPal7
+	ld de, wBGPals1 palette 7
+	ld bc, 8
+	call CopyBytes
+	ld hl, .AreaBlueMoonPal7
+	ld de, wBGPals2 palette 7
+	ld bc, 8
+	call CopyBytes
+	pop af
+	ldh [rSVBK], a
+
+	; 2. Scan wTilemap rows 9..15 (7 rows = 140 tiles) for Moon tile ($6c)
+	;    and assign Palette 7 ($07) in wAttrmap (preserving any VRAM bank bit)
+	hlcoord 0, 9
+	ld bc, SCREEN_WIDTH * 7
+.scan_loop
+	ld a, [hl]
+	cp $6c
+	jr nz, .next_tile
+	push hl
+	ld de, wAttrmap - wTilemap
+	add hl, de
+	ld a, [hl]
+	and $f8 ; preserve VRAM bank bit (bit 3) and priority/flip bits
+	or $07  ; set BG Palette 7
+	ld [hl], a
+	pop hl
+.next_tile
+	inc hl
+	dec bc
+	ld a, b
+	or c
+	jr nz, .scan_loop
+
+	ld a, $1
+	ldh [hCGBPalUpdate], a
+	call WaitBGMap2
+	ret
+
+.AreaBlueMoonPal7:
+	RGB 00, 00, 00 ; Color 0: Black background
+	RGB 04, 14, 31 ; Color 1: Royal Blue Moon (matches Nest Map)
+	RGB 04, 14, 31 ; Color 2: Royal Blue Moon
+	RGB 00, 00, 00 ; Color 3: Black
+
+
 Dex_FindFirstList:
 ; contest, trees(+rocks), grass swarm, grass, rods, water surf, surf
 ; grass, grass swarm, contest, trees(+rocks), surf, surf swarm, rods
+	ld a, [wChallengeMode]
+	bit GAME_CHALLENGE_MODE_F, a
+	jp nz, .find_first_challenge
+
 	ld hl, JohtoGrassWildMons
 	ld a, BANK(JohtoGrassWildMons)
 	call Dex_Check_Grass
 	and a
 	jp z, .grass_johto
+
 	ld hl, KantoGrassWildMons
 	ld a, BANK(KantoGrassWildMons)
 	call Dex_Check_Grass
 	and a
 	jp z, .grass_kanto
+
 	ld hl, SwarmGrassWildMons
 	ld a, BANK(SwarmGrassWildMons)
 	call Dex_Check_Grass
@@ -228,7 +368,58 @@ Dex_FindFirstList:
 	call Dex_Check_Surf
 	and a
 	jp z, .surf_swarm_alt
-	
+	jr .find_first_rods
+
+.find_first_challenge
+	ld hl, JohtoGrassWildMonsChallenge
+	ld a, BANK(JohtoGrassWildMonsChallenge)
+	call Dex_Check_Grass
+	and a
+	jp z, .grass_johto
+
+	ld hl, KantoGrassWildMonsChallenge
+	ld a, BANK(KantoGrassWildMonsChallenge)
+	call Dex_Check_Grass
+	and a
+	jp z, .grass_kanto
+
+	ld hl, SwarmGrassWildMonsChallenge
+	ld a, BANK(SwarmGrassWildMonsChallenge)
+	call Dex_Check_Grass
+	and a
+	jp z, .grass_swarm
+
+	ld hl, SwarmGrassWildMonsAltChallenge
+	ld a, BANK(SwarmGrassWildMonsAltChallenge)
+	call Dex_Check_Grass
+	and a
+	jp z, .grass_swarm_alt
+
+	ld hl, JohtoWaterWildMonsChallenge
+	ld a, BANK(JohtoWaterWildMonsChallenge)
+	call Dex_Check_Surf
+	and a
+	jp z, .surf_johto
+
+	ld hl, KantoWaterWildMonsChallenge
+	ld a, BANK(KantoWaterWildMonsChallenge)
+	call Dex_Check_Surf
+	and a
+	jp z, .surf_kanto
+
+	ld hl, SwarmWaterWildMonsChallenge
+	ld a, BANK(SwarmWaterWildMonsChallenge)
+	call Dex_Check_Surf
+	and a
+	jp z, .surf_swarm
+
+	ld hl, SwarmWaterWildMonsAltChallenge
+	ld a, BANK(SwarmWaterWildMonsAltChallenge)
+	call Dex_Check_Surf
+	and a
+	jp z, .surf_swarm_alt
+
+.find_first_rods
 	call Dex_Check_OldRod
 	and a
 	jp z, .old_rod
@@ -401,7 +592,7 @@ Print_area_entry:
 	pop bc ; c = current print line
 	pop hl ; pointer to map group/num
 	push bc
-	ld a, BANK(JohtoGrassWildMons)
+	call GetActiveGrassBank
 	call GetFarWord
 	pop bc
 	ld d, h
@@ -438,7 +629,7 @@ Pokedex_DetailedArea_grass:
 	; need to preserve Wildmon Index
 	ld a, [wPokedexStatus]; wildmon entry index
 	push af ; wildmon index
-	ld a, BANK(JohtoGrassWildMons) ; same bank for all 3 thankfully
+	call GetActiveGrassBank ; same bank for all 3 thankfully
 	call Dex_Check_Grass ; since we automatically roll into the next category, we need to check if there's even anything there for us again
 	ld b, a ; placeholder for a
 	pop af ; wildmon index
@@ -490,7 +681,7 @@ Pokedex_DetailedArea_grass:
 	push bc ; printed line count
 	push hl ; points to map group/num
 .landmark_loop
-	ld a, BANK(JohtoGrassWildMons)
+	call GetActiveGrassBank
 	call GetFarWord
 	pop hl  ; points to map group/num
 	pop bc ; line counter
@@ -537,7 +728,7 @@ Pokedex_DetailedArea_grass:
 	ld c, GRASS_WILDDATA_LENGTH
 	add hl, bc
 	; check to see if there is a next entry
-	ld a, BANK(JohtoGrassWildMons)
+	call GetActiveGrassBank
 	call GetFarByte ; ***hl is preserved***
 	pop bc ; line counter in c
 	cp -1 ; if we've printed a 3rd entry, this doesn't get checked
@@ -586,7 +777,7 @@ Pokedex_Parse_grass:
 	ld b, 0 ; for calcing encounter %
 	push bc ; % and NUM_GRASSMON
 .map_loop
-	ld a, BANK(JohtoGrassWildMons)
+	call GetActiveGrassBank
 	call GetFarByte
 	; a is species
 	inc hl ; pointing to next mon lvl
@@ -650,7 +841,7 @@ Grass_check_any_remaining:
 	ld c, GRASS_WILDDATA_LENGTH
 	add hl, bc
 .check_next
-	ld a, BANK(JohtoGrassWildMons)
+	call GetActiveGrassBank
 	call GetFarByte ; hl is preserved
 	cp -1
 	jr nz, .landmark_loop
@@ -714,7 +905,7 @@ Pokedex_DetailedArea_surf:
 	; need to preserve Wildmon Index
 	ld a, [wPokedexStatus]; wildmon entry index
 	push af ; wildmon index
-	ld a, BANK(JohtoWaterWildMons) ; same bank for all 3 thankfully
+	call GetActiveWaterBank ; same bank for all 3 thankfully
 	call Dex_Check_Surf ; since we automatically roll into the next category, we need to check if there's even anything there for us again
 	ld b, a ; placeholder for a
 	pop af ; wildmon index
@@ -767,7 +958,7 @@ Pokedex_DetailedArea_surf:
 	push bc ; printed line count
 	push hl ; points to map group/num
 .landmark_loop
-	ld a, BANK(JohtoWaterWildMons)
+	call GetActiveWaterBank
 	call GetFarWord
 	pop hl  ; points to map group/num
 	pop bc ; line counter
@@ -804,7 +995,7 @@ Pokedex_DetailedArea_surf:
 	ld c, WATER_WILDDATA_LENGTH
 	add hl, bc
 	; check to see if there is a next entry
-	ld a, BANK(JohtoWaterWildMons)
+	call GetActiveWaterBank
 	call GetFarByte ; ***hl is preserved***
 	pop bc ; line counter in c
 	cp -1 ; if we've printed a 3rd entry, this doesn't get checked
@@ -847,7 +1038,7 @@ Pokedex_Parse_surf:
 	; 60%, 30%, 10%
 	push bc ; % and NUM_WATERMON
 .map_loop
-	ld a, BANK(JohtoWaterWildMons)
+	call GetActiveWaterBank
 	call GetFarByte ; bkup hl and change to getfarword for pk16?
 	; a is species
 	inc hl ; pointing to next mon lvl
@@ -887,7 +1078,7 @@ Surf_check_any_remaining:
 	push bc
 	push hl
 .landmark_loop
-	ld a, BANK(JohtoWaterWildMons)
+	call GetActiveWaterBank
 	call GetFarWord
 	pop hl  ; points to map group/num
 	pop bc ; line counter
@@ -912,7 +1103,7 @@ Surf_check_any_remaining:
 	add hl, bc
 	pop bc ; print counter
 	; check to see if there is a next entry
-	ld a, BANK(JohtoWaterWildMons)
+	call GetActiveWaterBank
 	call GetFarByte ; hl is preserved
 	cp -1
 	jr z, .reached_end
@@ -963,7 +1154,7 @@ IsGrassEntryDummy:
 	push hl
 	inc hl
 	inc hl ; point to morning encounter rate byte
-	ld a, BANK(JohtoGrassWildMons)
+	call GetActiveGrassBank
 	call GetFarByte
 	and a
 	pop hl
@@ -984,7 +1175,7 @@ Dex_Check_Grass:
 	inc hl ; should now point to lvl of encounter slot
 	inc hl ; now pointing to species
 	inc hl
-	ld a, BANK(JohtoGrassWildMons)
+	call GetActiveGrassBank
 	call Pokedex_LookCheck_grass
 	and a
 	jr z, .found
@@ -995,7 +1186,7 @@ Dex_Check_Grass:
 	ld c, GRASS_WILDDATA_LENGTH
 	add hl, bc
 	; check to see if there is a next entry
-	ld a, BANK(JohtoGrassWildMons)
+	call GetActiveGrassBank
 	call GetFarByte ; hl is preserved
 	cp -1
 	ret z
@@ -1057,7 +1248,7 @@ Dex_Check_Surf:
 	inc hl ; should now point to lvl of encounter slot
 	inc hl ; now pointing to species
 	inc hl
-	ld a, BANK(JohtoWaterWildMons)
+	call GetActiveWaterBank
 	; ld a, BANK(KantoWaterWildMons)
 	call Pokedex_LookCheck_surf
 	and a
@@ -1068,7 +1259,7 @@ Dex_Check_Surf:
 	ld c, WATER_WILDDATA_LENGTH
 	add hl, bc
 	; check to see if there is a next entry
-	ld a, BANK(JohtoWaterWildMons)
+	call GetActiveWaterBank
 	call GetFarByte ; hl is preserved
 	cp -1
 	;jr z, .reached_end
@@ -1119,11 +1310,13 @@ Pokedex_LookCheck_surf:
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; BUG CATCHING CONTEST ;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 Dex_Check_bugcontest:
-	ld hl, ContestMons
+	call GetActiveContestTable
 	ld b, 30 ; 10 Morn + 10 Day + 10 Nite entries in ContestMons
 .loop
 	inc hl
-	ld a, BANK(ContestMons)
+	push hl
+	call GetActiveContestTable
+	pop hl
 	call GetFarByte
 	ld c, a ; pokemon species
 	ld a, [wCurSpecies]
@@ -1168,7 +1361,7 @@ Pokedex_DetailedArea_bugcontest:
 	ld de, .String_Saturday
 	call PlaceString
 
-	ld hl, ContestMons
+	call GetActiveContestTable
 	call .CalcContestRates ; returns D = Morn%, E = Day%, B = Nite%
 	ld a, d
 	or e
@@ -1214,11 +1407,15 @@ Pokedex_DetailedArea_bugcontest:
 .CheckEntry:
 	push bc
 	push de
-	ld a, BANK(ContestMons)
+	push hl
+	call GetActiveContestTable
+	pop hl
 	call GetFarByte ; % chance
 	ld d, a
 	inc hl
-	ld a, BANK(ContestMons)
+	push hl
+	call GetActiveContestTable
+	pop hl
 	call GetFarByte ; species
 	inc hl
 	inc hl
@@ -1291,13 +1488,15 @@ BugContest_Print:
 
 
 Dex_Check_safari:
-	ld hl, SafariMons ; first entry of SAFARI_ZONE_AREA_1
+	call GetActiveSafariTable ; HL = SafariMons or SafariMonsChallenge
 	ld c, 4 ; 4 Safari Zone areas
 .area_loop
 	ld b, 30 ; 30 entries per area (10 Morn, 10 Day, 10 Nite)
 .entry_loop
 	inc hl ; species byte
-	ld a, BANK(SafariMons)
+	push hl
+	call GetActiveSafariTable
+	pop hl
 	call GetFarByte
 	ld d, a
 	ld a, [wCurSpecies]
@@ -1317,6 +1516,7 @@ Dex_Check_safari:
 .found
 	xor a
 	ret
+
 
 Pokedex_DetailedArea_safari:
 	call Dex_Check_safari
@@ -1409,7 +1609,7 @@ Pokedex_DetailedArea_safari:
 
 .GetAreaPtr:
 	; Input: C = area index (0..3). Output: HL = SafariMons + (C * 122)
-	ld hl, SafariMons
+	call GetActiveSafariTable
 	ld a, c
 	and a
 	ret z
@@ -1453,11 +1653,15 @@ Pokedex_DetailedArea_safari:
 .CheckEntry:
 	push bc
 	push de
-	ld a, BANK(SafariMons)
+	push hl
+	call GetActiveSafariTable
+	pop hl
 	call GetFarByte ; % chance
 	ld d, a
 	inc hl
-	ld a, BANK(SafariMons)
+	push hl
+	call GetActiveSafariTable
+	pop hl
 	call GetFarByte ; species
 	inc hl
 	inc hl
@@ -2229,6 +2433,9 @@ Dex_Check_eventmons:
 	cp c
 	jr nz, .skip_entry
 
+	cp MISSINGNO
+	jr z, .check_missingno_scene
+
 	; check event flag (skip if already triggered/obtained)
 	push hl ; pointing to species byte
 	inc hl ; now pointing to event flag
@@ -2241,6 +2448,12 @@ Dex_Check_eventmons:
 	ld a, c
 	pop hl ; restore pointer to species byte
 	and a
+	jr z, .found
+	jr .skip_entry
+
+.check_missingno_scene
+	ld a, [wCinnabarIslandSceneID]
+	cp SCENE_CINNABARISLAND_MISSINGNO
 	jr z, .found
 
 .skip_entry
@@ -2255,7 +2468,7 @@ Dex_Check_eventmons:
 	ld a, 1
 	ret
 
-	Pokedex_DetailedArea_eventmons:
+Pokedex_DetailedArea_eventmons:
 	; 'hl' is EventWildMons/GiftMons
 	ld bc, 7 ; specialencounter is 7 bytes, need to check for -1
 	ld a, [wPokedexStatus] ; wildmon index
@@ -2271,6 +2484,9 @@ Dex_Check_eventmons:
 	cp c
 	jr nz, .notfound
 
+	cp MISSINGNO
+	jr z, .check_missingno_scene
+
 	; check event flag (skip if already triggered/obtained)
 	push hl ; pointing to species byte
 	inc hl ; now pointing to event flag
@@ -2284,7 +2500,14 @@ Dex_Check_eventmons:
 	pop hl ; restore pointer to species byte
 	and a
 	jr nz, .notfound
+	jr .show_entry
 
+.check_missingno_scene
+	ld a, [wCinnabarIslandSceneID]
+	cp SCENE_CINNABARISLAND_MISSINGNO
+	jr nz, .notfound
+
+.show_entry
 	; get map name
 	inc hl
 	inc hl
@@ -2331,6 +2554,7 @@ Dex_Check_eventmons:
 	; page number is currently in a
 	xor a ; to ensure a isnt actually returned at -1. 0 is for normal
 	ret
+
 
 
 Dex_Print_EventMon_Info:

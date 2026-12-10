@@ -136,7 +136,7 @@ KantoWaterWildMonsChallenge:
 	db 15, HORSEA     ; 30
 	db 15, TENTACOOL  ; 10
 	db 16, MANTINE    ; 10
-;	end_water_wildmons
+	end_water_wildmons
 
 	def_water_wildmons VIRIDIAN_CITY ;GEN2
 	db 6 percent ; encounter rate
