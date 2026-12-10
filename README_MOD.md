@@ -103,7 +103,5 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 - **Classic Evo Mode**: A third starting mode keeping wild encounters and Kanto trainers restricted to the original 151 Pokémon pre-Elite Four, while permitting Gen 2 evolutions.
 - **Summary Screen DVs / Stat EXP Toggle**: Press `START` on the Pokémon summary screen to cycle between Current Stats, DVs, and Stat EXP in the party menu.
 - **Faster Egg Hatching**: Implement a held-item or ability-based bonus alongside a Day-Care Man dialogue option to check remaining Egg cycles and reduce steps by half.
-- **Pokédex AREA Tab Dynamic Alternate Encounter Tables**: Dynamically switch between Classic and Alternate Gen 2 encounter tables (`SwarmGrassWildMonsAlt`, `SwarmWaterWildMonsAlt`, and `SUPER ROD2` / `TimeFishGroups`) based on active game mode.
-
 
 
