@@ -4197,6 +4197,10 @@ Pokedex_LoadSelectedMonTiles:
 	jr nz, .keep_unown_letter
 .default_unown
 	ld a, [wFirstUnownSeen]
+	and a
+	jr nz, .got_default_unown
+	ld a, UNOWN_A
+.got_default_unown
 	ld [wUnownLetter], a
 .keep_unown_letter
 	ld a, [wTempSpecies]
