@@ -139,6 +139,8 @@ _ResetWRAM:
 	xor a
 	ld [wCurBox], a
 	ld [wSavedAtLeastOnce], a
+	ld a, SAVE_FORMAT_V36_LEGACY
+	ld [wSaveFormatVersion], a
 
 	newfarcall InitializeBoxes
 

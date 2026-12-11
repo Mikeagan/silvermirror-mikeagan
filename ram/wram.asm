@@ -1881,7 +1881,8 @@ wOptions2::
 ; bit 4: menu clock off/on
 ; bit 5: phys/spec split off/on
 	db
-	ds 2
+wSaveFormatVersion:: db ; 0/$FF = pre-V36 legacy, 1 = V36 legacy, 2 = V37+ modern EVs/IVs
+	ds 1
 wOptionsEnd::
 
 ; Time buffer, for counting the amount of time since
