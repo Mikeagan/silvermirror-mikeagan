@@ -428,6 +428,8 @@ ValidateSave:
 	jp CloseSRAM
 
 SaveOptions:
+	ld a, SAVE_FORMAT_V36_LEGACY
+	ld [wSaveFormatVersion], a
 	ld a, BANK(sOptions)
 	call OpenSRAM
 	ld hl, wOptions

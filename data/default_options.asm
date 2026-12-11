@@ -14,7 +14,7 @@ DefaultOptions:
 ; wOptions2: menu clock on
 	db 1 << MENU_CLOCK
 
-	db $00
-	db $00
+	db SAVE_FORMAT_V36_LEGACY ; wSaveFormatVersion
+	db 0 ; unused
 .End
 	assert DefaultOptions.End - DefaultOptions == wOptionsEnd - wOptions

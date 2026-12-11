@@ -10,6 +10,9 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
   - Updated `GivePoke` to call `Random` a second time before writing the low byte of `wPartyMon1ID` when a gift Pokémon is sent directly to the party, ensuring full 16-bit random OT IDs (`00000`–`65535`) instead of mirrored single-byte IDs (e.g., `$3A3A`).
 - **NPC Trade Stat Calculation (`engine/pokemon/move_mon.asm`)**:
   - Updated `ComputeNPCTrademonStats` to write the traded Pokémon's level to `wCurPartyLevel` instead of `MON_LEVEL` (ROM address `$001F`), ensuring NPC trade Pokémon immediately calculate accurate HP and stats for their actual level upon trade completion.
+  - **Save Format Version Marker (`ram/wram.asm`, `constants/misc_constants.asm`, `data/default_options.asm`, `engine/menus/intro_menu.asm`, `engine/menus/save.asm`)**:
+  - Added `wSaveFormatVersion` inside the existing `wOptions2` padding (preserving the 8-byte `wOptions` struct size) and defined `SAVE_FORMAT_V36_LEGACY` (`1`) and `SAVE_FORMAT_MODERN_STATS` (`2`).
+  - Stamped `SAVE_FORMAT_V36_LEGACY` by default on boot, new games (`_ResetWRAM`), and save writes (`SaveOptions`) to enable seamless one-time save migration in future updates.
 
 ---
 
