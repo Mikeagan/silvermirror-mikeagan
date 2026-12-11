@@ -1,4 +1,4 @@
-; GetOptionPointer.Pointers indexes
+; Page 1 option indexes (bit 7 = 0)
 	const_def
 	const OPT_TEXT_SPEED    ; 0
 	const OPT_BATTLE_SCENE  ; 1
@@ -7,9 +7,17 @@
 	const OPT_SOUND         ; 4 (Difficulty)
 	const OPT_MENU_CLOCK    ; 5
 	const OPT_FRAME         ; 6
-	const OPT_EXP_BOOST     ; 7
-	const OPT_CANCEL        ; 8
-DEF NUM_OPTIONS EQU const_value ; 9
+	const OPT_PAGE1_NEXT    ; 7
+	const OPT_PAGE1_CANCEL  ; 8
+DEF NUM_PAGE1_OPTIONS EQU const_value ; 9
+
+; Page 2 option indexes (bit 7 = 1)
+	const_def $80
+	const OPT_EXP_BOOST     ; $80
+	const OPT_GEN2_EVOS     ; $81
+	const OPT_PAGE2_PREV    ; $82
+	const OPT_PAGE2_CANCEL  ; $83
+DEF NUM_PAGE2_ITEMS EQU 4
 
 _Option:
 	call ClearJoypad
@@ -18,36 +26,10 @@ _Option:
 	push af
 	ld [hl], TRUE
 	call ClearBGPalettes
-	hlcoord 0, 0
-	ld b, SCREEN_HEIGHT - 2
-	ld c, SCREEN_WIDTH - 2
-	call Textbox
-	hlcoord 2, 1 ; Changed from 2, 2 to fit 8 options
-	ld de, StringOptions
-	call PlaceString
 	xor a
 	ld [wJumptableIndex], a
+	call Options_DrawPage
 
-; display the settings of each option when the menu is opened
-	ld c, NUM_OPTIONS - 2 ; omit frame type, the last option
-.print_text_loop
-	push bc
-	xor a
-	ldh [hJoyLast], a
-	call GetOptionPointer
-	pop bc
-	ld hl, wJumptableIndex
-	inc [hl]
-	dec c
-	jr nz, .print_text_loop
-	call UpdateFrame ; display the frame type
-	call Options_ExpBoost ; display EXP Boost ON/OFF immediately on menu open
-
-	xor a
-	ld [wJumptableIndex], a
-	inc a
-	ldh [hBGMapMode], a
-	call WaitBGMap
 	ld b, SCGB_DIPLOMA
 	call GetSGBLayout
 	call SetPalettes
@@ -76,7 +58,66 @@ _Option:
 	ldh [hInMenu], a
 	ret
 
-StringOptions:
+Options_DrawPage:
+	hlcoord 0, 0
+	ld b, SCREEN_HEIGHT - 2
+	ld c, SCREEN_WIDTH - 2
+	call Textbox
+
+	ld a, [wJumptableIndex]
+	bit 7, a
+	jr nz, .draw_page2
+
+; --- Page 1 ---
+	hlcoord 2, 1
+	ld de, StringOptionsPage1
+	call PlaceString
+
+	xor a
+	ld [wJumptableIndex], a
+	ld c, OPT_FRAME ; 6 items (indices 0..5: Text Speed through Menu Clock)
+.print_p1_loop
+	push bc
+	xor a
+	ldh [hJoyLast], a
+	call GetOptionPointer
+	pop bc
+	ld hl, wJumptableIndex
+	inc [hl]
+	dec c
+	jr nz, .print_p1_loop
+	call UpdateFrame ; display the frame type (index 6)
+	xor a
+	ld [wJumptableIndex], a
+	jr .finish_draw
+
+.draw_page2
+	hlcoord 2, 1
+	ld de, StringOptionsPage2
+	call PlaceString
+
+	ld a, OPT_EXP_BOOST
+	ld [wJumptableIndex], a
+	xor a
+	ldh [hJoyLast], a
+	call Options_ExpBoost
+
+	ld a, OPT_GEN2_EVOS
+	ld [wJumptableIndex], a
+	xor a
+	ldh [hJoyLast], a
+	call Options_Gen2Evos
+
+	ld a, OPT_EXP_BOOST
+	ld [wJumptableIndex], a
+
+.finish_draw
+	call Options_UpdateCursorPosition
+	ld a, 1
+	ldh [hBGMapMode], a
+	jp WaitBGMap
+
+StringOptionsPage1:
 	db "Text Speed<LF>"
 	db "        :<LF>"
 	db "Battle Animation<LF>"
@@ -91,26 +132,89 @@ StringOptions:
 	db "        :<LF>"
 	db "Frame Style<LF>"
 	db "        :TYPE<LF>"
-	db "EXP Boost:<LF>"
+	db "PAGE 1/2  (NEXT)<LF>"
 	db "CONFIRM@"
 
+StringOptionsPage2:
+	db "EXP Boost<LF>"
+	db "        :<LF>"
+	db "Early Gen 2 Evos<LF>"
+	db "        :<LF>"
+	db "<LF>"
+	db "<LF>"
+	db "<LF>"
+	db "<LF>"
+	db "<LF>"
+	db "<LF>"
+	db "<LF>"
+	db "<LF>"
+	db "<LF>"
+	db "<LF>"
+	db "PAGE 2/2  (PREV)<LF>"
+	db "CONFIRM@"
 
 GetOptionPointer:
-	jumptable .Pointers, wJumptableIndex
+	ld a, [wJumptableIndex]
+	bit 7, a
+	jr nz, .page2
+	jumptable .Pointers1, wJumptableIndex
 
-.Pointers:
-; entries correspond to OPT_* constants
+.Pointers1:
+; entries correspond to OPT_* constants (Page 1)
 	dw Options_TextSpeed
 	dw Options_BattleScene
 	dw Options_BattleStyle
 	dw Options_Phys_Spec
-;	dw Options_Sound
 	dw Options_Difficulty
-;	dw Options_Print
-	dw Options_MenuClock ;Options_MenuAccount
+	dw Options_MenuClock
 	dw Options_Frame
-	dw Options_ExpBoost
+	dw Options_NextPage
 	dw Options_Cancel
+
+.page2
+	and $7f
+	ld e, a
+	ld d, 0
+	ld hl, .Pointers2
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	jp hl
+
+.Pointers2:
+; entries correspond to OPT_* constants (Page 2)
+	dw Options_ExpBoost
+	dw Options_Gen2Evos
+	dw Options_PrevPage
+	dw Options_Cancel
+
+Options_NextPage:
+	ldh a, [hJoyPressed]
+	and A_BUTTON | D_RIGHT | D_LEFT
+	jr z, .done
+	ld de, SFX_READ_TEXT_2
+	call PlaySFX
+	ld a, OPT_EXP_BOOST
+	ld [wJumptableIndex], a
+	call Options_DrawPage
+.done
+	and a
+	ret
+
+Options_PrevPage:
+	ldh a, [hJoyPressed]
+	and A_BUTTON | D_RIGHT | D_LEFT
+	jr z, .done
+	ld de, SFX_READ_TEXT_2
+	call PlaySFX
+	xor a ; OPT_TEXT_SPEED
+	ld [wJumptableIndex], a
+	call Options_DrawPage
+.done
+	and a
+	ret
 
 	const_def
 	const OPT_TEXT_SPEED_FAST ; 0
@@ -670,13 +774,70 @@ Options_ExpBoost:
 	ld de, .Off
 
 .Display:
-	hlcoord 12, 15 ; Row 15 (right below Frame Style at 14)
+	hlcoord 11, 2 ; Page 2 row 2
 	call PlaceString
 	and a
 	ret
 
 .On:  db "ON @"
 .Off: db "OFF@"
+
+Options_Gen2Evos:
+	ld a, [wChallengeMode]
+	and a
+	jr z, .editable
+
+	; Locked ON in Gen 2 Mode or Post-Hall of Fame (replaces ":ON" on row 4)
+	bit GAME_CHALLENGE_MODE_F, a
+	ld de, .Gen2ModeNote
+	jr nz, .print_locked
+	ld de, .PostHOFNote
+.print_locked
+	hlcoord 2, 4
+	call PlaceString
+	and a
+	ret
+
+.editable
+	ld hl, wOptions2
+	ldh a, [hJoyPressed]
+	bit D_LEFT_F, a
+	jr nz, .LeftPressed
+	bit D_RIGHT_F, a
+	jr z, .NonePressed
+	bit GEN2_EVOS_OPT, [hl]
+	jr nz, .ToggleOff
+	jr .ToggleOn
+
+.LeftPressed:
+	bit GEN2_EVOS_OPT, [hl]
+	jr z, .ToggleOn
+	jr .ToggleOff
+
+.NonePressed:
+	bit GEN2_EVOS_OPT, [hl]
+	jr nz, .ToggleOn
+	jr .ToggleOff
+
+.ToggleOn:
+	set GEN2_EVOS_OPT, [hl] ; Bit 6 = 1 when ON
+	ld de, .On
+	jr .Display
+
+.ToggleOff:
+	res GEN2_EVOS_OPT, [hl] ; Bit 6 = 0 when OFF
+	ld de, .Off
+
+.Display:
+	hlcoord 11, 4 ; Page 2 row 4
+	call PlaceString
+	and a
+	ret
+
+.On:           db "ON @"
+.Off:          db "OFF@"
+.Gen2ModeNote: db "(GEN 2 MODE):ON@"
+.PostHOFNote:  db "   (POST-E4):ON@"
 
 
 Options_Cancel:
@@ -703,47 +864,62 @@ OptionsControl:
 
 .DownPressed:
 	ld a, [hl]
-	cp OPT_CANCEL ; maximum option index
-;	jr nz, .CheckMenuAccount
-	jr nz, .CheckMenuClock
-	ld [hl], OPT_TEXT_SPEED ; first option
+	bit 7, a
+	jr nz, .down_p2
+	cp OPT_PAGE1_CANCEL
+	jr nz, .inc
+	ld [hl], OPT_TEXT_SPEED
 	scf
 	ret
-
-
-;.CheckMenuAccount: ; I have no idea why this exists...
-;	cp OPT_MENU_ACCOUNT
-.CheckMenuClock: ; I have no idea why this exists...
-	cp OPT_MENU_CLOCK
-	jr nz, .Increase
-;	ld [hl], OPT_MENU_ACCOUNT
-	ld [hl], OPT_MENU_CLOCK
-
-.Increase:
+.down_p2
+	cp OPT_PAGE2_CANCEL
+	jr nz, .check_skip_gen2_down
+	ld [hl], OPT_EXP_BOOST
+	scf
+	ret
+.check_skip_gen2_down
+	cp OPT_EXP_BOOST
+	jr nz, .inc
+	ld a, [wChallengeMode]
+	and a
+	jr z, .inc
+	ld [hl], OPT_PAGE2_PREV
+	scf
+	ret
+.inc
 	inc [hl]
 	scf
 	ret
 
 .UpPressed:
 	ld a, [hl]
-
-; Another thing where I'm not sure why it exists
-	cp OPT_FRAME
-	jr nz, .NotFrame
-;	ld [hl], OPT_MENU_ACCOUNT
-	ld [hl], OPT_MENU_CLOCK
+	bit 7, a
+	jr nz, .up_p2
+	and a ; OPT_TEXT_SPEED
+	jr nz, .dec
+	ld [hl], OPT_PAGE1_CANCEL
 	scf
 	ret
-
-.NotFrame:
-	and a ; OPT_TEXT_SPEED, minimum option index
-	jr nz, .Decrease
-	ld [hl], NUM_OPTIONS ; decrements to OPT_CANCEL, maximum option index
-
-.Decrease:
+.up_p2
+	cp OPT_EXP_BOOST
+	jr nz, .check_skip_gen2_up
+	ld [hl], OPT_PAGE2_CANCEL
+	scf
+	ret
+.check_skip_gen2_up
+	cp OPT_PAGE2_PREV
+	jr nz, .dec
+	ld a, [wChallengeMode]
+	and a
+	jr z, .dec
+	ld [hl], OPT_EXP_BOOST
+	scf
+	ret
+.dec
 	dec [hl]
 	scf
 	ret
+
 
 
 Options_UpdateCursorPosition:
@@ -755,16 +931,48 @@ Options_UpdateCursorPosition:
 	add hl, de
 	dec c
 	jr nz, .loop
-	hlcoord 1, 1 ; Changed from 1, 2 so the first option cursor sits on row 1
-	ld bc, 2 * SCREEN_WIDTH
+
 	ld a, [wJumptableIndex]
-	cp OPT_CANCEL ; Check if the cursor is on CONFIRM (index 8)
-	jr nz, .not_cancel
-	hlcoord 1, 16 ; Place CONFIRM cursor on row 16 instead of jumping 2 rows to row 17
+	bit 7, a
+	jr nz, .cursor_p2
+
+; Page 1 cursor rows
+	cp OPT_PAGE1_NEXT
+	jr nz, .check_p1_cancel
+	hlcoord 1, 15
 	ld [hl], "▶"
 	ret
-
-.not_cancel
+.check_p1_cancel
+	cp OPT_PAGE1_CANCEL
+	jr nz, .p1_standard
+	hlcoord 1, 16
+	ld [hl], "▶"
+	ret
+.p1_standard
+	hlcoord 1, 1
+	ld bc, 2 * SCREEN_WIDTH
 	call AddNTimes
 	ld [hl], "▶"
 	ret
+
+.cursor_p2
+; Page 2 cursor rows
+	cp OPT_PAGE2_PREV
+	jr nz, .check_p2_cancel
+	hlcoord 1, 15
+	ld [hl], "▶"
+	ret
+.check_p2_cancel
+	cp OPT_PAGE2_CANCEL
+	jr nz, .p2_standard
+	hlcoord 1, 16
+	ld [hl], "▶"
+	ret
+.p2_standard
+	and $7f
+	hlcoord 1, 1
+	ld bc, 2 * SCREEN_WIDTH
+	call AddNTimes
+	ld [hl], "▶"
+	ret
+

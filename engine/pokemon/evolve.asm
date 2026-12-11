@@ -86,7 +86,11 @@ EvolveAfterBattle_MasterLoop:
 ; Check Mode, Check HOF
 	ld a, [wChallengeMode]
 	and a
-	jp z, .dont_evolve_2 ; z not active
+	jr nz, .do_gen_2_evos
+
+	ld a, [wOptions2]
+	bit GEN2_EVOS_OPT, a
+	jp z, .dont_evolve_2
 
 .do_gen_2_evos
 	ld a, b

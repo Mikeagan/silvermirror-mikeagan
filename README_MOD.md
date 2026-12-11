@@ -1,5 +1,5 @@
 # Pokémon Silver Mirror — Custom Mod (Mikeagan)
-**Base Version:** SM 1.2.2 | **Mod Version:** 35
+**Base Version:** SM 1.2.2 | **Mod Version:** 36
 
 A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a 6-tabbed Legacy Pokédex encyclopedia, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
 
@@ -21,10 +21,12 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 ---
 
 ## Quality of Life & Controls
+- **2-Page Options Menu & Early Gen 2 Evos Toggle**: Expanded the Options screen to two pages (`PAGE 1/2` and `PAGE 2/2`), moving **`EXP Boost`** to Page 2 alongside a new **`Early Gen 2 Evos`** toggle (`ON` / `OFF`) that lets Gen 1 Mode players evolve Pokémon into Gen 2+ stages before the Elite Four (automatically locked and annotated as `(GEN 2 MODE):ON` or `(POST-E4):ON` once unlocked).
+- **EXP Boost Option**: Added an **EXP Boost (`ON` / `OFF`)** toggle on Page 2 of the in-game Options menu that doubles all battle experience points earned when active.
+- **Save Format Version Marker (`wSaveFormatVersion`)**: Embedded a save version marker inside `wOptions2` padding (preserving save struct sizes) so Version 36 saves can be seamlessly migrated to the upcoming modern EV/IV system.
 - **Per-Form Wild Unown Captured Indicator**: During wild **Unown** encounters, the enemy HUD captured Poké Ball icon checks `wUnownDex` for that specific Unown letter (`A`–`Z`) rather than species-wide capture status, showing at a glance whether that form has already been caught.
 - **Dual Registered Key Items**: Assign two key items simultaneously from the Pack menu—**Tap `SELECT`** (`TAP.SEL`) to use the primary item, or **Hold `SELECT`** (`HOLD.SEL`) to use the secondary item. Selecting the same slot again unregisters the item.
 - **Upgraded Itemfinder**: When detecting a hidden item nearby, the player automatically turns toward the item's direction (and spins in place twice when standing directly on top of it).
-- **EXP Boost Option**: Added an **EXP Boost (`ON` / `OFF`)** toggle in the in-game Options menu that doubles all battle experience points earned when active.
 - **In-Game Version Display & Save Screen Layout**: Displays the current base and mod versions (`S.MIRROR:1.2.2` / `MIKEAGAN:##` on the Main Menu and Save confirmation prompt, and `M.##` on the Title Screen, where `##` is the current mod version), alongside a tightened Save/Continue status box (`PLAYER`, `BADGES`, `#DEX`, `TIME`) and repositioned `YES / NO` window so the overworld sprite and clock remain unobstructed.
 - **Summary Screen Happiness Display**: The Pokémon summary screen displays a heart icon alongside the Pokémon's exact friendship value out of **`/255`**.
 - **Full 50-Contact Pokégear Phone**: Expanded Pokégear storage capacity to **50** phone numbers so every contact in the game can be registered without deleting existing entries.
@@ -95,10 +97,13 @@ A custom fork of *Pokémon Silver Mirror* adding quality-of-life improvements, a
 
 ---
 
-## Future Ideas and/or Planned Features
+## Planned Features
+- **Modern EVs (`0–255`), 6-Stat IVs (`0–31`) & Decoupled Shiny/Gender**: Overhaul the 12-byte stat block (without changing struct sizes) to replace Stat EXP and DVs with 6 independent `0–255` EVs (`floor((EV + 1) / 4)` for up to **+64** per stat at Lv. 100 with no total EV cap), 6 independent `0–31` IVs, and independent Shiny/Gender flags—complete with one-time automatic save migration from Version 36 saves.
+- **Natures, Ability Slots & Independent Unown Forms**: Reserve personality bits in the updated struct to support 25 Natures (`+10%` / `-10%` stat modifiers), Ability slots (`Ability 1`, `Ability 2`, and `Hidden Ability`), and Unown form tracking (`A–Z`) decoupled from IVs.
+
+---
+
+## Future Ideas
+- **Summary Screen IVs / EVs Toggle**: Press `START` on the Pokémon summary screen to cycle between Current Stats, IVs, and EVs in the party menu.
 - **Fast Berry & Apricorn Respawns**: Remove the midnight daily reset lock so trees replenish dynamically.
-- **Classic Evo Mode**: A third starting mode keeping wild encounters and Kanto trainers restricted to the original 151 Pokémon pre-Elite Four, while permitting Gen 2 evolutions.
-- **Summary Screen DVs / Stat EXP Toggle**: Press `START` on the Pokémon summary screen to cycle between Current Stats, DVs, and Stat EXP in the party menu.
 - **Faster Egg Hatching**: Implement a held-item or ability-based bonus alongside a Day-Care Man dialogue option to check remaining Egg cycles and reduce steps by half.
-
-
