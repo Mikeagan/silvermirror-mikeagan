@@ -974,7 +974,7 @@ ComputeNPCTrademonStats:
 	ld a, MON_LEVEL
 	call GetPartyParamLocation
 	ld a, [hl]
-	ld [MON_LEVEL], a ; should be "ld [wCurPartyLevel], a"
+	ld [wCurPartyLevel], a ; should be "ld [wCurPartyLevel], a"
 	ld a, MON_SPECIES
 	call GetPartyParamLocation
 	ld a, [hl]
@@ -1335,6 +1335,7 @@ GivePoke::
 	; random OT_ID
 	call Random
 	ld [hli], a
+	call Random ; Added to make full random Trainer IDs instead of Mirror IDs (EX. $3A3A)
 	ld [hl], a
 
 	pop bc
