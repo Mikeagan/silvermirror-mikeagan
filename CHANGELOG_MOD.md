@@ -4,7 +4,7 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
-## Version 36 (Silver Mirror v1.2.2) - December 10, 2026 - IN PROGRESS
+## Version 36 (Silver Mirror v1.2.2) - December 11, 2026
 ### Gift Pokémon Random OT ID & NPC Trade Stat Calculation Fixes
 - **Gift Pokémon Random OT ID (`engine/pokemon/move_mon.asm`)**:
   - Updated `GivePoke` to call `Random` a second time before writing the low byte of `wPartyMon1ID` when a gift Pokémon is sent directly to the party, ensuring full 16-bit random OT IDs (`00000`–`65535`) instead of mirrored single-byte IDs (e.g., `$3A3A`).
