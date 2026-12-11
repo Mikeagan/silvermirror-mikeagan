@@ -4,6 +4,15 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
+## Version 36 (Silver Mirror v1.2.2) - December 10, 2026 - IN PROGRESS
+### Gift Pokémon Random OT ID & NPC Trade Stat Calculation Fixes
+- **Gift Pokémon Random OT ID (`engine/pokemon/move_mon.asm`)**:
+  - Updated `GivePoke` to call `Random` a second time before writing the low byte of `wPartyMon1ID` when a gift Pokémon is sent directly to the party, ensuring full 16-bit random OT IDs (`00000`–`65535`) instead of mirrored single-byte IDs (e.g., `$3A3A`).
+- **NPC Trade Stat Calculation (`engine/pokemon/move_mon.asm`)**:
+  - Updated `ComputeNPCTrademonStats` to write the traded Pokémon's level to `wCurPartyLevel` instead of `MON_LEVEL` (ROM address `$001F`), ensuring NPC trade Pokémon immediately calculate accurate HP and stats for their actual level upon trade completion.
+
+---
+
 ## Version 35 (Silver Mirror v1.2.2) - December 9, 2026
 ### Oak's Lab Pokédex Seen Registration Aide & Unown Form A Default
 - **Oak's Lab Pokédex Seen Registration (`maps/OaksLab.asm`)**:
