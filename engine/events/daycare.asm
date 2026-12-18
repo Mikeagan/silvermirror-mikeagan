@@ -474,7 +474,7 @@ DayCare_GiveEgg:
 	ld hl, wPartyCount
 	ld a, [hl]
 	cp PARTY_LENGTH
-	jr nc, .PartyFull
+	jp nc, .PartyFull
 	inc a
 	ld [hl], a
 
@@ -492,6 +492,9 @@ DayCare_GiveEgg:
 	ld hl, wPartyMonNicknames
 	ld bc, MON_NAME_LENGTH
 	call DayCare_GetCurrentPartyMember
+	ld a, [wEggMonSpecies]
+	ld hl, wEggMonIVs
+	farcall RepairZeroEggIVs
 	ld hl, wEggMonNickname
 	call CopyBytes
 
@@ -516,7 +519,7 @@ DayCare_GiveEgg:
 	call AddNTimes
 	ld b, h
 	ld c, l
-	ld hl, MON_ID + 1
+	ld hl, MON_EVS - 1
 	add hl, bc
 	push hl
 	ld hl, MON_MAXHP
@@ -581,10 +584,11 @@ DayCare_InitBreeding:
 	ld hl, wEggMonOT
 	ld bc, NAME_LENGTH
 	call ByteFill
-	ld a, [wBreedMon1DVs]
-	ld [wTempMonDVs], a
-	ld a, [wBreedMon1DVs + 1]
-	ld [wTempMonDVs + 1], a
+	ld hl, wBreedMon1IVs
+	ld de, wTempMonIVs
+	ld bc, 4
+	call CopyBytes
+
 	ld a, [wBreedMon1Species]
 	ld [wCurPartySpecies], a
 	ld a, TEMPMON
@@ -703,67 +707,60 @@ DayCare_InitBreeding:
 	ld [hli], a
 	ldh a, [hMultiplicand + 2]
 	ld [hl], a
+	; Zero all 6 EVs on wEggMon
 	xor a
-	ld b, wEggMonDVs - wEggMonStatExp
-	ld hl, wEggMonStatExp
+	ld b, NUM_STATS
+	ld hl, wEggMonEVs
 .loop2
 	ld [hli], a
 	dec b
 	jr nz, .loop2
-	ld hl, wEggMonDVs
-	call Random
-	ld [hli], a
-	ld [wTempMonDVs], a
-	call Random
-	ld [hld], a
-	ld [wTempMonDVs + 1], a
-	ld de, wBreedMon1DVs
-	ld a, [wBreedMon1Species]
-	cp DITTO
-	jr z, .GotDVs
-	ld de, wBreedMon2DVs
-	ld a, [wBreedMon2Species]
-	cp DITTO
-	jr z, .GotDVs
-	ld a, TEMPMON
-	ld [wMonType], a
-	push hl
-	farcall GetGender
-	pop hl
-	ld de, wBreedMon1DVs
-	ld bc, wBreedMon2DVs
-	jr c, .SkipDVs
-	jr z, .ParentCheck2
-	ld a, [wBreedMotherOrNonDitto]
-	and a
-	jr z, .GotDVs
-	ld d, b
-	ld e, c
-	jr .GotDVs
 
-.ParentCheck2:
-	ld a, [wBreedMotherOrNonDitto]
-	and a
-	jr nz, .GotDVs
-	ld d, b
-	ld e, c
+	; Generate baseline random IVs, Gender, Shiny, Nature, Ability, and Unown letter
+	ld de, wEggMonIVs
+	farcall GenerateRandomMonGenes
 
-.GotDVs:
-	ld a, [de]
-	inc de
-	and $f
-	ld b, a
+	; Inherit 3 random IVs (stats 1..6) from either BreedMon1 or BreedMon2
+	ld c, 3
+.inherit_iv_loop
+	push bc
+.roll_stat
+	call Random
+	and $07
+	cp NUM_STATS
+	jr nc, .roll_stat
+	inc a ; 1..6 (STAT_HP..STAT_SDEF)
+	ld c, a
+
+	; Pick parent 1 or parent 2 at random
+	call Random
+	and 1
+	ld hl, wBreedMon1IVs
+	jr z, .got_parent
+	ld hl, wBreedMon2IVs
+.got_parent
+	call CopySingleStatIVToEgg
+	pop bc
+	dec c
+	jr nz, .inherit_iv_loop
+
+	; Everstone check: if either parent holds EVERSTONE, pass its Nature to the egg
+	ld a, [wBreedMon1Item]
+	cp EVERSTONE
+	ld hl, wBreedMon1Personality
+	jr z, .inherit_nature
+	ld a, [wBreedMon2Item]
+	cp EVERSTONE
+	ld hl, wBreedMon2Personality
+	jr nz, .SkipDVs
+.inherit_nature
 	ld a, [hl]
-	and $f0
-	add b
-	ld [hli], a
-	ld a, [de]
-	and $7
+	and $1f
 	ld b, a
-	ld a, [hl]
-	and $f8
-	add b
-	ld [hl], a
+	ld a, [wEggMonPersonality]
+	and $e0
+	or b
+	ld [wEggMonPersonality], a
 
 .SkipDVs:
 	ld hl, wStringBuffer1
@@ -790,3 +787,105 @@ DayCare_InitBreeding:
 
 .String_EGG:
 	db "EGG@"
+
+CopySingleStatIVToEgg:
+; Copies the 5-bit IV for stat c (1..6) from parent IVs at [hl] into [wEggMonIVs].
+	ld a, c
+	cp STAT_HP
+	jr z, .hp
+	cp STAT_ATK
+	jr z, .atk
+	cp STAT_DEF
+	jr z, .def
+	cp STAT_SPD
+	jr z, .spd
+	cp STAT_SATK
+	jr z, .satk
+; STAT_SDEF (byte 3 bits 1..5)
+	inc hl
+	inc hl
+	inc hl
+	ld a, [hl]
+	and $3e
+	ld b, a
+	ld hl, wEggMonIVs + 3
+	ld a, [hl]
+	and $c1
+	or b
+	ld [hl], a
+	ret
+.hp ; byte 0 bits 0..4
+	ld a, [hl]
+	and $1f
+	ld b, a
+	ld hl, wEggMonIVs
+	ld a, [hl]
+	and $e0
+	or b
+	ld [hl], a
+	ret
+.atk ; byte 0 bits 5..7 & byte 1 bits 0..1
+	ld a, [hli]
+	and $e0
+	ld b, a
+	ld a, [hl]
+	and $03
+	ld c, a
+	ld hl, wEggMonIVs
+	ld a, [hl]
+	and $1f
+	or b
+	ld [hli], a
+	ld a, [hl]
+	and $fc
+	or c
+	ld [hl], a
+	ret
+.def ; byte 1 bits 2..6
+	inc hl
+	ld a, [hl]
+	and $7c
+	ld b, a
+	ld hl, wEggMonIVs + 1
+	ld a, [hl]
+	and $83
+	or b
+	ld [hl], a
+	ret
+.spd ; byte 1 bit 7 & byte 2 bits 0..3
+	inc hl
+	ld a, [hli]
+	and $80
+	ld b, a
+	ld a, [hl]
+	and $0f
+	ld c, a
+	ld hl, wEggMonIVs + 1
+	ld a, [hl]
+	and $7f
+	or b
+	ld [hli], a
+	ld a, [hl]
+	and $f0
+	or c
+	ld [hl], a
+	ret
+.satk ; byte 2 bits 4..7 & byte 3 bit 0
+	inc hl
+	inc hl
+	ld a, [hli]
+	and $f0
+	ld b, a
+	ld a, [hl]
+	and $01
+	ld c, a
+	ld hl, wEggMonIVs + 2
+	ld a, [hl]
+	and $0f
+	or b
+	ld [hli], a
+	ld a, [hl]
+	and $fe
+	or c
+	ld [hl], a
+	ret

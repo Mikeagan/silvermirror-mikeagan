@@ -6883,7 +6883,7 @@ TradeCornerHoldMon_PrepareForUpload:
 	ld hl, MON_MAXHP
 	add hl, de
 	push hl
-	ld hl, MON_STAT_EXP - 1
+	ld hl, MON_EVS - 1
 	add hl, de
 	pop de
 	push de
@@ -7326,11 +7326,11 @@ Function11b7e5:
 	ld [wOTTrademonID], a
 	ld a, [wMobileMonID + 1]
 	ld [wOTTrademonID + 1], a
-	ld hl, wMobileMonDVs
+	ld hl, wMobileMonIVs
 	ld a, [hli]
-	ld [wOTTrademonDVs], a
+	ld [wOTTrademonIVs], a
 	ld a, [hl]
-	ld [wOTTrademonDVs + 1], a
+	ld [wOTTrademonIVs + 1], a
 	ld bc, wMobileMon ; pokemon_data_start
 	farcall GetCaughtGender
 	ld a, c

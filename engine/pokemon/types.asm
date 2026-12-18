@@ -39,102 +39,106 @@ PrintMonTypes:
 	jp ByteFill
 
 GetHiddenPowerType:
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	ld bc, PARTYMON_STRUCT_LENGTH
 	ld a, [wCurPartyMon]
 	call AddNTimes
 	jr HiddenPowerType
 
 GetHiddenPowerBattleType:
-	ld hl, wBattleMonDVs
+	ld hl, wBattleMonIVs
 	ldh a, [hBattleTurn]
 	and a
 	jr z, HiddenPowerType
-	ld hl, wEnemyMonDVs
-HiddenPowerType:
-;; Power:
-;; Take the top bit from each stat
-;
-;	; Attack
-;	ld a, [hl]
-;	swap a
-;	and %1000
-;
-;	; Defense
-;	ld b, a
-;	ld a, [hli]
-;	and %1000
-;	srl a
-;	or b
-;
-;	; Speed
-;	ld b, a
-;	ld a, [hl]
-;	swap a
-;	and %1000
-;	srl a
-;	srl a
-;	or b
-;
-;	; Special
-;	ld b, a
-;	ld a, [hl]
-;	and %1000
-;	srl a
-;	srl a
-;	srl a
-;	or b
-;
-;; Multiply by 5
-;	ld b, a
-;	add a
-;	add a
-;	add b
-;
-;; Add Special & 3
-;	ld b, a
-;	ld a, [hld]
-;	and %0011
-;	add b
-;
-;; Divide by 2 and add 30 + 1
-;	srl a
-;	add 30
-;	inc a
-;
-;	ld d, a
+	ld hl, wEnemyMonIVs
+HiddenPowerType::
+; Input: hl = pointer to MON_IVS (4 bytes)
+; Output: a = Hidden Power type ID (1..16, skipping Normal), d = 60 base power
+	ld d, 60
+	push de
+	push bc
 
-	ld a, 60
-	ld d, a
-
-; Type:
-	; Def & 3
+	; Extract LSB of each of the 6 5-bit IVs from 4-byte MON_IVS at hl:
+	;   HP   LSB: byte 0 bit 0 -> bit 0 (+1)
+	;   Atk  LSB: byte 0 bit 5 -> bit 1 (+2)
+	;   Def  LSB: byte 1 bit 2 -> bit 2 (+4)
+	;   Spd  LSB: byte 1 bit 7 -> bit 3 (+8)
+	;   SAtk LSB: byte 2 bit 4 -> bit 4 (+16)
+	;   SDef LSB: byte 3 bit 1 -> bit 5 (+32)
+	ld b, 0
 	ld a, [hl]
-	and %0011
-	ld b, a
-
-	; + (Atk & 3) << 2
+	bit 0, a
+	jr z, .no_hp
+	set 0, b
+.no_hp
+	bit 5, a
+	jr z, .no_atk
+	set 1, b
+.no_atk
+	inc hl
 	ld a, [hl]
-	and %0011 << 4
-	swap a
-	add a
-	add a
-	or b
+	bit 2, a
+	jr z, .no_def
+	set 2, b
+.no_def
+	bit 7, a
+	jr z, .no_spd
+	set 3, b
+.no_spd
+	inc hl
+	ld a, [hl]
+	bit 4, a
+	jr z, .no_satk
+	set 4, b
+.no_satk
+	inc hl
+	ld a, [hl]
+	bit 1, a
+	jr z, .no_sdef
+	set 5, b
+.no_sdef
 
-; Skip Normal
-	inc a
+	; Compute floor((b * 15) / 63) + 1
+	; b is 0..63, so b * 15 <= 945 (fits in 16 bits)
+	ld a, b
+	ld l, a
+	ld h, 0
+	ld e, l
+	ld d, h
+	add hl, hl ; * 2
+	add hl, hl ; * 4
+	add hl, hl ; * 8
+	add hl, hl ; * 16
+	ld a, l
+	sub e
+	ld l, a
+	ld a, h
+	sbc d
+	ld h, a ; hl = b * 15
 
-;; Skip Bird
-;	cp BIRD_TYPE
-;	jr c, .done
-;	inc a
-;
-;; Skip unused types
-;	cp UNUSED_TYPES
-;	jr c, .done
-;	add UNUSED_TYPES_END - UNUSED_TYPES
-;.done
+	; Divide hl by 63 via repeated subtraction (max 15 iterations)
+	ld c, 0
+.div63
+	ld a, l
+	sub 63
+	ld e, a
+	ld a, h
+	sbc 0
+	jr c, .got_type
+	ld h, a
+	ld l, e
+	inc c
+	jr .div63
+
+.got_type
+	ld a, c
+	inc a ; Skip Normal (1..16)
+	pop bc
+	pop de
+	ld e, a ; preserve return value in e across farcall!
 	ret
+
+
 
 PrintBattleMoveType:
 ; Print the type of move b at hl.

@@ -62,13 +62,9 @@ OddEggs:
 	db TACKLE, GROWL, PETAL_DANCE, 0
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 12, 13, 13, 12 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $19, $ef, $8d, $31 ; IVs (Male)
+	db 0, 0 ; Personality, Spare
 	db 35, 40, 20, 0 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -89,13 +85,9 @@ OddEggs:
 	db TACKLE, GROWL, PETAL_DANCE, 0
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 13, 12, 12, 13 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $79, $63, $bc, $77 ; IVs (Female)
+	db 0, 0 ; Personality, Spare
 	db 35, 40, 20, 0 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -116,13 +108,9 @@ OddEggs:
 	db TACKLE, GROWL, PETAL_DANCE, 0
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 15, 15, 14 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $ff, $cf, $b9 ; IVs (Male Shiny)
+	db 0, 0 ; Personality, Spare
 	db 35, 40, 20, 0 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -143,13 +131,9 @@ OddEggs:
 	db TACKLE, GROWL, PETAL_DANCE, 0
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 14, 15, 15 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $f3, $ff, $ff ; IVs (Female Shiny)
+	db 0, 0 ; Personality, Spare
 	db 35, 40, 20, 0 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -170,13 +154,9 @@ OddEggs:
 	db SCRATCH, GROWL, BITE, OUTRAGE
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 12, 13, 13, 12 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $19, $ef, $8d, $31 ; IVs (Male)
+	db 0, 0 ; Personality, Spare
 	db 35, 40, 25, 15 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -197,13 +177,9 @@ OddEggs:
 	db SCRATCH, GROWL, BITE, OUTRAGE
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 13, 12, 12, 13 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $79, $63, $bc, $77 ; IVs (Female)
+	db 0, 0 ; Personality, Spare
 	db 35, 40, 25, 15 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -224,13 +200,9 @@ OddEggs:
 	db SCRATCH, GROWL, BITE, OUTRAGE
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 15, 15, 14 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $ff, $cf, $b9 ; IVs (Male Shiny)
+	db 0, 0 ; Personality, Spare
 	db 35, 40, 25, 15 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -251,13 +223,9 @@ OddEggs:
 	db SCRATCH, GROWL, BITE, OUTRAGE
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 14, 15, 15 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $f3, $ff, $ff ; IVs (Female Shiny)
+	db 0, 0 ; Personality, Spare
 	db 35, 40, 25, 15 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -278,13 +246,9 @@ OddEggs:
 	db TACKLE, LEER, CONFUSION, 0
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 12, 13, 13, 12 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $19, $ef, $8d, $31 ; IVs (Male)
+	db 0, 0 ; Personality, Spare
 	db 35, 30, 25, 0 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -305,13 +269,9 @@ OddEggs:
 	db TACKLE, LEER, CONFUSION, 0
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 13, 12, 12, 13 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $79, $63, $bc, $77 ; IVs (Female)
+	db 0, 0 ; Personality, Spare
 	db 35, 30, 25, 0 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -332,13 +292,9 @@ OddEggs:
 	db TACKLE, LEER, CONFUSION, 0
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 15, 15, 14 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $ff, $cf, $b9 ; IVs (Male Shiny)
+	db 0, 0 ; Personality, Spare
 	db 35, 30, 25, 0 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -359,13 +315,9 @@ OddEggs:
 	db TACKLE, LEER, CONFUSION, 0
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 14, 15, 15 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $f3, $ff, $ff ; IVs (Female Shiny)
+	db 0, 0 ; Personality, Spare
 	db 35, 30, 25, 0 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -386,13 +338,9 @@ OddEggs:
 	db TACKLE, GROWL, ANCIENTPOWER, LEECH_SEED
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 12, 13, 13, 12 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $19, $ef, $8d, $31 ; IVs (Male)
+	db 0, 0 ; Personality, Spare
 	db 35, 40, 5, 10 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -413,13 +361,9 @@ OddEggs:
 	db TACKLE, GROWL, ANCIENTPOWER, LEECH_SEED
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 13, 12, 12, 13 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $79, $63, $bc, $77 ; IVs (Female)
+	db 0, 0 ; Personality, Spare
 	db 35, 40, 5, 10 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -440,13 +384,9 @@ OddEggs:
 	db TACKLE, GROWL, ANCIENTPOWER, LEECH_SEED
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 15, 15, 14 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $ff, $cf, $b9 ; IVs (Male Shiny)
+	db 0, 0 ; Personality, Spare
 	db 35, 40, 5, 10 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -467,13 +407,9 @@ OddEggs:
 	db TACKLE, GROWL, ANCIENTPOWER, LEECH_SEED
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 14, 15, 15 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $f3, $ff, $ff ; IVs (Female Shiny)
+	db 0, 0 ; Personality, Spare
 	db 35, 40, 5, 10 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -494,13 +430,9 @@ OddEggs:
 	db TACKLE, LEER, 0, 0 ;EXTRASENSORY
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 12, 13, 13, 12 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $19, $ef, $8d, $31 ; IVs (Male)
+	db 0, 0 ; Personality, Spare
 	db 35, 30, 15, 0 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -521,13 +453,9 @@ OddEggs:
 	db TACKLE, LEER, 0, 0 ;EXTRASENSORY
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 13, 12, 12, 13 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $79, $63, $bc, $77 ; IVs (Female)
+	db 0, 0 ; Personality, Spare
 	db 35, 30, 15, 0 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -548,13 +476,9 @@ OddEggs:
 	db TACKLE, LEER, 0, 0 ;EXTRASENSORY
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 15, 15, 14 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $ff, $cf, $b9 ; IVs (Male Shiny)
+	db 0, 0 ; Personality, Spare
 	db 35, 30, 15, 0 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -575,13 +499,9 @@ OddEggs:
 	db TACKLE, LEER, 0, 0 ;EXTRASENSORY
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 14, 15, 15 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $f3, $ff, $ff ; IVs (Female Shiny)
+	db 0, 0 ; Personality, Spare
 	db 35, 30, 15, 0 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -602,13 +522,9 @@ OddEggs:
 	db SCRATCH, LEER, CRUNCH, THRASH
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 12, 13, 13, 12 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $19, $ef, $8d, $31 ; IVs (Male)
+	db 0, 0 ; Personality, Spare
 	db 35, 30, 15, 20 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -629,13 +545,9 @@ OddEggs:
 	db SCRATCH, LEER, CRUNCH, THRASH
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 13, 12, 12, 13 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $79, $63, $bc, $77 ; IVs (Female)
+	db 0, 0 ; Personality, Spare
 	db 35, 30, 15, 20 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -656,13 +568,9 @@ OddEggs:
 	db SCRATCH, LEER, CRUNCH, THRASH
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 15, 15, 14 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $ff, $cf, $b9 ; IVs (Male Shiny)
+	db 0, 0 ; Personality, Spare
 	db 35, 30, 15, 20 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -683,13 +591,9 @@ OddEggs:
 	db SCRATCH, LEER, CRUNCH, THRASH
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 14, 15, 15 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $f3, $ff, $ff ; IVs (Female Shiny)
+	db 0, 0 ; Personality, Spare
 	db 35, 30, 15, 20 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -710,13 +614,9 @@ OddEggs:
 	db TACKLE, LEER, 0, 0
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 15, 15, 14 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $ff, $cf, $b9 ; IVs (Male Shiny)
+	db 0, 0 ; Personality, Spare
 	db 40, 20, 35, 15 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data
@@ -737,13 +637,9 @@ OddEggs:
 	db TACKLE, LEER, 0, 0
 	dw 02048 ; OT ID
 	dt 1 ; Exp
-	; Stat exp
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	bigdw 0
-	dn 15, 14, 15, 15 ; DVs
+	db 0, 0, 0, 0, 0, 0 ; EVs
+	db $ff, $f3, $ff, $ff ; IVs (Female Shiny)
+	db 0, 0 ; Personality, Spare
 	db 40, 20, 35, 15 ; PP
 	db 10 ; Step cycles to hatch
 	db 0, 0, 0 ; Pokerus, Caught data

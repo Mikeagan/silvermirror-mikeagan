@@ -46,20 +46,19 @@ BattleCommand_Transform:
 	ldh a, [hBattleTurn]
 	and a
 	jr z, .mimic_enemy_backup
-	ld a, [de]
-	ld [wEnemyBackupDVs], a
-	inc de
-	ld a, [de]
-	ld [wEnemyBackupDVs + 1], a
-	dec de
+	push hl
+	push de
+	ld h, d
+	ld l, e
+	ld de, wEnemyBackupIVs
+	ld bc, 6
+	call CopyBytes
+	pop de
+	pop hl
 .mimic_enemy_backup
-; copy DVs
-	ld a, [hli]
-	ld [de], a
-	inc de
-	ld a, [hli]
-	ld [de], a
-	inc de
+; copy IVs, Personality, and Spare (6 bytes)
+	ld bc, 6
+	call CopyBytes
 ; move pointer to stats
 	ld bc, wBattleMonStats - wBattleMonPP
 	add hl, bc

@@ -72,6 +72,35 @@ DEF NUM_GROWTH_RATES EQU const_value
 ; pokedex entries (see data/pokemon/dex_entries.asm)
 DEF NUM_DEX_ENTRY_BANKS EQU 4
 
+; natures
+	const_def
+	const HARDY   ; 00 (+Atk, -Atk)
+	const LONELY  ; 01 (+Atk, -Def)
+	const BRAVE   ; 02 (+Atk, -Spd)
+	const ADAMANT ; 03 (+Atk, -SAtk)
+	const NAUGHTY ; 04 (+Atk, -SDef)
+	const BOLD    ; 05 (+Def, -Atk)
+	const DOCILE  ; 06 (+Def, -Def)
+	const RELAXED ; 07 (+Def, -Spd)
+	const IMPISH  ; 08 (+Def, -SAtk)
+	const LAX     ; 09 (+Def, -SDef)
+	const TIMID   ; 10 (+Spd, -Atk)
+	const HASTY   ; 11 (+Spd, -Def)
+	const SERIOUS ; 12 (+Spd, -Spd)
+	const JOLLY   ; 13 (+Spd, -SAtk)
+	const NAIVE   ; 14 (+Spd, -SDef)
+	const MODEST  ; 15 (+SAtk, -Atk)
+	const MILD    ; 16 (+SAtk, -Def)
+	const QUIET   ; 17 (+SAtk, -Spd)
+	const BASHFUL ; 18 (+SAtk, -SAtk)
+	const RASH    ; 19 (+SAtk, -SDef)
+	const CALM    ; 20 (+SDef, -Atk)
+	const GENTLE  ; 21 (+SDef, -Def)
+	const SASSY   ; 22 (+SDef, -Spd)
+	const CAREFUL ; 23 (+SDef, -SAtk)
+	const QUIRKY  ; 24 (+SDef, -SDef)
+DEF NUM_NATURES EQU const_value
+
 ; party_struct members (see macros/ram.asm)
 rsreset
 DEF MON_SPECIES            rb
@@ -79,14 +108,17 @@ DEF MON_ITEM               rb
 DEF MON_MOVES              rb NUM_MOVES
 DEF MON_ID                 rw
 DEF MON_EXP                rb 3
-DEF MON_STAT_EXP           rw NUM_EXP_STATS
-rsset MON_STAT_EXP
-DEF MON_HP_EXP             rw
-DEF MON_ATK_EXP            rw
-DEF MON_DEF_EXP            rw
-DEF MON_SPD_EXP            rw
-DEF MON_SPC_EXP            rw
-DEF MON_DVS                rw
+DEF MON_EVS                rb NUM_STATS
+rsset MON_EVS
+DEF MON_HP_EV              rb
+DEF MON_ATK_EV             rb
+DEF MON_DEF_EV             rb
+DEF MON_SPD_EV             rb
+DEF MON_SAT_EV             rb
+DEF MON_SDF_EV             rb
+DEF MON_IVS                rb 4
+DEF MON_PERSONALITY        rb
+DEF MON_SPARE              rb
 DEF MON_PP                 rb NUM_MOVES
 DEF MON_HAPPINESS          rb
 DEF MON_POKERUS            rb
@@ -112,6 +144,7 @@ DEF MON_SAT                rw
 DEF MON_SDF                rw
 DEF PARTYMON_STRUCT_LENGTH EQU _RS
 
+
 ; savemon_struct members (see macros/wram.asm)
 rsreset
 DEF SAVEMON_SPECIES            rb
@@ -119,14 +152,17 @@ DEF SAVEMON_ITEM               rb
 DEF SAVEMON_MOVES              rb NUM_MOVES
 DEF SAVEMON_ID                 rw
 DEF SAVEMON_EXP                rb 3
-DEF SAVEMON_STAT_EXP           rw NUM_EXP_STATS
-rsset SAVEMON_STAT_EXP
-DEF SAVEMON_HP_EXP             rw
-DEF SAVEMON_ATK_EXP            rw
-DEF SAVEMON_DEF_EXP            rw
-DEF SAVEMON_SPD_EXP            rw
-DEF SAVEMON_SPC_EXP            rw
-DEF SAVEMON_DVS                rw
+DEF SAVEMON_EVS                rb NUM_STATS
+rsset SAVEMON_EVS
+DEF SAVEMON_HP_EV              rb
+DEF SAVEMON_ATK_EV             rb
+DEF SAVEMON_DEF_EV             rb
+DEF SAVEMON_SPD_EV             rb
+DEF SAVEMON_SAT_EV             rb
+DEF SAVEMON_SDF_EV             rb
+DEF SAVEMON_IVS                rb 4
+DEF SAVEMON_PERSONALITY        rb
+DEF SAVEMON_SPARE              rb
 ; savemon_struct is identical to party_struct before this point
 DEF SAVEMON_PP_UPS             rb
 ; savemon_struct is shifted from party_struct beyond this point
@@ -148,6 +184,7 @@ DEF SAVEMON_STRUCT_LENGTH EQU _RS
 
 DEF NICKNAMED_MON_STRUCT_LENGTH EQU PARTYMON_STRUCT_LENGTH + MON_NAME_LENGTH
 DEF REDMON_STRUCT_LENGTH EQU 44
+
 
 ; caught data
 

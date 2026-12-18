@@ -48,7 +48,172 @@ PokeSeer:
 	call PrintSeerText
 	ret
 
+MrPsychicMemoryReader::
+	ld b, PARTY_LENGTH
+	farcall SelectMonFromParty
+	jr c, .cancel
+
+	ld a, [wCurPartySpecies]
+	cp EGG
+	jr z, .egg
+
+	call IsAPokemon
+	jr c, .no_mon
+
+	call ReadCaughtData
+	ld a, [wSeerAction]
+	ld hl, .Jumptable
+	rst JumpTable
+	ret
+
+.cancel
+	ld hl, .CancelText
+	call PrintText
+	ret
+
+.no_mon
+	ret
+
+.egg
+	ld hl, .EggText
+	call PrintText
+	ret
+
+.Jumptable:
+	dw .SeerAction0 ; Caught by player (with level & time)
+	dw .SeerAction1 ; Traded
+	dw .SeerAction2 ; Mystery Gift / Event (no level/time)
+	dw .SeerAction3 ; Hatched from an Egg
+	dw .SeerAction4 ; Caught by player (level 0 / unknown level)
+
+.SeerAction0:
+	ld hl, .CaughtText
+	call PrintText
+	ret
+
+.SeerAction1:
+	ld hl, .TradedText
+	call PrintText
+	ret
+
+.SeerAction2:
+	ld hl, .EventText
+	call PrintText
+	ret
+
+.SeerAction3:
+	ld hl, .HatchedText
+	call PrintText
+	ret
+
+.SeerAction4:
+	ld hl, .UnknownLevelText
+	call PrintText
+	ret
+
+.CancelText:
+	ntag "MR.PSYCHIC:"
+	text "No visions today?"
+	line "Return whenever"
+	cont "curiosity calls."
+	done
+
+.EggText:
+	ntag "MR.PSYCHIC:"
+	text "Hmm… This spirit"
+	line "still slumbers"
+	cont "inside an EGG."
+
+	para "It has not yet"
+	line "seen the world!"
+	done
+
+.CaughtText:
+	ntag "MR.PSYCHIC:"
+	text "Aha! I see a vivid"
+	line "vision of"
+	cont "@"
+	text_ram wSeerNickname
+	text "!"
+
+	para "You crossed paths"
+	line "at @"
+	text_ram wSeerCaughtLocation
+	text_start
+	cont "in the @"
+	text_ram wSeerTimeOfDay
+	text ","
+	cont "at Lv. @"
+	text_ram wSeerCaughtLevelString
+	text "!"
+	done
+
+.TradedText:
+	ntag "MR.PSYCHIC:"
+	text "Hmm… @"
+	text_ram wSeerNickname
+	text "'s"
+	line "aura carries"
+	cont "another's mark!"
+
+	para "It first met"
+	line "@"
+	text_ram wSeerOT
+	text " at"
+	cont "@"
+	text_ram wSeerCaughtLocation
+	text "!"
+	done
+
+.EventText:
+	ntag "MR.PSYCHIC:"
+	text "Fascinating… A"
+	line "fateful bond"
+	cont "surrounds"
+	cont "@"
+	text_ram wSeerNickname
+	text "!"
+
+	para "You received it"
+	line "at @"
+	text_ram wSeerCaughtLocation
+	text "!"
+	done
+
+.HatchedText:
+	ntag "MR.PSYCHIC:"
+	text "Aha! I see a warm"
+	line "spark of life in"
+	cont "@"
+	text_ram wSeerNickname
+	text "!"
+
+	para "It hatched from"
+	line "an EGG at"
+	cont "@"
+	text_ram wSeerCaughtLocation
+	text "!"
+	done
+
+.UnknownLevelText:
+	ntag "MR.PSYCHIC:"
+	text "Aha! I see a vision"
+	line "of"
+	cont "@"
+	text_ram wSeerNickname
+	text "!"
+
+	para "You met it at"
+	line "@"
+	text_ram wSeerCaughtLocation
+	text_start
+	cont "in the @"
+	text_ram wSeerTimeOfDay
+	text "!"
+	done
+
 SeerAction:
+
 	ld a, [wSeerAction]
 	ld hl, SeerActions
 	rst JumpTable
@@ -115,7 +280,7 @@ ReadCaughtData:
 
 	inc hl
 	ld a, [wPlayerID + 1]
-	; cp [hl]
+	cp [hl]
 	jr nz, .traded
 
 	ld a, SEERACTION_MET

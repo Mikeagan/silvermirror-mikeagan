@@ -507,6 +507,18 @@ Pokedex_Clearbox:
 	lb bc, 7, SCREEN_WIDTH - 1
 	hlcoord 1, 9
 	call ClearBox
+
+	; Reset BG palette bits (0..2) on rows 9..15 so AREA's Blue Moon palette ($07) never bleeds onto other tabs
+	hlcoord 0, 9, wAttrmap
+	ld bc, SCREEN_WIDTH * 7
+.reset_attr_loop
+	ld a, [hl]
+	and $f8 ; keep VRAM bank bit ($08), clear palette bits (0..2) to Palette 0
+	ld [hli], a
+	dec bc
+	ld a, b
+	or c
+	jr nz, .reset_attr_loop
 	ret
 
 DexEntry_adjusthlcoord:

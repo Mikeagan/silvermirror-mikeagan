@@ -143,32 +143,37 @@ ReadTrainerPartyPieces:
 	bit TRAINERTYPE_DVS_F, a
 	jr z, .no_dvs
 
-	push hl
-	ld a, [wOTPartyCount]
-	dec a
-	ld hl, wOTPartyMon1DVs
-	call GetPartyLocation
-	ld d, h
-	ld e, l
-	pop hl
-
-; When reading DVs, treat PERFECT_DV as $ff
 	call GetNextTrainerDataByte
 	cp PERFECT_DV
 	jr nz, .atk_def_dv_nonzero
 	ld a, $ff
 .atk_def_dv_nonzero
-	ld [de], a
-	inc de
+	ld b, a
 	call GetNextTrainerDataByte
 	cp PERFECT_DV
 	jr nz, .spd_spc_dv_nonzero
 	ld a, $ff
 .spd_spc_dv_nonzero
-	ld [de], a
+	ld c, a
+
+	push hl
+	push bc
+	; Convert legacy 2-byte DVs (bc) into 4-byte IVs at wEnemyMonIVs, then copy to wOTPartyMon1IVs
+	call ConvertLegacyDVsToIVs
+	ld a, [wOTPartyCount]
+	dec a
+	ld hl, wOTPartyMon1IVs
+	call GetPartyLocation
+	ld d, h
+	ld e, l
+	ld hl, wEnemyMonIVs
+	ld bc, 4
+	call CopyBytes
+	pop bc
+	pop hl
 .no_dvs
 
-; stat exp?
+; evs?
 ; check difficulty setting
 	ld a, [wOptions2]
 	and DIFFICULTY_MASK
@@ -176,47 +181,44 @@ ReadTrainerPartyPieces:
 	jr z, .hard
 	cp DIFFICULTY_EASY
 	jr z, .no_stat_exp
-	; none of the above
 
 ; DIFFICULTY_NORMAL
 	push hl
 	ld a, [wOTPartyCount]
 	dec a
-	ld hl, wOTPartyMon1StatExp
+	ld hl, wOTPartyMon1EVs
 	call GetPartyLocation
-	push hl ; GetPartyLocation
+	push hl
 
 	push bc
 	ld hl, wBadges
 	ld b, 2
 	call CountSetBits
-;	ld a, [wNumSetBits] ; already set by CountSetBits
 	ld c, 10
 	call SimpleMultiply
 	pop bc
-	pop hl ; GetPartyLocation
+	pop hl
 	jr .apply_stat_exp
 
 .hard
 	push hl
 	ld a, [wOTPartyCount]
 	dec a
-	ld hl, wOTPartyMon1StatExp
+	ld hl, wOTPartyMon1EVs
 	call GetPartyLocation
-	push hl ; GetPartyLocation
+	push hl
 
 	push bc
 	ld hl, wBadges
 	ld b, 2
 	call CountSetBits
-;	ld a, [wNumSetBits] ; already set by CountSetBits
 	ld c, 15
 	call SimpleMultiply
 	pop bc
-	pop hl ; GetPartyLocation
+	pop hl
 
 .apply_stat_exp
-rept 10
+rept NUM_STATS
 	ld [hli], a
 endr
 	pop hl
@@ -325,7 +327,7 @@ endr
 
 	ld a, [wOTPartyCount]
 	dec a
-	ld hl, wOTPartyMon1StatExp - 1
+	ld hl, wOTPartyMon1EVs - 1
 	call GetPartyLocation
 
 ; recalculate stats
@@ -345,6 +347,7 @@ endr
 	ld [hl], b
 
 	pop hl
+
 .no_stat_recalc
 
 	jp .loop
@@ -467,6 +470,9 @@ SetTrainerBattleLevel:
 	ld hl, TrainerGroups
 	add hl, bc
 	add hl, bc
+	add hl, bc
+	ld a, [hli]
+	ld [wTrainerGroupBank], a
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
@@ -477,22 +483,23 @@ SetTrainerBattleLevel:
 	dec b
 	jr z, .got_trainer
 .skip_party
-	ld a, [hli]
+	call GetNextTrainerDataByte
 	cp $ff
 	jr nz, .skip_party
 	jr .skip_trainer
 .got_trainer
 
 .skip_name
-	ld a, [hli]
+	call GetNextTrainerDataByte
 	cp "@"
 	jr nz, .skip_name
 
-	inc hl
-	ld a, [hl]
-	call SetDynamicLevel ;dynamic levels
+	inc hl ; skip trainer type byte
+	call GetNextTrainerDataByte
+	call SetDynamicLevel ; dynamic levels
 	ld [wCurPartyLevel], a
 	ret
+
 
 ;dynamic levels
 SetTeamMaxLevel:

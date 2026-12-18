@@ -17,7 +17,7 @@ CheckMagikarpLength:
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	push hl
-	ld bc, MON_DVS
+	ld bc, MON_IVS 
 	add hl, bc
 	ld d, h
 	ld e, l

@@ -4,6 +4,53 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
+## Version 37 (Silver Mirror v1.2.2) - December 18, 2026
+- **Stat Calculation & EXP Scaling Fixes (`engine/pokemon/stats_screen.asm`, `engine/pokemon/mon_stats.asm`, `engine/battle/core.asm`)**:
+  - Updated `CalcMonStatC` so non-HP stats scale accurately with **31-cap 6-stat IVs** (`((2 * Base + IV + EV / 4) * Level) / 100 + 5`) and **Natures (`+10%` / `-10%`)**, matching the level-up `CalcMonStats` calculation so summary screen stats never desynchronize when flipping tabs.
+  - Updated `GetExpFraction` (`engine/pokemon/mon_stats.asm`) and `AnimateExpBar` (`engine/battle/core.asm`) to read exact 24-bit EXP values (`MON_EXP` / `hQuotient`), fixing a bug where the summary screen and battle EXP bars rendered empty until a Pokémon leveled up.
+- **Oak's Lab Aide & Mr. Psychic 6-Stat IV/EV Upgrades (`maps/OaksLab.asm`, `maps/MrPsychicsHouse.asm`, `engine/events/specials.asm`)**:
+  - Updated Oak's Lab Aide (`ShowTempMonIVsAsm`, `RerollLowDVsAsm`, `MaxSelectedMonDVsAsm`, `GetTempMonHiddenPowerTypeAsm`) to evaluate all 6 IVs (`HP`, `ATK`, `DEF`, `SP.ATK`, `SP.DEF`, `SPEED`), display the Pokémon's **current and newly rolled Hidden Power type** directly in the Aide's dialogue, reroll IVs `< 15` to **`15–31`** for a **Silver Leaf**, and roll all 6 IVs to **`30–31`** (preserving Gender and Shiny status, repeatable to hunt specific Hidden Power types) for a **Gold Leaf**.
+  - Updated `ShowMonDVsAndStatExp` (`engine/events/specials.asm`) to display all 6 IVs (`0–31`) and all 6 EVs (`0–255`), and fixed a `GetPartyParamLocation` stack misalignment in `RevealHiddenPower` when reading `wTempMonIVs`.
+- **Legacy Pokédex Evolution Page & Blue Moon Palette (`engine/pokedex/pokedex_evolution_page.asm`, `engine/pokedex/pokedex_2.asm`, `engine/pokedex/pokedex.asm`)**:
+  - Added `GetPreEvolutionSpecies` (`engine/pokedex/pokedex_evolution_page.asm`) so the Pokédex `EVO` tab displays the full multi-stage evolution line even when viewing a middle or final evolution (e.g., viewing Charizard or Pidgeot displays Charmander → Charmeleon → Charizard or Pidgey → Pidgeotto → Pidgeot).
+  - Updated `GetEvolutionMethodString` to show clear evolution requirements on the `EVO` tab (including `HAPPINESS`, `LV.##` + `SUN/DAY`/`NIGHT` + `HAPPINESS`, `LV.##` + `ATK > DEF`/`ATK < DEF`/`ATK = DEF`, `HOLD ITEM` names, and specific trade evolution items).
+  - Updated `ApplyAreaBlueMoonPalette` (`engine/pokedex/pokedex_2.asm`) to tint night encounter Moon icons (`$6c`) blue on the `AREA` tab.
+- **2-Page Options Menu & Early Gen 2 Evos Unlock (`engine/menus/options_menu.asm`, `engine/pokemon/evolve.asm`, `engine/events/halloffame.asm`)**:
+  - Expanded the in-game Options screen into two pages (`PAGE 1/2 (NEXT)` / `PAGE 2/2 (PREV)` moved to the top row), adding **`EXP Boost` (`ON` / `OFF`, `+50%` / `1.5x` battle EXP)**, **`Early Gen 2 Evos` (`ON` / `OFF`)**, and **`Fast Hatch` (`ON` / `OFF`)** on Page 2.
+  - Added `wChallengeMode` unlock flags (`GAME_CHALLENGE_MODE_F` / `GAME_POST_HOF_F`): selecting **Gen 2 Mode** at the start of a New Game or entering the **Hall of Fame** permanently unlocks cross-gen evolutions (`wOptions2` `GEN2_EVOS_OPT` forced on) and locks the option on Page 2 as `(GEN 2 MODE):ON` or `(POST-E4):ON`.
+  - Updated `Options_Difficulty` to preserve `EXP_BOOST_OPT` and `GEN2_EVOS_OPT` bits in `wOptions2` when changing Difficulty Curve.
+- **Battle HUD EXP Bar Refresh (`engine/battle/core.asm`)**:
+  - Added `callfar UpdatePlayerHUD` before `AnimateExpBar` in `GiveExperiencePoints` so the battle EXP bar redraws cleanly when gaining experience.
+- **4-Page Pokémon Summary Screen Redesign (`Pink` → `Green` → `Blue` → `Teal`) (`engine/pokemon/stats_screen.asm`, `constants/pokemon_data_constants.asm`, `gfx/stats/stats.pal`, `gfx/stats/pages.pal`, `engine/gfx/cgb_layouts.asm`)**:
+  - Added a 4th summary screen page (styled in seafoam/mint teal `RGB 20, 31, 29` with matching 4-square tab indicators) and reorganized the Blue and Teal page layouts [0.1.23]:
+    - **Blue Page (`BLUE_PAGE`)**: Displays current calculated stats (`HP`, `ATTACK`, `DEFENCE`, `SP.ATK`, `SP.DEF`, `SPEED`), all **6 IVs (`0–31`)**, all **6 EVs (`0–255`)**, and **Hidden Power (`HIDDEN POWER:`)** with its **4-tile colored type badge** along row 17 [0.1.23].
+    - **4th Page (`ORANGE_PAGE` / Teal)**: Displays `IDNo.` and `OT/` (with Original Trainer gender icon) on the top row, **`HAPPINESS: ###/255`**, and **`NATURE: <NAME>`** with its active stat modifiers (**`+<STAT> -<STAT>`** or **`NEUTRAL`**) directly underneath [0.1.23].
+  - Boosted contrast for the female (**`♀`**) and male (**`♂`**) gender icons (`RGB 28, 02, 04` crimson and `RGB 03, 10, 30` royal blue) and matched CGB tile attributes across both the top header and the OT line without palette bleed-through onto other pages.
+  - Added a **pink heart icon (`♥`)** at `(19, 2)` in the upper header across all 4 summary tabs whenever a Pokémon's friendship reaches **`220` or higher** (indicating friendship evolution readiness) [0.1.23].
+  - Fixed Bill's PC Box summary screen OT name corruption when flipping between the Blue and 4th pages (`wTextDecimalByte` instead of `wBufferMonOT` in `.PrintIVByte`) and prevented CGB attribute bleed across tab switches [0.1.23].
+- **Mr. Psychic Origin & Memory Reader (`maps/MrPsychicsHouse.asm`, `engine/events/poke_seer.asm`, `engine/events/specials.asm`)**:
+  - Replaced Mr. Psychic's redundant IV/EV/Hidden Power evaluation menus with `MrPsychicMemoryReader`, allowing him to peer into any party Pokémon's past memories and reveal **where, when (`MORNING`/`DAY`/`NIGHT`), and at what level** it was met (handling caught, traded, hatched, and event Pokémon cleanly while keeping the Cianwood Seer intact).
+- **Lucky Egg 1.5x EXP Fix (`engine/battle/core.asm`)**:
+  - Fixed a stack misalignment and party struct lookup bug (`ld h, b` / `ld l, c` / `inc hl` before `BoostExp`, plus `push bc` / `pop bc` around `.show_exp_text` and zeroing `hQuotient + 0..1`) in `GiveExperiencePoints` so Pokémon holding a **Lucky Egg** properly receive the **1.5x battle experience boost** without freezing or corrupting text/options.
+- **Pokédex `AREA` Blue Moon Attribute Cleanup (`engine/pokedex/pokedex_2.asm`, `engine/pokedex/pokedex.asm`)**:
+  - Updated `Pokedex_Clearbox` to reset BG palette bits (`and $f8`) across rows 9–15 in `wAttrmap`, and updated `Pokedex_CleanupFromPics` to flush `wAttrmap` with `WaitBGMap2` when leaving the `AREA` tab so night Moon palette `$07` never leaves blank tiles on `STAT`, `MOVES`, or `INFO`.
+- **5-Page Pokédex `STAT` Tab & Gen 3+ EV Yield Lookup Table (`engine/pokedex/pokedex_stats_page.asm`, `engine/battle/core.asm`)**:
+  - Enabled all **5 pages (`P.1`–`P.5`)** of the Pokédex `STAT` tab (`P.1` Base Stats & BST, `P.2` **EV Yield** & Catch Rate, `P.3` Growth Rate, EXP Yield, Height & Weight, `P.4` Egg Cycles, Egg Groups & Gender Ratio, and `P.5` **Wild Held Items** showing `[100%]`, `[ 45%]`, and `[  5%]` slots simultaneously).
+  - Replaced dynamic enemy-stat EV yields with a packed 2-byte-per-species **Gen 3+ EV Yield lookup table (`Gen3EVYieldTable`)** covering all 252 Pokémon (`#001 Bulbasaur`–`#252 Missingno`), ensuring Pokédex `P.2` (`HP`, `ATK`, `SP.ATK`, `SPEED`, `DEF`, `SP.DEF`) and post-battle EV awards match 100% authentic Gen 3+ EV yields (doubled when infected with active Pokérus).
+- **Opponents EVs Option Rename (`NORMAL` | `MODERATE` | `HARD`) (`engine/menus/options_menu.asm`, `engine/battle/read_trainer_party.asm`)**:
+  - Renamed the Options Menu `DIFFICULTY CURVE` setting to **`OPPONENTS EVS`** and updated its labels from `EASIER` / `NORMAL` / `HARDER` to **`NORMAL`** (`0` opponent EVs, matching vanilla baseline), **`MODERATE`** (`10 × Badges` EVs per stat, up to `160` at 16 badges), and **`HARD`** (`15 × Badges` EVs per stat, up to `240` at 16 badges) with 8-character space padding at `hlcoord 11, 11`.
+- **MissingNo. Custom All-Stat EV Yield & Encounter Loop (`engine/pokedex/pokedex_stats_page.asm`, `data/pokemon/base_stats/missingno.asm`, `maps/CinnabarIsland.asm`, `maps/ViridianCity.asm`)**:
+  - Configured **MissingNo.** (`#252`) to award **`+1` EV across all 6 stats** (`ev_yield 1, 1, 1, 1, 1, 1`), spawn holding a **100% Master Ball** (`MASTER_BALL` in both `ITEM_1` and `ITEM_2`), grant post-battle **Rare Candies**, and reset `SCENE_CINNABARISLAND_MISSINGNO` after each encounter so players can re-trigger it anytime via the catching tutorial Old Man in Viridian City.
+  - **Shiny Odds (`1/256` Base / `~1/64` Swarms) & `STARDUST` Shiny Item (`engine/pokemon/move_mon.asm`, `engine/battle/core.asm`, `engine/battle/swarm_shiny.asm`, `engine/battle/swarm_shiny_alt.asm`, `engine/items/item_effects.asm`, `data/items/attributes.asm`, `data/items/descriptions.asm`)**:
+  - Verified decoupled Shiny generation on bit 7 of `MON_IVS + 3`, granting **`1 in 256` (`0.39%`)** base Shiny odds across standard wild encounters, gifts, eggs, and roamers, and **`~1 in 64` (`1.56%`)** Shiny odds for active daily and post-E4 swarm species on their matching swarm landmark.
+  - Enabled **`STARDUST`** to be used from the Bag on any non-Egg party Pokémon (`StardustEffect` / `ITEMMENU_PARTY`) to turn it **Shiny** (setting bit 7 of `MON_IVS + 3` while preserving Gender, all 6 IVs, and Hidden Power), updated its item description (`"Makes a #MON become SHINY."`), and kept **`STAR PIECE`** dedicated as high-value vendor treasure.
+- **Lavender Town Nature Changer NPC & Sign (`maps/LavenderNameRater.asm`, `maps/LavenderTown.asm`, `maps/LavenderTown.blk`, `engine/events/specials.asm`, `data/events/special_pointers.asm`)**:
+  - Added the **Nature Guru** NPC (`LavenderNatureChanger` / `ChangeMonNature`) inside **Lavender Town's Name Rater's House** (`(5, 3)`), allowing players to choose a boosted stat (`+10%`) and lowered stat (`-10%`) to set any of the **25 Natures** (`MON_PERSONALITY` bits 0–4) and immediately recalculate the Pokémon's stats (`CalcMonStats`).
+  - Added a visible wooden sign outside the house in **Lavender Town** (`(5, 13)`, `LavenderTownNameRaterSign`) advertising both the **Name Rater** and **Nature Guru**.
+
+
+---
+
 ## Version 36 (Silver Mirror v1.2.2) - December 11, 2026
 ### Gift Pokémon Random OT ID & NPC Trade Stat Calculation Fixes
 - **Gift Pokémon Random OT ID (`engine/pokemon/move_mon.asm`)**:
@@ -16,7 +63,6 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
   - **2-Page Options Menu & Early Gen 2 Evos Toggle (`constants/wram_constants.asm`, `engine/pokemon/evolve.asm`, `engine/menus/options_menu.asm`)**:
   - Split the Options screen into two pages (`PAGE 1/2` and `PAGE 2/2`), moving `EXP Boost` and the new `Early Gen 2 Evos` toggle onto Page 2.
   - Added `GEN2_EVOS_OPT` (bit 6 of `wOptions2`) so players in Gen 1 Mode can optionally allow Pokémon to evolve into their Gen 2+ stages before defeating the Elite Four, while locking and annotating the option (`(GEN 2 MODE):ON` / `(POST-E4):ON`) when already unlocked.
-
 
 ---
 
@@ -43,7 +89,6 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 - **Unified Top-Bar Controls & Flash-Free `PICS` Tab (`engine/pokedex/pokedex.asm`)**:
   - Unified top-bar controls across all 6 Pokédex tabs (`INFO`, `STAT`, `MOVES`, `AREA`, `EVO`, `PICS`): **`SELECT ► SHINY`** toggles shininess and plays the selected Pokémon's cry (`PlayMonCry`), while **`START ► MAP`** opens the Nest Map from every tab and restores the **`EVO`** tree or **`PICS`** backpic and animated mini-icon cleanly upon exit.
   - Updated Unown's **`A`**-button form switcher in `.do_menu_action` to refresh the active letter, front sprite, back sprite (`LoadSafeBackpic`), and center animated mini-icon (`LoadMenuMonIcon`) in-place without full-screen redraw flashes, and added a compile-time `POKEDEX_PICS_DEBUG` toggle for VRAM tile inspection.
-
 
 ---
 
@@ -88,8 +133,6 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
   - Updated `NewPokedexEntry` to preserve `wTempSpecies` and set `wPokedexEntryType = DEXENTRY_LORE` and `wPokedexEntryPageNum = 1` before calling `DisplayDexEntry` on the second button press, fixing a bug where newly caught Pokémon skipped Page 2 (`P.2`) of their Pokédex entry before the nickname prompt.
 - **Pokédex AREA Tab 10-Slot Encounter Rate Fix (`engine/pokedex/pokedex_area_page.asm`)**:
   - Updated `Add_encounter_percent_grass` from vanilla Crystal's 7-slot weights to Silver Mirror's 10-slot distribution (`20, 20, 15, 10, 10, 10, 5, 5, 4, 1`), fixing single-species locations like the Ruins of Alph Inner Chamber (Unown) summing to `103%` instead of `100%` and aligning all walking encounter percentages with their true route rates.
-
-
 
 ---
 

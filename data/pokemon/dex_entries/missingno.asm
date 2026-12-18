@@ -1,10 +1,10 @@
-	db "???@" ; species name
-	dw 100, 100 ; height, weight
+	db "GLITCH@" ; species name
+	dw 1000, 35072; height, weight
 
-	db   "?              ??????"
-	next " "
-	next " "
+	db   "A fractured data"
+	next "entity spotted on"
+	next "CINNABAR's coast."
 
-	page " "
-	next "                   ???"
-	next "?@"
+	page "Its unstable body"
+	next "distorts reality"
+	next "and copies items.@"

@@ -196,11 +196,11 @@ ClearBattleRAM:
 	ld [hli], a
 	ld [hl], a
 
-	ld hl, wBattleMonDVs
+	ld hl, wBattleMonIVs
 	ld [hli], a
 	ld [hl], a
 
-	ld hl, wEnemyMonDVs
+	ld hl, wEnemyMonIVs
 	ld [hli], a
 	ld [hl], a
 

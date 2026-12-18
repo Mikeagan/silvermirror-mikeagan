@@ -972,13 +972,13 @@ SetTempPartyMonData:
 	; Calculate stats
 	ld a, [wBufferMonSpecies]
 	ld [wCurSpecies], a
-	ld hl, wBufferMonDVs
+	ld hl, wBufferMonIVs
 	predef GetUnownLetter
 	ld a, [wUnownLetter]
 	ld [wCurForm], a
 	call GetBaseData
 	ld b, TRUE
-	ld hl, wBufferMonStatExp - 1
+	ld hl, wBufferMonEVs - 1
 	ld de, wBufferMonMaxHP
 	ld a, [wBufferMonLevel]
 	ld [wCurPartyLevel], a
@@ -1325,7 +1325,7 @@ GetStorageBoxMon:
 	; Calculate stats
 	ld a, [wBufferMonSpecies]
 	ld [wCurSpecies], a
-	ld hl, wBufferMonDVs
+	ld hl, wBufferMonIVs
 	predef GetUnownLetter
 	ld a, [wUnownLetter]
 	ld [wCurForm], a

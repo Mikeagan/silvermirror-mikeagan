@@ -846,7 +846,7 @@ Link_PrepPartyData_Gen1:
 	ld [wBaseSpecialAttack], a
 	pop bc
 
-	ld hl, MON_STAT_EXP - 1
+	ld hl, MON_EVS - 1
 	add hl, bc
 	ld c, STAT_SATK
 	ld b, TRUE
@@ -1130,7 +1130,7 @@ Link_ConvertPartyStruct1to2:
 	push bc
 	ld d, h
 	ld e, l
-	ld hl, MON_STAT_EXP - 1
+	ld hl, MON_EVS - 1
 	add hl, bc
 	ld c, STAT_SATK
 	ld b, TRUE
@@ -1143,7 +1143,7 @@ Link_ConvertPartyStruct1to2:
 	ld [hli], a
 	push hl
 	push bc
-	ld hl, MON_STAT_EXP - 1
+	ld hl, MON_EVS - 1
 	add hl, bc
 	ld c, STAT_SDEF
 	ld b, TRUE
@@ -1861,13 +1861,13 @@ LinkTrade:
 	ld a, [hl]
 	ld [wPlayerTrademonID + 1], a
 ; DVs
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	ld a, [wCurTradePartyMon]
 	call GetPartyLocation
 	ld a, [hli]
-	ld [wPlayerTrademonDVs], a
+	ld [wPlayerTrademonIVs], a
 	ld a, [hl]
-	ld [wPlayerTrademonDVs + 1], a
+	ld [wPlayerTrademonIVs + 1], a
 ; caught data
 	ld a, [wCurTradePartyMon]
 	ld hl, wPartyMon1Species
@@ -1907,14 +1907,14 @@ LinkTrade:
 	ld [wOTTrademonID], a
 	ld a, [hl]
 	ld [wOTTrademonID + 1], a
-; DVs
-	ld hl, wOTPartyMon1DVs
+; IVs + Personality + Spare
+	ld hl, wOTPartyMon1IVs
 	ld a, [wCurOTTradePartyMon]
 	call GetPartyLocation
-	ld a, [hli]
-	ld [wOTTrademonDVs], a
-	ld a, [hl]
-	ld [wOTTrademonDVs + 1], a
+	ld de, wOTTrademonIVs
+	ld bc, 6
+	call CopyBytes
+
 ; caught data
 	ld a, [wCurOTTradePartyMon]
 	ld hl, wOTPartyMon1Species

@@ -10,13 +10,16 @@ MACRO box_struct
 \1Moves::          ds NUM_MOVES
 \1ID::             dw
 \1Exp::            ds 3
-\1StatExp::
-\1HPExp::          dw
-\1AtkExp::         dw
-\1DefExp::         dw
-\1SpdExp::         dw
-\1SpcExp::         dw
-\1DVs::            dw
+\1EVs::
+\1HPEV::           db
+\1AtkEV::          db
+\1DefEV::          db
+\1SpdEV::          db
+\1SatEV::          db
+\1SdfEV::          db
+\1IVs::            ds 4
+\1Personality::    db
+\1Spare::          db
 \1PP::             ds NUM_MOVES
 \1Happiness::      db
 \1PokerusStatus::  db
@@ -35,13 +38,16 @@ MACRO savemon_struct
 \1Moves::          ds NUM_MOVES
 \1ID::             dw
 \1Exp::            ds 3
-\1StatExp::
-\1HPExp::          dw
-\1AtkExp::         dw
-\1DefExp::         dw
-\1SpdExp::         dw
-\1SpcExp::         dw
-\1DVs::            dw
+\1EVs::
+\1HPEV::           db
+\1AtkEV::          db
+\1DefEV::          db
+\1SpdEV::          db
+\1SatEV::          db
+\1SdfEV::          db
+\1IVs::            ds 4
+\1Personality::    db
+\1Spare::          db
 \1PPUps::          db
 \1Happiness::      db
 \1PokerusStatus::  db
@@ -56,6 +62,7 @@ MACRO savemon_struct
 \1OT::             ds PLAYER_NAME_LENGTH - 1 ; terminator is implicit
 \1End::
 ENDM
+
 
 MACRO pokedb
 \1Mons::
@@ -120,27 +127,30 @@ MACRO red_party_struct
 ENDM
 
 MACRO battle_struct
-\1Species::   db
-\1Item::      db
-\1Moves::     ds NUM_MOVES
-\1DVs::       dw
-\1PP::        ds NUM_MOVES
-\1Happiness:: db
-\1Level::     db
-\1Status::    ds 2
-\1HP::        dw
-\1MaxHP::     dw
+\1Species::     db
+\1Item::        db
+\1Moves::       ds NUM_MOVES
+\1IVs::         ds 4
+\1Personality:: db
+\1Spare::       db
+\1PP::          ds NUM_MOVES
+\1Happiness::   db
+\1Level::       db
+\1Status::      ds 2
+\1HP::          dw
+\1MaxHP::       dw
 \1Stats:: ; big endian
-\1Attack::    dw
-\1Defense::   dw
-\1Speed::     dw
-\1SpclAtk::   dw
-\1SpclDef::   dw
+\1Attack::      dw
+\1Defense::     dw
+\1Speed::       dw
+\1SpclAtk::     dw
+\1SpclDef::     dw
 \1Type::
-\1Type1::     db
-\1Type2::     db
+\1Type1::       db
+\1Type2::       db
 \1StructEnd::
 ENDM
+
 
 MACRO box
 \1Count::   db
@@ -302,7 +312,9 @@ MACRO trademon
 \1Nickname::    ds MON_NAME_LENGTH
 \1SenderName::  ds NAME_LENGTH
 \1OTName::      ds NAME_LENGTH
-\1DVs::         dw
+\1IVs::         ds 4
+\1Personality:: db
+\1Spare::       db
 \1ID::          dw
 \1CaughtData::  db
 \1End::

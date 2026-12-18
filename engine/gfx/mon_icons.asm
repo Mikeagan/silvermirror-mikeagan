@@ -75,7 +75,7 @@ LoadPartyMenuMonIconColors:
 	add hl, de
 	ld a, [hl]
 	ld [wCurPartySpecies], a
-	ld a, MON_DVS
+	ld a, MON_IVS
 	call GetPartyParamLocation
 	call GetMenuMonIconPalette
 	ld hl, wShadowOAMSprite00Attributes
@@ -395,7 +395,7 @@ InitPartyMenuIcon:
 	push hl
 	ld [wCurIcon], a
 	pop hl
-	ld a, MON_DVS
+	ld a, MON_IVS
 	call GetPartyParamLocation
 	ld e, l
 	ld d, h
@@ -452,7 +452,7 @@ SetPartyMonIconAnimSpeed:
 	db $80 ; HP_RED
 
 NamingScreen_InitAnimatedMonIcon:
-	ld hl, wTempMonDVs
+	ld hl, wTempMonIVs
 	call SetMenuMonIconColor
 	ld a, [wTempIconSpecies]
 	push hl
@@ -469,7 +469,7 @@ NamingScreen_InitAnimatedMonIcon:
 	ret
 
 MoveList_InitAnimatedMonIcon:
-	ld a, MON_DVS
+	ld a, MON_IVS
 	call GetPartyParamLocation
 	call SetMenuMonIconColor
 	ld a, [wTempIconSpecies]
@@ -583,14 +583,14 @@ Trade_LoadMonIconGFX:
 	ld [wCurIcon], a
 	ld a, $62
 	ld [wCurIconTile], a
-	ld de, wTempMonDVs
+	ld de, wTempMonIVs
 	call GetMemIconGFX
 	ret
 
 GetSpeciesIcon:
 ; Load species icon into VRAM at tile a
 	push de
-	ld a, 0 ;MON_DVS ; is this just to check shininess?
+	ld a, 0 ;MON_IVS ; is this just to check shininess?
 	call GetPartyParamLocation
 	call SetMenuMonIconColor
 	ld a, [wTempIconSpecies]

@@ -122,235 +122,154 @@ PrintTempMonStats:
 	next "SPEED"
 	next "@"
 
-PrintTempMonDVs:
-; Place textbox to display DVs
-	hlcoord 12, 0
-	lb bc, 10, 6
+PrintTempMonIVs::
+	farcall LoadFontsBattleExtra
+
+	; Draw 15x8 box at top-left (x=0, y=0 -> top border row 0, inner rows 1..6, bottom border row 7)
+	hlcoord 0, 0
+	lb bc, 6, 13
 	call Textbox
 
-	hlcoord 13, 1
-	ld de, .DVstrings
+	; 1. HP IV (byte 0 bits 0..4) -> tile $64, row 1
+	ld a, [wTempMonIVs + 0]
+	and $1f
+	ld b, $64
+	ld de, .HPStr
+	hlcoord 1, 1
+	call .PrintIVRow
+
+	; 2. ATK IV (byte 0 bits 5..7 | byte 1 bits 0..1 << 3) -> tile $68, row 2
+	ld a, [wTempMonIVs + 0]
+	rlca
+	rlca
+	rlca
+	and $07
+	ld b, a
+	ld a, [wTempMonIVs + 1]
+	and $03
+	add a
+	add a
+	add a
+	or b
+	ld b, $68
+	ld de, .AtkStr
+	hlcoord 1, 2
+	call .PrintIVRow
+
+	; 3. DEF IV (byte 1 bits 2..6) -> tile $6c, row 3
+	ld a, [wTempMonIVs + 1]
+	srl a
+	srl a
+	and $1f
+	ld b, $6c
+	ld de, .DefStr
+	hlcoord 1, 3
+	call .PrintIVRow
+
+	; 4. SPE IV (byte 1 bit 7 | byte 2 bits 0..3 << 1) -> tile $70, row 4
+	ld a, [wTempMonIVs + 1]
+	rlca
+	and $01
+	ld b, a
+	ld a, [wTempMonIVs + 2]
+	and $0f
+	add a
+	or b
+	ld b, $70
+	ld de, .SpeStr
+	hlcoord 1, 4
+	call .PrintIVRow
+
+	; 5. SAT IV (byte 2 bits 4..7 | byte 3 bit 0 << 4) -> tile $74, row 5
+	ld a, [wTempMonIVs + 2]
+	swap a
+	and $0f
+	ld b, a
+	ld a, [wTempMonIVs + 3]
+	and $01
+	swap a
+	or b
+	ld b, $74
+	ld de, .SatStr
+	hlcoord 1, 5
+	call .PrintIVRow
+
+	; 6. SDF IV (byte 3 bits 1..5) -> tile $78, row 6
+	ld a, [wTempMonIVs + 3]
+	srl a
+	and $1f
+	ld b, $78
+	ld de, .SdfStr
+	hlcoord 1, 6
+
+.PrintIVRow:
+	; Input: a = 5-bit IV (0..31), b = starting vTiles2 tile ID ($64..$78), de = label string, hl = row start (col 1)
+	ld [wPokedexStatus], a
+	push hl
+	push bc
+
+	; Place 3-char stat label at col 1
 	call PlaceString
 
-; we're using wPokedexStatus because why not, nobody using it atm lol
-; ATK DV
-	ld a, [wTempMonDVs] ; only get the first byte of the word
-	and %11110000 ; most significant nybble of first byte in word-sized wTempMonDVs
-	swap a ; so we can print it properly
-	ld [wPokedexStatus], a
-
-	ld c, 0
-	; calc HP stat contribution
-	and 1 ; a still has the ATK DV
-	jr z, .atk_not_odd
-	ld a, 0
-	add 8
-	ld b, 0
-	ld c, a
-.atk_not_odd
-	push bc
-
+	; Compute source pointer in StatDataGFX for (IV / 2) into de
 	ld a, [wPokedexStatus]
-	ld hl, StatDataGFX ; from gfx/stats/dv_gfx.png
-	ld bc, 4 * LEN_2BPP_TILE ; Type GFX is 4 Tiles Wide
+	srl a ; 0..15 bar index
+	ld hl, StatDataGFX
+	ld bc, 4 * LEN_2BPP_TILE
 	call AddNTimes
 	ld d, h
 	ld e, l
-	ld hl, vTiles2 tile $68
-	lb bc, BANK(StatDataGFX), 4 ; bank in 'b', Num of Tiles in 'c'
-	call Request2bpp
-	hlcoord 13, 4 ; placing the Tiles in the info box
-;	ld a, $68
-;	call PrintDVgfx
-	ld [hl], $68
-	inc hl
-	ld [hl], $69
-	inc hl
-	ld [hl], $6a
-	inc hl
-	ld [hl], $6b
 
+	; Compute destination VRAM address vTiles2 + (tile_id * 16) into hl
+	pop bc
+	push bc
+	ld l, b
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	ld bc, vTiles2
+	add hl, bc
+
+	lb bc, BANK(StatDataGFX), 4
+	call Request2bpp
+
+	; Print 2-digit IV number at col + 7 (col 8..9), then 4 bar tiles at col + 9 (col 10..13)
+	pop bc ; b = starting tile ID
+	pop hl ; hl = col 1
+	push bc
+	push hl
+	ld de, 7
+	add hl, de
 	ld de, wPokedexStatus
-	lb bc,  1, 2 ; bytes, digits
-	hlcoord 17, 3
+	lb bc, 1, 2
 	call PrintNum
 
-; DEF DV
-	ld a, [wTempMonDVs] ; only get the first byte of the word
-	and %00001111 ; least significant nybble, don't need to swap the bits of the byte
-	ld [wPokedexStatus], a ;DEF
-
-	; calc HP stat contribution
+	pop hl
 	pop bc
-	and 1 ; a still has the DEF DV
-	jr z, .def_not_odd
-	ld a, c
-	add 4
-	ld b, 0
-	ld c, a
-.def_not_odd
-	push bc
-
-	ld a, [wPokedexStatus]
-	ld hl, StatDataGFX ; from gfx/stats/dv_gfx.png
-	ld bc, 4 * LEN_2BPP_TILE ; Type GFX is 4 Tiles Wide
-	call AddNTimes
-	ld d, h
-	ld e, l
-	ld hl, vTiles2 tile $6c
-	lb bc, BANK(StatDataGFX), 4 ; bank in 'b', Num of Tiles in 'c'
-	call Request2bpp
-	hlcoord 13, 6 ; placing the Tiles in the info box
-;	ld a, $6c
-;	call PrintDVgfx
-	ld [hl], $6c
+	ld de, 9
+	add hl, de ; col 10..13
+	ld [hl], b
+	inc b
 	inc hl
-	ld [hl], $6d
+	ld [hl], b
+	inc b
 	inc hl
-	ld [hl], $6e
+	ld [hl], b
+	inc b
 	inc hl
-	ld [hl], $6f
+	ld [hl], b
+	ret
 
-	ld de, wPokedexStatus
-	lb bc,  1, 2
-	hlcoord 17, 5
-	call PrintNum
+.HPStr:  db "HP    @"
+.AtkStr: db "ATK   @"
+.DefStr: db "DEF   @"
+.SpeStr: db "SPEED @"
+.SatStr: db "SP.ATK@"
+.SdfStr: db "SP.DEF@"
 
-; SPC DV
-	ld a, [wTempMonDVs + 1] ; second byte of word
-	and %00001111 ; least significant nybble, don't need to swap the bits of the byte
-	ld [wPokedexStatus], a ;SPC
-	
-	; calc HP stat contribution
-	pop bc
-	and 1 ; a still has the DEF DV
-	jr z, .spc_not_odd
-	ld a, c
-	add 1
-	ld b, 0
-	ld c, a
-.spc_not_odd
-	push bc
 
-	ld a, [wPokedexStatus]
-	ld hl, StatDataGFX ; from gfx/stats/dv_gfx.png
-	ld bc, 4 * LEN_2BPP_TILE ; Type GFX is 4 Tiles Wide
-	call AddNTimes
-	ld d, h
-	ld e, l
-	ld hl, vTiles2 tile $74
-	lb bc, BANK(StatDataGFX), 4 ; bank in 'b', Num of Tiles in 'c'
-	call Request2bpp
-	hlcoord 13, 8 ; placing the Tiles in the info box
-;	ld a, $74
-;	call PrintDVgfx
-	ld [hl], $74
-	inc hl
-	ld [hl], $75
-	inc hl
-	ld [hl], $76
-	inc hl
-	ld [hl], $77
-
-	ld de, wPokedexStatus
-	lb bc, 1, 2 ; bytes, digits
-	hlcoord 17, 7
-	call PrintNum
-
-; SPE DV
-	ld a, [wTempMonDVs + 1] ; second byte of word
-	and %11110000 ; most significant nybble of 2nd byte in word-sized wTempMonDVs
-	swap a ; so we can print it properly
-	ld [wPokedexStatus], a ;SPEED
-
-	; calc HP stat contribution
-	pop bc
-	and 1 ; a still has the SPEED DV
-	jr z, .speed_not_odd
-	ld a, c
-	add 2
-	ld b, 0
-	ld c, a
-.speed_not_odd
-	push bc
-
-	ld a, [wPokedexStatus]
-	ld hl, StatDataGFX ; from gfx/stats/dv_gfx.png
-	ld bc, 4 * LEN_2BPP_TILE ; Type GFX is 4 Tiles Wide
-	call AddNTimes
-	ld d, h
-	ld e, l
-	ld hl, vTiles2 tile $78
-	lb bc, BANK(StatDataGFX), 4 ; bank in 'b', Num of Tiles in 'c'
-	call Request2bpp
-	hlcoord 13, 10 ; placing the Tiles in the info box
-;	ld a, $78
-;	call PrintDVgfx
-	ld [hl], $78
-	inc hl
-	ld [hl], $79
-	inc hl
-	ld [hl], $7a
-	inc hl
-	ld [hl], $7b
-
-	ld de, wPokedexStatus
-	lb bc,  1, 2 ; bytes, digits
-	hlcoord 17, 9
-	call PrintNum
-
-; HP DV is determined by the last bit of each of these four DVs
-	; odd Attack DV adds 8, Defense adds 4, Speed adds 2, and Special adds 1
-	; For example, a Lugia with the DVs 5 Atk, 15 Def, 13 Spe, and 13 Spc will have:
-	; 5 Attack = Odd, HP += 8
-	; 15 Defense = Odd, HP += 4
-	; 13 Speed = Odd, HP += 2
-	; 13 Special = Odd, HP += 1
-	; resulting in an HP stat of 15
-	; THANKS SMOGON
-	; going to "and 1" each final value and push a counter to stack to preserve it
-	pop bc
-	ld a, c
-	ld [wPokedexStatus], a
-
-	ld hl, StatDataGFX ; from gfx/stats/dv_gfx.png
-	ld bc, 4 * LEN_2BPP_TILE ; Type GFX is 4 Tiles Wide
-	call AddNTimes
-	ld d, h
-	ld e, l
-	ld hl, vTiles2 tile $64
-	lb bc, BANK(StatDataGFX), 4 ; bank in 'b', Num of Tiles in 'c'
-	call Request2bpp
-	hlcoord 13, 2 ; placing the Tiles in the info box
-;	ld a, $64
-;	call PrintDVgfx
-	ld [hl], $64
-	inc hl
-	ld [hl], $65
-	inc hl
-	ld [hl], $66
-	inc hl
-	ld [hl], $67
-
-	ld de, wPokedexStatus
-	lb bc,  1, 2 ; bytes, digits
-	hlcoord 17, 1
-	jp PrintNum
-
-.DVstrings:
-	db   "HP"
-	next "ATK"
-	next "DEF"
-	next "SPC"
-	next "SPE@"
-
-;PrintDVgfx:
-;rept 3
-;	ld [hli], a
-;	inc a
-;endr
-;	ld [hl], a
-;	ret
 
 GetGender:
 ; Return the gender of a given monster (wCurPartyMon/wCurOTMon/wCurWildMon).
@@ -361,26 +280,21 @@ GetGender:
 ; a = 0: f = nc|z;  female
 ;        f = c:  genderless
 
-;	; This is determined by comparing the Attack and Speed DVs
-;	; with the species' gender ratio.
-; This is now determined by comparing certain even/odd DVs
-; with the species' gender ratio.
-
 ; Figure out what type of monster struct we're looking at.
 
 ; 0: PartyMon
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	ld bc, PARTYMON_STRUCT_LENGTH
 	ld a, [wMonType]
 	and a
 	jr z, .PartyMon
 
-	ld hl, wBufferMonDVs
+	ld hl, wBufferMonIVs
 	cp BUFFERMON
-	jr z, .DVs
+	jr z, .IVs
 
 ; 1: OTPartyMon
-	ld hl, wOTPartyMon1DVs
+	ld hl, wOTPartyMon1IVs
 	dec a
 	jr z, .PartyMon
 
@@ -389,15 +303,13 @@ GetGender:
 	jr z, .sBoxMon
 
 ; 3: Unknown
-	ld hl, wTempMonDVs
+	ld hl, wTempMonIVs
 	dec a
-	jr z, .DVs
+	jr z, .IVs
 
 ; else: WildMon
-	ld hl, wEnemyMonDVs
-	jr .DVs
-
-; Get our place in the party/box.
+	ld hl, wEnemyMonIVs
+	jr .IVs
 
 .sBoxMon:
 	; old box code access; crash
@@ -408,51 +320,16 @@ GetGender:
 	ld a, [wCurPartyMon]
 	call AddNTimes
 
-.DVs:
-;; Attack DV
-;	ld a, [hli]
-;	and $f0
-;	ld b, a
-;; Speed DV
-;	ld a, [hl]
-;	and $f0
-;	swap a
-;; Put our DVs together.
-;	or b
-;	ld b, a
-
-; modified gender formula
-; M:F
-; 7:1 : Female = Odd Atk, Even Def, and Odd Spc
-; 3:1 : Female = Even Def and Odd Spc
-; 1:1 : Female = Odd Spc
-; 1:3 : Female = Even Def or Odd Spc
-; Attack DV
+.IVs:
+; Read Bit 6 of MON_IVS + 3 (0 = Male, 1 = Female) into b
+	inc hl
+	inc hl
+	inc hl
 	ld a, [hl]
-	cpl
-	and $10
-	swap a
-	add a
-	ld b, a   ; ~(Atk DV & 1) << 1
-; Defense DV
-	ld a, [hli]
-	and $1
-	add a
-	add a
-	or b
-	ld b, a   ; ~(Atk DV & 1) << 1 | (Def DV & 1) << 2
-; Special DV
-	ld a, [hl]
-	cpl
-	and $1
-	add a
-	add a
-	add a
-	or b
-	swap a
-	ld b, a   ; ~(Atk DV & 1) << 1 | (Def DV & 1) << 2 | ~(Spc DV & 1) << 3
+	and %01000000
+	ld b, a
 
-; We need the gender ratio to do anything with this.
+; Check the species' gender ratio for genderless / single-gender overrides.
 	push bc
 	ld a, [wCurPartySpecies]
 	dec a
@@ -464,8 +341,6 @@ GetGender:
 	ld a, BANK(BaseData)
 	call GetFarByte
 
-; The higher the ratio, the more likely the monster is to be female.
-
 	cp GENDER_UNKNOWN
 	jr z, .Genderless
 
@@ -475,9 +350,10 @@ GetGender:
 	cp GENDER_F100
 	jr z, .Female
 
-; Values below the ratio are male, and vice versa.
-	cp b
-	jr c, .Male
+; Mixed-gender species: bit 6 == 0 -> Male, bit 6 != 0 -> Female
+	ld a, b
+	and a
+	jr z, .Male
 
 .Female:
 	xor a
@@ -491,6 +367,7 @@ GetGender:
 .Genderless:
 	scf
 	ret
+
 
 ListMovePP:
 	ld a, [wNumMoves]
@@ -898,54 +775,62 @@ GetStatusConditionIndex:
 	ld d, a
 	ret
 
-PrintTempMonStatExp::
-	; Set up a wide text box frame to fit labels, numbers, and caps cleanly
-	; hl = top-left tile coordinate (X, Y)
-	; b = height (rows), c = width (columns)
-	hlcoord 0, 1
-	lb bc, 11, 20
+PrintTempMonEVs::
+	; Top-left box: top border row 0, inner rows 1..6, bottom border row 7 (16 inner cols + 2 border = 18 wide)
+	hlcoord 0, 0
+	lb bc, 6, 14
 	call Textbox
-	
-	; Place the Stat Labels and Max Caps on the screen
+
+	; 1. HP EV (row 1)
+	hlcoord 1, 1
+	ld de, .HPEVStr
+	ld bc, wTempMonEVs + 0
+	call .PrintEVRow
+
+	; 2. ATK EV (row 2)
 	hlcoord 1, 2
-	ld de, .StatExpLabelsText
+	ld de, .AtkEVStr
+	ld bc, wTempMonEVs + 1
+	call .PrintEVRow
+
+	; 3. DEF EV (row 3)
+	hlcoord 1, 3
+	ld de, .DefEVStr
+	ld bc, wTempMonEVs + 2
+	call .PrintEVRow
+
+	; 4. SPD EV (row 4)
+	hlcoord 1, 4
+	ld de, .SpdEVStr
+	ld bc, wTempMonEVs + 3
+	call .PrintEVRow
+
+	; 5. SAT EV (row 5)
+	hlcoord 1, 5
+	ld de, .SatEVStr
+	ld bc, wTempMonEVs + 4
+	call .PrintEVRow
+
+	; 6. SDF EV (row 6)
+	hlcoord 1, 6
+	ld de, .SdfEVStr
+	ld bc, wTempMonEVs + 5
+
+.PrintEVRow:
+	push bc
+	push hl
 	call PlaceString
+	pop hl
+	ld de, 11 ; col 1 + 11 = col 12..14 ("060")
+	add hl, de
+	pop de
+	lb bc, PRINTNUM_LEADINGZEROS | 1, 3
+	jp PrintNum
 
-	; Print HP Exp (2 bytes)
-	hlcoord 9, 2;3        ; Position coordinates adjusted for tight screen width
-	ld de, wTempMonStatExp
-	lb bc, PRINTNUM_LEADINGZEROS | 2, 5 ; 2 bytes input, 5 max digits printed
-	call PrintNum
+.HPEVStr:  db "HP     EV:@"
+.AtkEVStr: db "ATK    EV:@"
+.DefEVStr: db "DEF    EV:@"
+.SpdEVStr: db "SPEED  EV:@"
+.SatEVStr: db "SP.ATK EV:@"
+.SdfEVStr: db "SP.DEF EV:@"
 
-	; Print Attack Exp (2 bytes)
-	hlcoord 9, 4;5
-	ld de, wTempMonStatExp + 2
-	lb bc, PRINTNUM_LEADINGZEROS | 2, 5
-	call PrintNum
-
-	; Print Defense Exp (2 bytes)
-	hlcoord 9, 6;7
-	ld de, wTempMonStatExp + 4
-	lb bc, PRINTNUM_LEADINGZEROS | 2, 5
-	call PrintNum
-
-	; Print Speed Exp (2 bytes)
-	hlcoord 9, 8;9
-	ld de, wTempMonStatExp + 6
-	lb bc, PRINTNUM_LEADINGZEROS | 2, 5
-	call PrintNum
-
-	; Print Special Exp (2 bytes)
-	hlcoord 9, 10;11
-	ld de, wTempMonStatExp + 8
-	lb bc, PRINTNUM_LEADINGZEROS | 2, 5
-	call PrintNum
-
-	ret
-
-.StatExpLabelsText:
-	db   "HP  EXP:     /65535"
-	next "ATK EXP:     /65535"
-	next "DEF EXP:     /65535"
-	next "SPD EXP:     /65535"
-	next "SPC EXP:     /65535@"

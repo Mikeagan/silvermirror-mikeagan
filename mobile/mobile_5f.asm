@@ -280,11 +280,11 @@ Function17d0f3:
 	ld [wOTTrademonID], a
 	ld a, [wMobileMonID + 1]
 	ld [wOTTrademonID + 1], a
-	ld hl, wMobileMonDVs
+	ld hl, wMobileMonIVs
 	ld a, [hli]
-	ld [wOTTrademonDVs], a
+	ld [wOTTrademonIVs], a
 	ld a, [hl]
-	ld [wOTTrademonDVs + 1], a
+	ld [wOTTrademonIVs + 1], a
 	ld bc, wMobileMonSpecies
 	farcall GetCaughtGender
 	ld a, c
@@ -396,7 +396,7 @@ Function17d1f1:
 	cp UNOWN
 	jr nz, .asm_17d223
 
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	ld a, [wPartyCount]
 	dec a
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -2345,7 +2345,7 @@ Function17ded9:
 	push hl
 	ld a, [wPartyCount]
 	dec a
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	call GetPartyLocation
 	ld d, h
 	ld e, l

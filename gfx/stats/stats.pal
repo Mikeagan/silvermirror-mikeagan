@@ -4,8 +4,8 @@
 	RGB 28, 31, 26
 ; blue
 	RGB 26, 31, 31
-;; orange
-;	RGB 31, 28, 25
+; mint                    	; orange
+	RGB 20, 31, 29 			; RGB 31, 28, 25
 
 
 ; OG page bg colors

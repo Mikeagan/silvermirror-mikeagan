@@ -59,32 +59,26 @@ MrPsychicTMText2:
 	cont "SPECIAL ATTACK and"
 	roll "SPECIAL DEFENSE!"
 
-	para "By calming your"
-	line "mind, even people"
-	cont "can access their"
-	roll "own psychic power!"
+	para "I can also peer"
+	line "into the past"
+	roll "memories of your"
+	roll "#MON."
 
-	para "I can read the"
-	line "potential of your"
-	cont "#MON with my"
-	roll "psychic power."
-
-	para "Shall I read one"
-	line "of your #MON?"
+	para "Speak to me again"
+	line "if you wish to"
+	roll "uncover where and"
+	roll "when you met one!"
 	done
 
 MrPsychicIntroText:
 	ntag "MR.PSYCHIC:"
-	text "Hello, <PLAYER>! I"
-	line "was expecting you!"
+	text "Mmm… Your mind"
+	line "and your #MON"
+	roll "echo with past"
+	roll "memories."
 
-	para "I can read the"
-	line "potential of your"
-	cont "#MON with my"
-	roll "psychic power."
-
-	para "Shall I read one"
-	line "of your #MON?"
+	para "Shall I peer into"
+	line "a #MON's origin?"
 	done
 
 ; itemballs

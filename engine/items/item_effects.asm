@@ -142,8 +142,8 @@ ItemEffects:
 	dw NoEffect            ; BIKE_VOUCHER ; MACHINE_PART
 	dw NoEffect            ; EGG_TICKET
 	dw CardKeyEffect       ; CARD_KEY_R ; LOST_ITEM
-	dw NoEffect            ; STARDUST
-	dw NoEffect            ; STAR_PIECE
+	dw StardustEffect      ; STARDUST
+	dw NoEffect		       ; STAR_PIECE
 	dw NoEffect            ; LIFT_KEY ; BASEMENT_KEY ;BasementKeyEffect
 	dw NoEffect            ; RAIL_PASS
 	dw PokeBallEffect      ; SAFARI_BALL
@@ -184,6 +184,7 @@ ItemEffects:
 	dw NoEffect            ; WIDE_LENS
 	dw ExpAllEffect        ; EXP_ALL; was ITEM_A9
 	dw BoosterChipEffect   ; BOOSTER CHIP
+	dw VitaminEffect       ; ZINC
 	assert_table_length NUM_ITEMS ; assert_table_length ITEM_B3
 ; The items past ITEM_B3 do not have effect entries:
 ; They all have the ITEMMENU_NOUSE attribute so they can't be used anyway.
@@ -426,11 +427,10 @@ PokeBallEffect:
 	bit SUBSTATUS_TRANSFORMED, a
 	jr nz, .load_data
 
-	ld hl, wEnemyBackupDVs
-	ld a, [wEnemyMonDVs]
-	ld [hli], a
-	ld a, [wEnemyMonDVs + 1]
-	ld [hl], a
+	ld hl, wEnemyMonIVs
+	ld de, wEnemyBackupIVs
+	ld bc, 6
+	call CopyBytes
 
 .load_data
 	ld a, [wTempEnemyMonSpecies]
@@ -1152,15 +1152,18 @@ VitaminEffect:
 
 	call GetStatExpRelativePointer
 
-	ld a, MON_STAT_EXP
+	ld a, MON_EVS
 	call GetPartyParamLocation
 
 	add hl, bc
 	ld a, [hl]
-	cp 200 ; 100
-	jr nc, NoEffectMessage
+	cp 255
+	jr z, NoEffectMessage
 
-	add 20 ; 10
+	add 10
+	jr nc, .no_overflow
+	ld a, 255
+.no_overflow
 	ld [hl], a
 	call UpdateStatsAfterItem
 
@@ -1176,6 +1179,18 @@ VitaminEffect:
 	call CopyBytes
 
 	call Play_SFX_FULL_HEAL
+
+	call GetStatExpRelativePointer
+
+	sla c
+	ld hl, StatStrings
+	add hl, bc
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld de, wStringBuffer2
+	ld bc, ITEM_NAME_LENGTH
+	call CopyBytes
 
 	ld hl, ItemStatRoseText
 	call PrintText
@@ -1195,7 +1210,7 @@ UpdateStatsAfterItem:
 	call GetPartyParamLocation
 	ld d, h
 	ld e, l
-	ld a, MON_STAT_EXP - 1
+	ld a, MON_EVS - 1
 	call GetPartyParamLocation
 	ld b, TRUE
 	predef_jump CalcMonStats
@@ -1214,13 +1229,15 @@ StatStrings:
 	dw .attack
 	dw .defense
 	dw .speed
-	dw .special
+	dw .spatk
+	dw .spdef
 
 .health  db "HEALTH@"
 .attack  db "ATTACK@"
 .defense db "DEFENSE@"
 .speed   db "SPEED@"
-.special db "SPECIAL@"
+.spatk   db "SP.ATK@"
+.spdef   db "SP.DEF@"
 
 GetStatExpRelativePointer:
 	ld a, [wCurItem]
@@ -1239,11 +1256,12 @@ GetStatExpRelativePointer:
 	ret
 
 StatExpItemPointerOffsets:
-	db HP_UP,    MON_HP_EXP - MON_STAT_EXP
-	db PROTEIN, MON_ATK_EXP - MON_STAT_EXP
-	db IRON,    MON_DEF_EXP - MON_STAT_EXP
-	db CARBOS,  MON_SPD_EXP - MON_STAT_EXP
-	db CALCIUM, MON_SPC_EXP - MON_STAT_EXP
+	db HP_UP,    MON_HP_EV - MON_EVS
+	db PROTEIN, MON_ATK_EV - MON_EVS
+	db IRON,    MON_DEF_EV - MON_EVS
+	db CARBOS,  MON_SPD_EV - MON_EVS
+	db CALCIUM, MON_SAT_EV - MON_EVS
+	db ZINC,    MON_SDF_EV - MON_EVS
 
 RareCandy_StatBooster_GetParameters:
 	ld a, [wCurPartySpecies]
@@ -3061,4 +3079,41 @@ BoosterChipEffect:
 	text_ram wStringBuffer1
 	text "'s EXP."
 	line "gain was boosted!"
+	prompt
+	
+StardustEffect:
+	ld b, PARTYMENUACTION_HEALING_ITEM
+	call UseItem_SelectMon
+	jp c, RareCandy_StatBooster_ExitMenu
+
+	; Point hl to the byte storing the Shiny bit (MON_IVS + 3, bit 7)
+	ld a, MON_IVS + 3
+	call GetPartyParamLocation
+
+	; If already Shiny (bit 7 = 1), do not consume item
+	bit 7, [hl]
+	jp nz, NoEffectMessage
+
+	; Set Shiny bit (bit 7) without touching Gender (bit 6) or IV bits (0-5)
+	set 7, [hl]
+
+	; Load selected Pokemon's nickname into wStringBuffer1
+	ld a, [wCurPartyMon]
+	ld hl, wPartyMonNicknames
+	call GetNickname
+
+	call Play_SFX_FULL_HEAL
+
+	ld hl, .UsedStardustText
+	call PrintText
+
+	ld c, HAPPINESS_USEDITEM
+	farcall ChangeHappiness
+
+	jp UseDisposableItem
+
+.UsedStardustText:
+	text_ram wStringBuffer1
+	text " sparkled"
+	line "and turned SHINY!"
 	prompt

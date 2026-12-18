@@ -645,48 +645,6 @@ DebugFillPokedexSeen:
 	ret
 
 
-;DebugFillPokedexSeen:
-	; Clear all seen flags first so #152+ are reset on existing test saves
-;	ld hl, wPokedexSeen
-;	ld bc, (NUM_POKEMON + 7) / 8
-;	xor a
-;	call ByteFill
-
-	; Check if Gen 2 mode (Challenge Mode) is active
-;	ld a, [wChallengeMode]
-;	bit GAME_CHALLENGE_MODE_F, a
-;	jr nz, .fill_all_252
-
-	; Check if Elite Four has been beaten
-;	ld de, EVENT_BEAT_ELITE_FOUR
-;	ld b, CHECK_FLAG
-;	call EventFlagAction
-;	ld a, c
-;	and a
-;	jr nz, .fill_all_252
-
-	; Gen 1 mode pre-E4: Mark #001-#144 (first 18 bytes) as seen
-;	ld hl, wPokedexSeen
-;	ld bc, 18
-;	ld a, $ff
-;	call ByteFill
-	; Mark #145-#151 (bits 0-6 of byte 19; bit 7 is #152 Chikorita) as seen
-;	ld hl, wPokedexSeen + 18
-;	ld [hl], $7f
-;	ret
-
-;.fill_all_252:
-	; Mark #001-#248 (first 31 bytes = 248 Pokemon) as seen
-;	ld hl, wPokedexSeen
-;	ld bc, 31
-;	ld a, $ff
-;	call ByteFill
-	; Mark #249-#252 (bits 0-3 of byte 32: Lugia, Ho-Oh, Celebi, MissingNo.) as seen
-;	ld hl, wPokedexSeen + 31
-;	ld [hl], $0f
-;	ret
-
-
 OaksAssistant2Script:
 	faceplayer
 	opentext
@@ -702,7 +660,8 @@ OaksAssistant2Script:
 	ifequal EGG, .IsEgg
 
 	getmonname STRING_BUFFER_3, USE_SCRIPT_VAR
-	callasm ShowTempMonDVsAsm
+	callasm ShowTempMonIVsAsm
+	callasm GetTempMonHiddenPowerTypeAsm
 	callasm CheckHasLowDVsAsm
 	iffalse .AlreadySolid
 
@@ -716,7 +675,8 @@ OaksAssistant2Script:
 	callasm RecalcAndHealSelectedPartyMon
 	playsound SFX_DEX_FANFARE_50_79
 	waitsfx
-	callasm ShowTempMonDVsAsm
+	callasm ShowTempMonIVsAsm
+	callasm GetTempMonHiddenPowerTypeAsm
 	callasm CheckAlreadyMaxDVsAsm
 	iftrue .AlreadyMaxed
 	writetext OaksAssistant2DoneText
@@ -739,7 +699,8 @@ OaksAssistant2Script:
 	callasm RecalcAndHealSelectedPartyMon
 	playsound SFX_DEX_FANFARE_50_79
 	waitsfx
-	callasm ShowTempMonDVsAsm
+	callasm ShowTempMonIVsAsm
+	callasm GetTempMonHiddenPowerTypeAsm
 	writetext OaksAssistant2PerfectedText
 	waitbutton
 	closetext
@@ -759,9 +720,9 @@ OaksAssistant2Script:
 
 .AlreadyMaxed:
 	writetext OaksAssistant2AlreadyMaxedText
-	waitbutton
-	closetext
-	end
+	yesorno
+	iffalse .Declined
+	sjump .DoMaxDVs
 
 .IsEgg:
 	writetext OaksAssistant2EggText
@@ -781,86 +742,96 @@ OaksAssistant2Script:
 	closetext
 	end
 
-ShowTempMonDVsAsm:
+ShowTempMonIVsAsm:
 	farcall LoadFontsBattleExtra
 
-	; Draw 8x12 box at top-left (x=0, y=0 -> inner area 6 wide, 10 tall)
+	; Draw 12x8 box at top-left (x=0, y=0 -> top border row 0, inner rows 1..6, bottom border row 7)
 	hlcoord 0, 0
-	ld b, 10
-	ld c, 6
+	ld b, 6
+	ld c, 13
 	call Textbox
 
-	; --- Calculate HP DV (LSB of Atk, Def, Spd, Spc) ---
-	ld a, [wTempMonDVs]
-	ld b, a
-	ld a, [wTempMonDVs + 1]
-	ld c, a
-
-	xor a
-	bit 4, b ; Atk bit 0
-	jr z, .no_hp8
-	or 8
-.no_hp8
-	bit 0, b ; Def bit 0
-	jr z, .no_hp4
-	or 4
-.no_hp4
-	bit 4, c ; Spd bit 0
-	jr z, .no_hp2
-	or 2
-.no_hp2
-	bit 0, c ; Spc bit 0
-	jr z, .no_hp1
-	or 1
-.no_hp1
+	; --- HP IV (byte 0 bits 0..4) ---
+	ld a, [wTempMonIVs + 0]
+	and $1f
 	hlcoord 1, 1
 	ld de, .HPStr
 	call .PrintDVRow
 
-	; --- Attack DV ---
-	ld a, [wTempMonDVs]
-	swap a
-	and $0f
-	hlcoord 1, 3
+	; --- Attack IV (byte 0 bits 5..7 | byte 1 bits 0..1 << 3) ---
+	ld a, [wTempMonIVs + 0]
+	rlca
+	rlca
+	rlca
+	and $07
+	ld b, a
+	ld a, [wTempMonIVs + 1]
+	and $03
+	add a
+	add a
+	add a
+	or b
+	hlcoord 1, 2
 	ld de, .AtkStr
 	call .PrintDVRow
 
-	; --- Defense DV ---
-	ld a, [wTempMonDVs]
-	and $0f
-	hlcoord 1, 5
+	; --- Defense IV (byte 1 bits 2..6) ---
+	ld a, [wTempMonIVs + 1]
+	srl a
+	srl a
+	and $1f
+	hlcoord 1, 3
 	ld de, .DefStr
 	call .PrintDVRow
 
-	; --- Speed DV ---
-	ld a, [wTempMonDVs + 1]
+		; --- Sp.Atk IV (byte 2 bits 4..7 | byte 3 bit 0 << 4) ---
+	ld a, [wTempMonIVs + 2]
 	swap a
 	and $0f
-	hlcoord 1, 7
-	ld de, .SpdStr
+	ld b, a
+	ld a, [wTempMonIVs + 3]
+	and $01
+	swap a
+	or b
+	hlcoord 1, 4
+	ld de, .SatStr
 	call .PrintDVRow
 
-	; --- Special DV ---
-	ld a, [wTempMonDVs + 1]
+	; --- Sp.Def IV (byte 3 bits 1..5) ---
+	ld a, [wTempMonIVs + 3]
+	srl a
+	and $1f
+	hlcoord 1, 5
+	ld de, .SdfStr
+	call .PrintDVRow
+
+	; --- Speed IV (byte 1 bit 7 | byte 2 bits 0..3 << 1) ---
+	ld a, [wTempMonIVs + 1]
+	rlca
+	and $01
+	ld b, a
+	ld a, [wTempMonIVs + 2]
 	and $0f
-	hlcoord 1, 9
-	ld de, .SpcStr
+	add a
+	or b
+	hlcoord 1, 6
+	ld de, .SpdStr
 	call .PrintDVRow
 
 	call WaitBGMap
 	ret
 
 .PrintDVRow:
-	; a = DV (0..15), de = 3-char label, hl = top-left inside box (col 1)
+	; a = IV (0..31), de = 3-char label, hl = row start (col 1)
 	push af
 	push hl
 	call PlaceString
 	pop hl
 	pop af
 
-	; Print 2-digit DV number at col + 4 (col 5)
+	; Print 2-digit IV number at col + 7 (col 8..9)
 	push hl
-	ld bc, 4
+	ld bc, 7
 	add hl, bc
 	ld [wBufferMonOT], a
 	push af
@@ -870,15 +841,12 @@ ShowTempMonDVsAsm:
 	pop af
 	pop hl
 
-	; Draw 6-tile bar on next row (hl + SCREEN_WIDTH), max 15 -> 48 pixels
-	ld bc, SCREEN_WIDTH
+	; Draw 4-tile bar immediately after the number on the SAME row (col + 9 = col 10..13)
+	ld bc, 9
 	add hl, bc
-	; Scale 0..15 to 0..45 pixels (a * 3) for a 6-tile (48px) bar
-	ld b, a
-	add a
-	add b ; a = DV * 3 (0..45)
+	; Scale 0..31 to 0..31 pixels (1 px per IV, fitting 4 tiles = 32px!)
 	ld c, a
-	ld b, 6 ; 6 tiles wide
+	ld b, 4 ; 4 tiles wide
 .bar_loop
 	ld a, c
 	cp 8
@@ -907,11 +875,13 @@ ShowTempMonDVsAsm:
 	jr nz, .bar_loop
 	ret
 
-.HPStr:  db "HP @"
-.AtkStr: db "ATK@"
-.DefStr: db "DEF@"
-.SpdStr: db "SPD@"
-.SpcStr: db "SPC@"
+
+.HPStr:  db "HP     @"
+.AtkStr: db "ATTACK @"
+.DefStr: db "DEFENSE@"
+.SatStr: db "SP.ATK @"
+.SdfStr: db "SP.DEF @"
+.SpdStr: db "SPEED  @"
 
 
 SelectMonFromPartyForReroll:
@@ -925,15 +895,14 @@ SelectMonFromPartyForReroll:
 	ld a, 0
 	jr c, .done
 
-	; Load selected mon's DVs into wTempMonDVs for PrintTempMonDVs
+	; Load selected mon's 4-byte IVs into wTempMonIVs
 	ld a, [wCurPartyMon]
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
-	ld a, [hli]
-	ld [wTempMonDVs], a
-	ld a, [hl]
-	ld [wTempMonDVs + 1], a
+	ld de, wTempMonIVs
+	ld bc, 4
+	call CopyBytes
 
 	ld a, [wCurPartySpecies]
 .done
@@ -949,7 +918,7 @@ RecalcAndHealSelectedPartyMon:
 	add hl, bc
 	ld a, [hl]
 	ld [wCurPartySpecies], a
-	ld [wCurSpecies], a ; <-- GetBaseData reads wCurSpecies!
+	ld [wCurSpecies], a
 	call GetBaseData
 
 	ld a, MON_LEVEL
@@ -957,17 +926,17 @@ RecalcAndHealSelectedPartyMon:
 	ld a, [hl]
 	ld [wCurPartyLevel], a
 
-	; Recalculate MaxHP and all 5 stats (identical to SetTempPartyMonData in bills_pc.asm)
+	; Recalculate MaxHP and all 6 stats
 	ld a, [wCurPartyMon]
 	ld hl, wPartyMon1MaxHP
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
-	push hl ; save wPartyMonXMaxHP so second AddNTimes doesn't clobber de
+	push hl
 
 	ld a, [wCurPartyMon]
-	ld hl, wPartyMon1StatExp - 1
+	ld hl, wPartyMon1EVs - 1
 	ld bc, PARTYMON_STRUCT_LENGTH
-	call AddNTimes ; hl = wPartyMonXStatExp - 1
+	call AddNTimes ; hl = wPartyMonXEVs - 1
 	pop de ; de = wPartyMonXMaxHP
 
 	ld b, TRUE
@@ -982,194 +951,213 @@ RerollLowDVsAsm:
 	ld [wScriptVar], a
 
 	ld a, [wCurPartyMon]
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
-	push hl ; save pointer to MON_DVS
+	push hl ; save pointer to MON_IVS
 
-	; --- Byte 0: Attack (upper nibble) & Defense (lower nibble) ---
+	; Unpack all 6 5-bit IVs into wStringBuffer1[0..5], reroll any < 20 to 20..31
+	; 1. HP (byte 0 bits 0..4)
 	ld a, [hl]
-	ld b, a
-	and $f0
-	cp $a0 ; Attack < 10?
-	jr nc, .check_def
-	call .Roll10To15
-	swap a
-	ld c, a
-	ld a, b
-	and $0f
-	or c
-	ld b, a
-	ld a, 1
-	ld [wScriptVar], a
+	and $1f
+	call .CheckAndRerollIV
+	ld [wStringBuffer1 + 0], a
 
-.check_def
-	ld a, b
-	and $0f
-	cp 10 ; Defense < 10?
-	jr nc, .save_byte0
-	call .Roll10To15
-	ld c, a
-	ld a, b
-	and $f0
-	or c
-	ld b, a
-	ld a, 1
-	ld [wScriptVar], a
-
-.save_byte0
-	ld [hl], b
-	inc hl
-
-	; --- Byte 1: Speed (upper nibble) & Special (lower nibble) ---
-	ld a, [hl]
-	ld b, a
-	and $f0
-	cp $a0 ; Speed < 10?
-	jr nc, .check_spc
-	call .Roll10To15
-	swap a
-	ld c, a
-	ld a, b
-	and $0f
-	or c
-	ld b, a
-	ld a, 1
-	ld [wScriptVar], a
-
-.check_spc
-	ld a, b
-	and $0f
-	cp 10 ; Special < 10?
-	jr nc, .save_byte1
-	call .Roll10To15
-	ld c, a
-	ld a, b
-	and $f0
-	or c
-	ld b, a
-	ld a, 1
-	ld [wScriptVar], a
-
-.save_byte1
-	ld [hl], b
-	dec hl ; back to Byte 0 (Atk/Def)
-
-	; --- Check derived HP DV (must be >= 10) ---
-	; HP DV = ((Atk & 1) << 3) | ((Def & 1) << 2) | ((Spd & 1) << 1) | (Spc & 1)
+	; 2. Atk (byte 0 bits 5..7 | byte 1 bits 0..1 << 3)
 	ld a, [hli]
-	ld d, a ; Byte 0 (Atk/Def)
-	ld e, [hl] ; Byte 1 (Spd/Spc)
-	dec hl ; back to Byte 0
+	rlca
+	rlca
+	rlca
+	and $07
+	ld b, a
+	ld a, [hl]
+	and $03
+	add a
+	add a
+	add a
+	or b
+	call .CheckAndRerollIV
+	ld [wStringBuffer1 + 1], a
 
-	xor a
-	bit 4, d ; Atk odd? (+8)
-	jr z, .hp_no8
-	or 8
-.hp_no8
-	bit 0, d ; Def odd? (+4)
-	jr z, .hp_no4
-	or 4
-.hp_no4
-	bit 4, e ; Spd odd? (+2)
-	jr z, .hp_no2
-	or 2
-.hp_no2
-	bit 0, e ; Spc odd? (+1)
-	jr z, .hp_no1
-	or 1
-.hp_no1
-	cp 10 ; HP DV < 10?
-	jr nc, .sync_temp_dvs
+	; 3. Def (byte 1 bits 2..6)
+	ld a, [hl]
+	srl a
+	srl a
+	and $1f
+	call .CheckAndRerollIV
+	ld [wStringBuffer1 + 2], a
 
-	; Force Attack to an odd DV in 11..15 (11, 13, or 15) so HP gets +8
-	call .RollOdd11To15
-	swap a
-	ld c, a
+	; 4. Spd (byte 1 bit 7 | byte 2 bits 0..3 << 1)
+	ld a, [hli]
+	rlca
+	and $01
+	ld b, a
 	ld a, [hl]
 	and $0f
+	add a
+	or b
+	call .CheckAndRerollIV
+	ld [wStringBuffer1 + 3], a
+
+	; 5. SAtk (byte 2 bits 4..7 | byte 3 bit 0 << 4)
+	ld a, [hli]
+	swap a
+	and $0f
+	ld b, a
+	ld a, [hl]
+	and $01
+	swap a
+	or b
+	call .CheckAndRerollIV
+	ld [wStringBuffer1 + 4], a
+
+	; 6. SDef (byte 3 bits 1..5)
+	ld a, [hl]
+	srl a
+	and $1f
+	call .CheckAndRerollIV
+	ld [wStringBuffer1 + 5], a
+
+	; Preserve bits 6..7 (Gender & Shiny) of byte 3
+	ld a, [hl]
+	and %11000000
+	ld c, a
+
+	pop hl ; restore pointer to MON_IVS
+	push hl
+
+	; Repack wStringBuffer1[0..5] into 4 bytes at hl:
+	; Byte 0 = HP (0..4) | (Atk & 7) << 5
+	ld a, [wStringBuffer1 + 1]
+	and $07
+	swap a
+	add a
+	ld b, a
+	ld a, [wStringBuffer1 + 0]
+	or b
+	ld [hli], a
+
+	; Byte 1 = (Atk >> 3) | (Def << 2) | (Spd & 1) << 7
+	ld a, [wStringBuffer1 + 1]
+	srl a
+	srl a
+	srl a
+	ld b, a
+	ld a, [wStringBuffer1 + 2]
+	add a
+	add a
+	or b
+	ld b, a
+	ld a, [wStringBuffer1 + 3]
+	and $01
+	rrca
+	or b
+	ld [hli], a
+
+	; Byte 2 = (Spd >> 1) | (SAtk & $0f) << 4
+	ld a, [wStringBuffer1 + 3]
+	srl a
+	ld b, a
+	ld a, [wStringBuffer1 + 4]
+	and $0f
+	swap a
+	or b
+	ld [hli], a
+
+	; Byte 3 = (SAtk >> 4) | (SDef << 1) | preserved bits 6..7 in c
+	ld a, [wStringBuffer1 + 4]
+	swap a
+	and $01
+	ld b, a
+	ld a, [wStringBuffer1 + 5]
+	add a
+	or b
 	or c
 	ld [hl], a
+
+	; Sync wTempMonIVs (4 bytes)
+	pop hl
+	ld de, wTempMonIVs
+	ld bc, 4
+	call CopyBytes
+	ret
+
+.CheckAndRerollIV:
+	cp 15
+	ret nc
 	ld a, 1
 	ld [wScriptVar], a
-
-.sync_temp_dvs
-	pop hl ; restore pointer to MON_DVS
-	ld a, [hli]
-	ld [wTempMonDVs], a
-	ld a, [hl]
-	ld [wTempMonDVs + 1], a
-	ret
-
-.Roll10To15:
+.Roll15To31:
 	call Random
-	and $07
-	cp 6
-	jr nc, .Roll10To15
-	add 10 ; 10..15 ($0a..$0f)
-	ret
-
-.RollOdd11To15:
-	call Random
-	and $03
-	cp 3
-	jr nc, .RollOdd11To15
-	add a ; 0, 2, or 4
-	add 11 ; 11, 13, or 15
+	and $1f ; 0..31
+	cp 17   ; 17 values (0..16)
+	jr nc, .Roll15To31
+	add 15  ; 15..31
 	ret
 
 CheckHasLowDVsAsm:
-	ld a, [wTempMonDVs]
-	ld d, a ; Attack (upper nibble), Defense (lower nibble)
-	ld a, [wTempMonDVs + 1]
-	ld e, a ; Speed (upper nibble), Special (lower nibble)
-
-	; Check Attack < 10
-	ld a, d
-	and $f0
-	cp $a0
+	; Check all 6 IVs in wTempMonIVs for any value < 15
+	; 1. HP
+	ld a, [wTempMonIVs + 0]
+	and $1f
+	cp 15
 	jr c, .has_low
 
-	; Check Defense < 10
-	ld a, d
+	; 2. Atk
+	ld a, [wTempMonIVs + 0]
+	rlca
+	rlca
+	rlca
+	and $07
+	ld b, a
+	ld a, [wTempMonIVs + 1]
+	and $03
+	add a
+	add a
+	add a
+	or b
+	cp 15
+	jr c, .has_low
+
+	; 3. Def
+	ld a, [wTempMonIVs + 1]
+	srl a
+	srl a
+	and $1f
+	cp 15
+	jr c, .has_low
+
+	; 4. Spd
+	ld a, [wTempMonIVs + 1]
+	rlca
+	and $01
+	ld b, a
+	ld a, [wTempMonIVs + 2]
 	and $0f
-	cp 10
+	add a
+	or b
+	cp 15
 	jr c, .has_low
 
-	; Check Speed < 10
-	ld a, e
-	and $f0
-	cp $a0
-	jr c, .has_low
-
-	; Check Special < 10
-	ld a, e
+	; 5. SAtk
+	ld a, [wTempMonIVs + 2]
+	swap a
 	and $0f
-	cp 10
+	ld b, a
+	ld a, [wTempMonIVs + 3]
+	and $01
+	swap a
+	or b
+	cp 15
 	jr c, .has_low
 
-	; Check derived HP DV < 10
-	xor a
-	bit 4, d
-	jr z, .hp_no8
-	or 8
-.hp_no8
-	bit 0, d
-	jr z, .hp_no4
-	or 4
-.hp_no4
-	bit 4, e
-	jr z, .hp_no2
-	or 2
-.hp_no2
-	bit 0, e
-	jr z, .hp_no1
-	or 1
-.hp_no1
-	cp 10
+	; 6. SDef
+	ld a, [wTempMonIVs + 3]
+	srl a
+	and $1f
+	cp 15
 	jr c, .has_low
 
-	; All 5 DVs (HP, Atk, Def, Spd, Spc) are >= 10
 	xor a
 	ld [wScriptVar], a
 	ret
@@ -1180,40 +1168,278 @@ CheckHasLowDVsAsm:
 	ret
 
 CheckAlreadyMaxDVsAsm:
-	xor a
-	ld [wScriptVar], a
+	; Check if all 6 IVs are already 30 or 31
+	; 1. HP (byte 0 bits 0..4)
+	ld a, [wTempMonIVs + 0]
+	and $1f
+	cp 30
+	jr c, .not_maxed
 
-	ld a, [wCurPartyMon]
-	ld hl, wPartyMon1DVs
-	ld bc, PARTYMON_STRUCT_LENGTH
-	call AddNTimes
+	; 2. Atk (byte 0 bits 5..7 | byte 1 bits 0..1 << 3)
+	ld a, [wTempMonIVs + 0]
+	rlca
+	rlca
+	rlca
+	and $07
+	ld b, a
+	ld a, [wTempMonIVs + 1]
+	and $03
+	add a
+	add a
+	add a
+	or b
+	cp 30
+	jr c, .not_maxed
 
-	ld a, [hli]
-	cp $ff
-	ret nz
-	ld a, [hl]
-	cp $ff
-	ret nz
+	; 3. Def (byte 1 bits 2..6)
+	ld a, [wTempMonIVs + 1]
+	srl a
+	srl a
+	and $1f
+	cp 30
+	jr c, .not_maxed
+
+	; 4. Spd (byte 1 bit 7 | byte 2 bits 0..3 << 1)
+	ld a, [wTempMonIVs + 1]
+	rlca
+	and $01
+	ld b, a
+	ld a, [wTempMonIVs + 2]
+	and $0f
+	add a
+	or b
+	cp 30
+	jr c, .not_maxed
+
+	; 5. SAtk (byte 2 bits 4..7 | byte 3 bit 0 << 4)
+	ld a, [wTempMonIVs + 2]
+	swap a
+	and $0f
+	ld b, a
+	ld a, [wTempMonIVs + 3]
+	and $01
+	swap a
+	or b
+	cp 30
+	jr c, .not_maxed
+
+	; 6. SDef (byte 3 bits 1..5)
+	ld a, [wTempMonIVs + 3]
+	srl a
+	and $1f
+	cp 30
+	jr c, .not_maxed
 
 	ld a, 1
 	ld [wScriptVar], a
 	ret
 
+.not_maxed
+	xor a
+	ld [wScriptVar], a
+	ret
+
 MaxSelectedMonDVsAsm:
 	ld a, [wCurPartyMon]
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
+	push hl ; save pointer to MON_IVS
 
-	ld a, $ff ; Attack = 15, Defense = 15
+	; Preserve bits 6..7 (Gender & Shiny) of byte 3
+	inc hl
+	inc hl
+	inc hl
+	ld a, [hl]
+	and %11000000
+	ld c, a
+
+	; Roll 6 IVs in wStringBuffer1[0..5], each 30..31
+	ld hl, wStringBuffer1
+	ld b, 6
+.roll_loop
+	call Random
+	and $01
+	add 30 ; 30 or 31
 	ld [hli], a
-	ld a, $ff ; Speed = 15, Special = 15 (HP also becomes 15)
+	dec b
+	jr nz, .roll_loop
+
+	pop hl ; restore pointer to MON_IVS
+	push hl
+
+	; Byte 0 = HP (0..4) | (Atk & 7) << 5
+	ld a, [wStringBuffer1 + 1]
+	and $07
+	swap a
+	add a
+	ld b, a
+	ld a, [wStringBuffer1 + 0]
+	or b
+	ld [hli], a
+
+	; Byte 1 = (Atk >> 3) | (Def << 2) | (Spd & 1) << 7
+	ld a, [wStringBuffer1 + 1]
+	srl a
+	srl a
+	srl a
+	ld b, a
+	ld a, [wStringBuffer1 + 2]
+	add a
+	add a
+	or b
+	ld b, a
+	ld a, [wStringBuffer1 + 3]
+	and $01
+	rrca
+	or b
+	ld [hli], a
+
+	; Byte 2 = (Spd >> 1) | (SAtk & $0f) << 4
+	ld a, [wStringBuffer1 + 3]
+	srl a
+	ld b, a
+	ld a, [wStringBuffer1 + 4]
+	and $0f
+	swap a
+	or b
+	ld [hli], a
+
+	; Byte 3 = (SAtk >> 4) | (SDef << 1) | preserved bits 6..7 in c
+	ld a, [wStringBuffer1 + 4]
+	swap a
+	and $01
+	ld b, a
+	ld a, [wStringBuffer1 + 5]
+	add a
+	or b
+	or c
 	ld [hl], a
 
-	; Sync wTempMonDVs so ShowTempMonDVsAsm redraws the 15s immediately
-	ld [wTempMonDVs], a
-	ld [wTempMonDVs + 1], a
+	; Sync wTempMonIVs (4 bytes) so ShowTempMonIVsAsm redraws immediately
+	pop hl
+	ld de, wTempMonIVs
+	ld bc, 4
+	call CopyBytes
 	ret
+
+GetTempMonHiddenPowerTypeAsm:
+	; Compute Hidden Power type index (0..15) from LSBs of all 6 IVs in wTempMonIVs:
+	; bit 0 (1):  HP LSB     = wTempMonIVs[0] bit 0
+	; bit 1 (2):  Atk LSB    = wTempMonIVs[0] bit 5
+	; bit 2 (4):  Def LSB    = wTempMonIVs[1] bit 2
+	; bit 3 (8):  Spd LSB    = wTempMonIVs[1] bit 7
+	; bit 4 (16): SAtk LSB   = wTempMonIVs[2] bit 4
+	; bit 5 (32): SDef LSB   = wTempMonIVs[3] bit 1
+	ld c, 0
+
+	ld a, [wTempMonIVs + 0]
+	bit 0, a
+	jr z, .no_hp
+	set 0, c
+.no_hp
+	bit 5, a
+	jr z, .no_atk
+	set 1, c
+.no_atk
+	ld a, [wTempMonIVs + 1]
+	bit 2, a
+	jr z, .no_def
+	set 2, c
+.no_def
+	bit 7, a
+	jr z, .no_spd
+	set 3, c
+.no_spd
+	ld a, [wTempMonIVs + 2]
+	bit 4, a
+	jr z, .no_satk
+	set 4, c
+.no_satk
+	ld a, [wTempMonIVs + 3]
+	bit 1, a
+	jr z, .no_sdef
+	set 5, c
+.no_sdef
+
+	; Multiply c (0..63) by 15 -> HL = c * 16 - c
+	ld l, c
+	ld h, 0
+	add hl, hl ; * 2
+	add hl, hl ; * 4
+	add hl, hl ; * 8
+	add hl, hl ; * 16
+	ld a, l
+	sub c
+	ld l, a
+	ld a, h
+	sbc 0
+	ld h, a
+
+	; Divide HL by 63 -> B = quotient (0..15)
+	ld b, 0
+.div63
+	ld a, l
+	sub 63
+	ld e, a
+	ld a, h
+	sbc 0
+	jr c, .done_div
+	ld h, a
+	ld l, e
+	inc b
+	jr .div63
+.done_div
+	; b = Hidden Power type index (0..15)
+	ld l, b
+	ld h, 0
+	ld bc, .HiddenPowerTypeNames
+	add hl, hl ; * 2
+	add hl, bc
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+
+	ld de, wStringBuffer1
+	ld bc, 9 ; max type name length ("FIGHTING@")
+	call CopyBytes
+	ret
+
+.HiddenPowerTypeNames:
+	dw .Fighting
+	dw .Flying
+	dw .Poison
+	dw .Ground
+	dw .Rock
+	dw .Bug
+	dw .Ghost
+	dw .Steel
+	dw .Fire
+	dw .Water
+	dw .Grass
+	dw .Electric
+	dw .Psychic
+	dw .Ice
+	dw .Dragon
+	dw .Dark
+
+.Fighting: db "FIGHTING@"
+.Flying:   db "FLYING@"
+.Poison:   db "POISON@"
+.Ground:   db "GROUND@"
+.Rock:     db "ROCK@"
+.Bug:      db "BUG@"
+.Ghost:    db "GHOST@"
+.Steel:    db "STEEL@"
+.Fire:     db "FIRE@"
+.Water:    db "WATER@"
+.Grass:    db "GRASS@"
+.Electric: db "ELECTRIC@"
+.Psychic:  db "PSYCHIC@"
+.Ice:      db "ICE@"
+.Dragon:   db "DRAGON@"
+.Dark:     db "DARK@"
+
 
 OaksAssistant2NoPokemonText:
 	ntag "AIDE:"
@@ -1261,15 +1487,17 @@ OaksAssistant2ConfirmText:
 	line "some low potential"
 	cont "stats."
 
+	para "Its current"
+	line "HIDDEN POWER is"
+	cont "@"
+	text_ram wStringBuffer1
+	text "."
+
 	para "Give me a"
 	line "SILVER LEAF to"
 	cont "reroll its weak"
-	cont "DVs to at least"
-	cont "10?"
-
-	para "Note: This may"
-	line "also change its"
-	cont "GENDER!"
+	cont "IVs to at least"
+	cont "15?"
 	done
 
 OaksAssistant2DoneText:
@@ -1280,23 +1508,23 @@ OaksAssistant2DoneText:
 	text "'s weak"
 	cont "traits improved!"
 
-	para "With a GOLD LEAF,"
-	line "I can also push"
-	cont "all of its DVs to"
-	cont "the absolute peak"
-	cont "of 15, though its"
-	cont "HIDDEN POWER will"
-	cont "become DARK."
+	para "Its HIDDEN POWER"
+	line "is now @"
+	text_ram wStringBuffer1
+	text "!"
 
-	para "It will also"
-	line "become SHINY and"
-	cont "FEMALE (if able)."
+	para "With a GOLD LEAF,"
+	line "I can push all of"
+	cont "its IVs to 30 or"
+	cont "31, giving it peak"
+	cont "stats and varied"
+	cont "HIDDEN POWER."
 
 	para "Use a GOLD LEAF"
-	line "to maximize"
+	line "to boost"
 	cont "@"
 	text_ram wStringBuffer3
-	text "'s DVs?"
+	text "'s IVs?"
 	done
 
 OaksAssistant2OfferPerfectText:
@@ -1307,22 +1535,24 @@ OaksAssistant2OfferPerfectText:
 	line "genetics are"
 	cont "already solid!"
 
+	para "Its current"
+	line "HIDDEN POWER is"
+	cont "@"
+	text_ram wStringBuffer1
+	text "."
+
 	para "With a GOLD LEAF,"
 	line "I can push all of"
-	cont "its DVs to 15,"
-	cont "though its HIDDEN"
-	cont "POWER will become"
-	cont "DARK."
-
-	para "It will also"
-	line "become SHINY and"
-	cont "FEMALE (if able)."
+	cont "its IVs to 30 or"
+	cont "31, giving it peak"
+	cont "stats and varied"
+	cont "HIDDEN POWER."
 
 	para "Use a GOLD LEAF"
-	line "to maximize"
+	line "to boost"
 	cont "@"
 	text_ram wStringBuffer3
-	text "'s DVs?"
+	text "'s IVs?"
 	done
 
 OaksAssistant2NoSilverLeafText:
@@ -1353,7 +1583,13 @@ OaksAssistant2PerfectedText:
 	line "@"
 	text_ram wStringBuffer3
 	text "'s"
-	cont "DVs are now maxed!"
+	cont "IVs are now at"
+	cont "peak potential!"
+
+	para "Its HIDDEN POWER"
+	line "is now @"
+	text_ram wStringBuffer1
+	text "!"
 	done
 
 OaksAssistant2AlreadyMaxedText:
@@ -1361,8 +1597,20 @@ OaksAssistant2AlreadyMaxedText:
 	text "@"
 	text_ram wStringBuffer3
 	text "'s"
-	line "DVs are already"
-	cont "at absolute peak!"
+	line "IVs are already"
+	cont "at 30 or 31!"
+
+	para "Its current"
+	line "HIDDEN POWER is"
+	cont "@"
+	text_ram wStringBuffer1
+	text "."
+
+	para "Use a GOLD LEAF"
+	line "to reroll its"
+	cont "30-31 spread for"
+	cont "a new HIDDEN"
+	cont "POWER?"
 	done
 
 OaksAssistant2DeclinedText:

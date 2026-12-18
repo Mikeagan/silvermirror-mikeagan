@@ -136,6 +136,17 @@ LavenderTownSignText:
 	para "The Noble Purple"
 	line "Town"
 	done
+	
+LavenderTownNameRaterSign:
+	jumptext LavenderTownNameRaterSignText
+
+LavenderTownNameRaterSignText:
+	text "NAME RATER &"
+	line "NATURE GURU"
+
+	para "Evaluate Nicknames"
+	line "& #MON Natures"
+	done
 
 LavenderPokecenterSignText:
 	jumpstd PokecenterSignScript
@@ -150,7 +161,7 @@ LavenderTown_MapEvents:
 	warp_event  3,  5, LAVENDER_POKECENTER_1F, 1
 	warp_event  7,  9, MR_FUJIS_HOUSE, 1
 	warp_event  3, 13, LAVENDER_SPEECH_HOUSE, 1
-	warp_event  7, 13, LAVENDER_NAME_RATER, 1
+	warp_event  9, 13, LAVENDER_NAME_RATER, 1
 	warp_event 15, 13, LAVENDER_MART, 1
 	warp_event 14,  5, POKEMON_TOWER_1F, 2
 
@@ -163,6 +174,7 @@ LavenderTown_MapEvents:
 	bg_event  9,  5, BGEVENT_READ, LavenderTownSign
 	bg_event  4,  5, BGEVENT_READ, LavenderPokecenterSignText
 	bg_event 16, 13, BGEVENT_READ, LavenderMartSignText
+	bg_event  7, 13, BGEVENT_READ, LavenderTownNameRaterSign
 
 	def_object_events
 	object_event 14,  8, SPRITE_TWIN, SPRITEMOVEDATA_STANDING_UP, 0, 0, -1, -1, PAL_NPC_BLUE, OBJECTTYPE_SCRIPT, 0, LavenderTownGirlScript, EVENT_GOT_TM69_CURSE

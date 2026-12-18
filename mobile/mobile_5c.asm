@@ -13,11 +13,11 @@ Function170000:
 	call CopyBytes
 	ld a, "@"
 	ld [de], a
-	ld hl, wOfferMonDVs
+	ld hl, wOfferMonIVs
 	ld a, [hli]
-	ld [wPlayerTrademonDVs], a
+	ld [wPlayerTrademonIVs], a
 	ld a, [hl]
-	ld [wPlayerTrademonDVs + 1], a
+	ld [wPlayerTrademonIVs + 1], a
 	ld hl, wOfferMonID
 	ld a, [hli]
 	ld [wPlayerTrademonID], a
@@ -52,11 +52,11 @@ Function17005a:
 	call CopyBytes
 	ld a, "@"
 	ld [de], a
-	ld hl, sOfferMonDVs
+	ld hl, sOfferMonIVs
 	ld a, [hli]
-	ld [wOTTrademonDVs], a
+	ld [wOTTrademonIVs], a
 	ld a, [hl]
-	ld [wOTTrademonDVs + 1], a
+	ld [wOTTrademonIVs + 1], a
 	ld hl, sOfferMonID
 	ld a, [hli]
 	ld [wOTTrademonID], a

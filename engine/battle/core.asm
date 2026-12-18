@@ -3502,7 +3502,7 @@ LoadEnemyMonToSwitchTo:
 	ld a, [wFirstUnownSeen]
 	and a
 	jr nz, .skip_unown
-	ld hl, wEnemyMonDVs
+	ld hl, wEnemyMonIVs
 	predef GetUnownLetter
 	ld a, [wUnownLetter]
 	ld [wFirstUnownSeen], a
@@ -3950,10 +3950,10 @@ InitBattleMon:
 	ld de, wBattleMonSpecies
 	ld bc, MON_ID
 	call CopyBytes
-	ld bc, MON_DVS - MON_ID
+	ld bc, MON_IVS - MON_ID
 	add hl, bc
-	ld de, wBattleMonDVs
-	ld bc, MON_POKERUS - MON_DVS
+	ld de, wBattleMonIVs
+	ld bc, MON_POKERUS - MON_IVS
 	call CopyBytes
 	inc hl
 	inc hl
@@ -3998,24 +3998,24 @@ BattleCheckShininess:
 	ret
 
 GetPartyMonDVs:
-	ld hl, wBattleMonDVs
+	ld hl, wBattleMonIVs
 	ld a, [wPlayerSubStatus5]
 	bit SUBSTATUS_TRANSFORMED, a
 	ret z
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	ld a, [wCurBattleMon]
 	jp GetPartyLocation
 
 GetEnemyMonDVs:
-	ld hl, wEnemyMonDVs
+	ld hl, wEnemyMonIVs
 	ld a, [wEnemySubStatus5]
 	bit SUBSTATUS_TRANSFORMED, a
 	ret z
-	ld hl, wEnemyBackupDVs
+	ld hl, wEnemyBackupIVs
 	ld a, [wBattleMode]
 	dec a
 	ret z
-	ld hl, wOTPartyMon1DVs
+	ld hl, wOTPartyMon1IVs
 	ld a, [wCurOTMon]
 	jp GetPartyLocation
 
@@ -4036,10 +4036,10 @@ InitEnemyMon:
 	ld de, wEnemyMonSpecies
 	ld bc, MON_ID
 	call CopyBytes
-	ld bc, MON_DVS - MON_ID
+	ld bc, MON_IVS - MON_ID
 	add hl, bc
-	ld de, wEnemyMonDVs
-	ld bc, MON_POKERUS - MON_DVS
+	ld de, wEnemyMonIVs
+	ld bc, MON_POKERUS - MON_IVS
 	call CopyBytes
 	inc hl
 	inc hl
@@ -4072,7 +4072,7 @@ InitEnemyMon:
 	; Sp. Atk is also used to calculate Sp. Def stat experience.
 	ld hl, wBaseStats
 	ld de, wEnemyMonBaseStats
-	ld b, NUM_STATS - 1
+	ld b, NUM_STATS
 .loop
 	ld a, [hli]
 	ld [de], a
@@ -4103,7 +4103,7 @@ SwitchPlayerMon:
 	ret
 
 SendOutPlayerMon:
-	ld hl, wBattleMonDVs
+	ld hl, wBattleMonIVs
 	predef GetUnownLetter
 	hlcoord 1, 5
 	ld b, 7
@@ -4745,14 +4745,12 @@ PrintPlayerHUD:
 	push bc
 
 	ld a, [wCurBattleMon]
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	call GetPartyLocation
-	ld de, wTempMonDVs
-	ld a, [hli]
-	ld [de], a
-	inc de
-	ld a, [hl]
-	ld [de], a
+	ld de, wTempMonIVs
+	ld bc, 4
+	call CopyBytes
+
 	ld hl, wBattleMonLevel
 	ld de, wTempMonLevel
 	ld bc, wTempMonStructEnd - wTempMonLevel
@@ -4845,18 +4843,15 @@ DrawEnemyHUD:
 	ld l, c
 	dec hl
 
-	ld hl, wEnemyMonDVs
-	ld de, wTempMonDVs
+	ld hl, wEnemyMonIVs
+	ld de, wTempMonIVs
 	ld a, [wEnemySubStatus5]
 	bit SUBSTATUS_TRANSFORMED, a
 	jr z, .ok
-	ld hl, wEnemyBackupDVs
+	ld hl, wEnemyBackupIVs
 .ok
-	ld a, [hli]
-	ld [de], a
-	inc de
-	ld a, [hl]
-	ld [de], a
+	ld bc, 4
+	call CopyBytes
 
 	ld a, TEMPMON
 	ld [wMonType], a
@@ -6507,51 +6502,40 @@ LoadEnemyMon:
 	ld [wEnemyMonItem], a
 .finished
 
-; Initialize DVs
+; Initialize IVs, Personality, and Spare
 
-; If we're in a trainer battle, DVs are predetermined
+; If we're in a trainer battle, IVs are predetermined
 	ld a, [wBattleMode]
 	and a
-	jr z, .InitDVs
+	jr z, .InitIVs
 
 	ld a, [wEnemySubStatus5]
 	bit SUBSTATUS_TRANSFORMED, a
-	jr z, .InitDVs
+	jr z, .InitIVs
 
-; Unknown
-	ld hl, wEnemyBackupDVs
-	ld de, wEnemyMonDVs
-	ld a, [hli]
-	ld [de], a
-	inc de
-	ld a, [hl]
-	ld [de], a
+; Transformed enemy restores backed-up genes (IVs[4] + Personality + Spare)
+	ld hl, wEnemyBackupIVs
+	ld de, wEnemyMonIVs
+	ld bc, 6
+	call CopyBytes
 	jp .Happiness
 
-.InitDVs:
-;; Trainer DVs
-;
-;; All trainers have preset DVs, determined by class
-;; See GetTrainerDVs for more on that
-;	farcall GetTrainerDVs
-;; These are the DVs we'll use if we're actually in a trainer battle
+.InitIVs:
 	ld a, [wBattleMode]
 	dec a
-;	jr nz, .UpdateDVs
-	jr z, .WildDVs
+	jr z, .WildIVs
 
-; Trainer DVs
+; Trainer IVs, Personality, and Spare
 	ld a, [wCurPartyMon]
-	ld hl, wOTPartyMon1DVs
+	ld hl, wOTPartyMon1IVs
 	call GetPartyLocation
-	ld b, [hl]
-	inc hl
-	ld c, [hl]
-	jr .UpdateDVs
+	ld de, wEnemyMonIVs
+	ld bc, 6
+	call CopyBytes
+	jp .Happiness
 
-.WildDVs:
-; Wild DVs
-; Here's where the fun starts
+.WildIVs:
+; Wild IVs, Personality, and Spare
 
 ; Roaming monsters (Entei, Raikou) work differently
 ; They have their own structs, which are shorter than normal
@@ -6564,22 +6548,19 @@ LoadEnemyMon:
 	ld a, [hl]
 ; Check if the HP has been initialized
 	and a
-; We'll do something with the result in a minute
 	push af
 
-; Grab DVs
+; Grab DVs from RoamMon struct and convert to 6-byte genes
 	call GetRoamMonDVs
 	inc hl
 	ld a, [hld]
 	ld c, a
 	ld b, [hl]
 
-; Get back the result of our check
 	pop af
-; If the RoamMon struct has already been initialized, we're done
-	jr nz, .UpdateDVs
+	jr nz, .ConvertRoamDVs
 
-; If it hasn't, we need to initialize the DVs
+; If RoamMon hasn't been initialized yet, roll DVs now
 ; (HP is initialized at the end of the battle)
 	call GetRoamMonDVs
 	inc hl
@@ -6589,30 +6570,62 @@ LoadEnemyMon:
 	call BattleRandom
 	ld [hl], a
 	ld b, a
-; We're done with DVs
-	jr .UpdateDVs
+
+.ConvertRoamDVs:
+	; Generate baseline random genes at wEnemyMonIVs, then apply Roamer shiny/gender
+	push bc
+	ld de, wEnemyMonIVs
+	farcall GenerateRandomMonGenes
+	pop bc
+	; Preserve RoamMon shininess: 1/256 odds (first DV byte == 0) OR legacy Gen 2 shiny DVs
+	ld hl, wEnemyMonIVs + 3
+	res 7, [hl]
+	ld a, b
+	and a
+	jr z, .roam_shiny
+	and $0f
+	cp $0a
+	jr nz, .roam_done
+	ld a, c
+	cp $aa
+	jr nz, .roam_done
+	bit 1, b
+	jr z, .roam_done
+.roam_shiny
+	set 7, [hl]
+.roam_done
+	jp .next
 
 .NotRoaming:
 ; Register a contains wBattleType
 
 ; No Catch battle type
 ; Used by Marowak in Pokemon Tower
-; Force female DVs (Cubone's mother)
+; Force female (Cubone's mother)
 	cp BATTLETYPE_NO_CATCH
-	ld b, $dc ; odd ATK, even DEF
-	ld c, $cd ; even SPD, odd SPC
-	jr z, .UpdateDVs
+	jr nz, .CheckForceShiny
+	ld de, wEnemyMonIVs
+	farcall GenerateRandomMonGenes
+	ld hl, wEnemyMonIVs + 3
+	set 6, [hl] ; Female
+	res 7, [hl] ; Not shiny
+	jp .next
 
+.CheckForceShiny:
 ; Forced shiny battle type
 ; Used by Red Gyarados at Lake of Rage
 	cp BATTLETYPE_FORCESHINY
-	jr nz, .GenerateDVs
+	jr nz, .GenerateIVs
+	ld de, wEnemyMonIVs
+	farcall GenerateRandomMonGenes
+	ld hl, wEnemyMonIVs + 3
+	set 7, [hl] ; Shiny
+	jp .next
 
-	ld b, ATKDEFDV_SHINY ; $ef
-	ld c, SPDSPCDV_SHINY ; $fe
-	jr .UpdateDVs
+.GenerateIVs:
+	ld de, wEnemyMonIVs
+	farcall GenerateRandomMonGenes
 
-.GenerateDVs:
 ;checkswarm
 	ld hl, wDailyFlags1
 	bit DAILYFLAGS1_SWARM_F, [hl]
@@ -6623,23 +6636,8 @@ LoadEnemyMon:
 .check_alt_swarm
 	ld hl, wSwarmFlags
 	bit SWARMFLAGS_ALT_SWARM_F, [hl]
-	jr z, .skipshine
+	jr z, .next
 	farcall GenerateAltSwarmShiny
-	jr .next
-
-.skipshine:
-; Generate new random DVs
-	call BattleRandom
-	ld b, a
-	call BattleRandom
-	ld c, a
-
-.UpdateDVs:
-; Input DVs in register bc
-	ld hl, wEnemyMonDVs
-	ld a, b
-	ld [hli], a
-	ld [hl], c
 
 .next
 ; We've still got more to do if we're dealing with a wild monster
@@ -6647,30 +6645,7 @@ LoadEnemyMon:
 	dec a
 	jr nz, .Happiness
 
-; Species-specfic:
-
-;; Unown
-;	ld a, [wTempEnemyMonSpecies]
-;	cp UNOWN
-;	jr nz, .Magikarp
-;
-;; Get letter based on DVs
-;	ld hl, wEnemyMonDVs
-;	predef GetUnownLetter
-;; Can't use any letters that haven't been unlocked
-;; If combined with forced shiny battletype, causes an infinite loop
-;	call CheckUnownLetter
-;	jr c, .GenerateDVs ; try again
-
 .Magikarp:
-; These filters are untranslated.
-; They expect at wMagikarpLength a 2-byte value in mm,
-; but the value is in feet and inches (one byte each).
-
-; The first filter is supposed to make very large Magikarp even rarer,
-; by targeting those 1600 mm (= 5'3") or larger.
-; After the conversion to feet, it is unable to target any,
-; since the largest possible Magikarp is 5'3", and $0503 = 1283 mm.
 	ld a, [wBattleType]
 	cp BATTLETYPE_FORCESHINY
 	jr z, .Happiness
@@ -6680,7 +6655,7 @@ LoadEnemyMon:
 	jr nz, .Happiness
 
 ; Get Magikarp's length
-	ld de, wEnemyMonDVs
+	ld de, wEnemyMonIVs
 	ld bc, wPlayerID
 	callfar CalcMagikarpLength
 
@@ -6696,7 +6671,7 @@ LoadEnemyMon:
 ; Try again if length >= 1616 mm (i.e. if LOW(length) >= 4 inches)
 	ld a, [wMagikarpLength + 1]
 	cp 4
-	jr nc, .GenerateDVs
+	jr nc, .GenerateIVs
 
 ; 20% chance of skipping this check
 	call Random
@@ -6705,7 +6680,7 @@ LoadEnemyMon:
 ; Try again if length >= 1600 mm (i.e. if LOW(length) >= 3 inches)
 	ld a, [wMagikarpLength + 1]
 	cp 3
-	jp nc, .GenerateDVs
+	jp nc, .GenerateIVs
 
 .CheckMagikarpArea:
 	ld a, [wMapGroup]
@@ -6721,30 +6696,40 @@ LoadEnemyMon:
 ; Try again if length < 1024 mm (i.e. if HIGH(length) < 3 feet)
 	ld a, [wMagikarpLength]
 	cp 3
-	jp c, .GenerateDVs ; try again
+	jp c, .GenerateIVs ; try again
 
-; Finally done with DVs
+; Finally done with IVs
 
 .Happiness:
 ; Set happiness
 	ld a, BASE_HAPPINESS
 	ld [wEnemyMonHappiness], a
 ; Set level
+	ld a, [wBattleMode]
+	cp TRAINER_BATTLE
+	jr nz, .set_level
+	ld a, [wCurPartyMon]
+	ld hl, wOTPartyMon1Level
+	call GetPartyLocation
+	ld a, [hl]
+	ld [wCurPartyLevel], a
+.set_level
 	ld a, [wCurPartyLevel]
 	ld [wEnemyMonLevel], a
 ; Fill stats
 	ld de, wEnemyMonMaxHP
 	ld b, FALSE
-	ld hl, wEnemyMonDVs - (MON_DVS - MON_STAT_EXP + 1)
-; Stat exp
+	ld hl, wEnemyMonIVs - (MON_IVS - MON_HP_EV + 1)
+; EVs
 	ld a, [wBattleMode]
 	cp TRAINER_BATTLE
-	jr nz, .no_stat_exp
+	jr nz, .no_evs
 	ld a, [wCurPartyMon]
-	ld hl, wOTPartyMon1StatExp - 1
+	ld hl, wOTPartyMon1EVs - 1
 	call GetPartyLocation
 	ld b, TRUE
-.no_stat_exp
+.no_evs
+
 
 	predef CalcMonStats
 
@@ -6888,7 +6873,7 @@ LoadEnemyMon:
 ; is also used to calculate Sp. Def stat experience)
 	ld hl, wBaseStats
 	ld de, wEnemyMonBaseStats
-	ld b, NUM_STATS - 1
+	ld b, NUM_STATS
 .loop
 	ld a, [hli]
 	ld [de], a
@@ -7580,66 +7565,61 @@ GiveExperiencePoints:
 .set_bench_flag
 	ld [wTempByteValue], a
 
-.give_stat_exp ; give stat exp
-	ld hl, MON_STAT_EXP + 1
-	add hl, bc
-	ld d, h
-	ld e, l
-	ld hl, wEnemyMonBaseStats - 1
+.give_evs ; give Gen 3-style EVs (0..3 per stat, uncapped total)
 	push bc
-	ld c, NUM_EXP_STATS
-.stat_exp_loop
-	inc hl
-	ld a, [de]
-	add [hl]
-	ld [de], a
-	jr nc, .no_carry_stat_exp
-	dec de
-	ld a, [de]
-	inc a
-	jr z, .stat_exp_maxed_out
-	ld [de], a
-	inc de
+	ld a, [wEnemyMonSpecies]
+	ld [wCurSpecies], a
+	farcall GetSpeciesEVYields
 
-.no_carry_stat_exp
+	pop hl ; restore party mon pointer (wPartyMon1Species)
 	push hl
-	push bc
-	ld a, MON_POKERUS
-	call GetPartyParamLocation
+	ld de, MON_EVS
+	add hl, de
+	ld d, h
+	ld e, l ; de = wPartyMon1EVs
+
+	; Check if Pokémon has active Pokérus (bits 0..2; MON_POKERUS - MON_EVS = 16)
+	ld bc, MON_POKERUS - MON_EVS
+	add hl, bc
 	ld a, [hl]
+	and $07
+	ld b, 0
+	jr z, .no_pokerus_ev
+	inc b
+.no_pokerus_ev
+
+	ld hl, wStringBuffer1
+	ld c, NUM_STATS
+
+.ev_loop
+	ld a, [hli]
 	and a
-	pop bc
+	jr z, .next_ev_stat ; skip stats with 0 EV yield
+	bit 0, b
+	jr z, .no_double_ev
+	add a ; double if Pokérus
+.no_double_ev
+	push hl
+	ld l, a
+	ld a, [de]
+	add l
+	jr nc, .store_ev
+	ld a, 255
+.store_ev
+	ld [de], a
 	pop hl
-	jr z, .stat_exp_awarded
-	ld a, [de]
-	add [hl]
-	ld [de], a
-	jr nc, .stat_exp_awarded
-	dec de
-	ld a, [de]
-	inc a
-	jr z, .stat_exp_maxed_out
-	ld [de], a
-	inc de
-	jr .stat_exp_awarded
-
-.stat_exp_maxed_out
-	ld a, $ff
-	ld [de], a
-	inc de
-	ld [de], a
-
-.stat_exp_awarded
-	inc de
+.next_ev_stat
 	inc de
 	dec c
-	jr nz, .stat_exp_loop
+	jr nz, .ev_loop
+
 	xor a
 	ldh [hMultiplicand + 0], a
 	ldh [hMultiplicand + 1], a
 	ld a, [wEnemyMonBaseExp]
 	ldh [hMultiplicand + 2], a
 	ld a, [wEnemyMonLevel]
+
 	ldh [hMultiplier], a
 	call Multiply
 	ld a, 7
@@ -7675,30 +7655,20 @@ GiveExperiencePoints:
 	ld a, [wBattleMode]
 	dec a
 	call nz, BoostExp
-; Boost experience for Lucky Egg
-	push bc
-	ld a, MON_ITEM
-	call GetPartyParamLocation
+
+; Boost experience (+50%) for Lucky Egg
+	ld h, b
+	ld l, c
+	inc hl ; MON_ITEM (offset 1)
 	ld a, [hl]
 	cp LUCKY_EGG
 	call z, BoostExp
 
-; Optional EXP Boost (2x Multiplier via Options Menu)
+; Optional EXP Boost (+50% Multiplier via Options Menu)
 	ld a, [wOptions2]
 	bit EXP_BOOST_OPT, a
-	jr z, .no_optional_boost
+	call nz, BoostExp
 
-	ldh a, [hQuotient + 3]
-	sla a
-	ldh [hQuotient + 3], a
-	ldh a, [hQuotient + 2]
-	rl a
-	ldh [hQuotient + 2], a
-	ldh a, [hQuotient + 1]
-	rl a
-	ldh [hQuotient + 1], a
-
-.no_optional_boost
 	ld a, [wTempByteValue]
 	and a
 	jr z, .not_bench_mon
@@ -7733,34 +7703,35 @@ GiveExperiencePoints:
 	and a
 	jr z, .show_exp_text
 
+	push bc
 	ld de, EVENT_EXP_ALL_ACTIVE
 	ld b, CHECK_FLAG
 	call EventFlagAction
 	ld a, c
+	pop bc
 	and a
-	jr nz, .skip_bench_exp_text
+	jr nz, .add_exp_to_mon
 
 .show_exp_text
+	push bc
 	ld a, [wCurPartyMon]
 	ld hl, wPartyMonNicknames
 	call GetNickname
 	ld hl, Text_MonGainedExpPoint
 	call BattleTextbox
+	xor a
+	ldh [hQuotient + 0], a
+	ldh [hQuotient + 1], a
 	ld a, [wStringBuffer2 + 1]
 	ldh [hQuotient + 3], a
 	ld a, [wStringBuffer2]
 	ldh [hQuotient + 2], a
-	pop bc
 	call AnimateExpBar
-	push bc
 	call LoadTilemapToTempTilemap
-	pop bc
-	jr .add_exp_to_mon
-
-.skip_bench_exp_text
 	pop bc
 
 .add_exp_to_mon
+
 	ld hl, MON_EXP + 2
 	add hl, bc
 	ld d, [hl]
@@ -7788,6 +7759,7 @@ GiveExperiencePoints:
 	add hl, de
 	ld a, [hl]
 	ld [wCurSpecies], a
+	ld [wCurPartySpecies], a ; <-- ADD THIS so CopyMonToTempMon & CalcLevel use this mon's species!
 	call GetBaseData
 	push bc
 	ld d, MAX_LEVEL
@@ -7829,7 +7801,8 @@ GiveExperiencePoints:
 	cp MAX_LEVEL
 	jp nc, .next_mon
 	cp d
-	jp z, .next_mon
+	jp nc, .next_mon ; <-- CHANGE 'jp z, .next_mon' to 'jp nc, .next_mon' so d <= a NEVER wraps!
+
 ; <NICKNAME> grew to level ##!
 	ld [wTempLevel], a
 	ld a, [wCurPartyLevel]
@@ -7853,7 +7826,7 @@ GiveExperiencePoints:
 	add hl, bc
 	ld d, h
 	ld e, l
-	ld hl, MON_STAT_EXP - 1
+	ld hl, MON_EVS - 1
 	add hl, bc
 	push bc
 	ld b, TRUE
@@ -8598,7 +8571,7 @@ DropPlayerSub:
 	push af
 	ld a, [wBattleMonSpecies]
 	ld [wCurPartySpecies], a
-	ld hl, wBattleMonDVs
+	ld hl, wBattleMonIVs
 	predef GetUnownLetter
 	ld de, vTiles2 tile $31
 	predef GetMonBackpic
@@ -8630,7 +8603,7 @@ DropEnemySub:
 	ld [wCurSpecies], a
 	ld [wCurPartySpecies], a
 	call GetBaseData
-	ld hl, wEnemyMonDVs
+	ld hl, wEnemyMonIVs
 	predef GetUnownLetter
 	ld de, vTiles2
 	predef GetAnimatedFrontpic
@@ -8820,7 +8793,7 @@ InitEnemyWildmon:
 	ld de, wWildMonPP
 	ld bc, NUM_MOVES
 	call CopyBytes
-	ld hl, wEnemyMonDVs
+	ld hl, wEnemyMonIVs
 	predef GetUnownLetter
 	ld a, [wCurPartySpecies]
 	cp UNOWN

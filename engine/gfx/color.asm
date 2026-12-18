@@ -10,43 +10,22 @@ DEF SHINY_SPD_DV EQU 14 ;(15 = normal 1/8192, 14 = double 1/4096)
 DEF SHINY_SPC_DV EQU 14 ; or 15
 
 CheckShininess:
-; Check if a mon is shiny by DVs at bc.
+; Check if a mon is shiny by IVs at bc (bit 7 of byte 3).
 ; Return carry if shiny.
-
 	ld l, c
 	ld h, b
-
-; Attack
-	ld a, [hl]
-	and %1111 << 4
-	cp SHINY_ATK_DV << 4
-	jr c, .not_shiny
-
-; Defense
-	ld a, [hli]
-	and %1111
-	cp SHINY_DEF_DV
-	jr c, .not_shiny
-
-; Speed
-	ld a, [hl]
-	and %1111 << 4
-	cp SHINY_SPD_DV << 4
-	jr c, .not_shiny
-
-; Special
-	ld a, [hl]
-	and %1111
-	cp SHINY_SPC_DV
-	jr c, .not_shiny
-
-; shiny
+	inc hl
+	inc hl
+	inc hl
+	bit 7, [hl]
+	jr z, .not_shiny
 	scf
 	ret
 
 .not_shiny
 	and a
 	ret
+
 
 Unused_CheckShininess:
 ; Return carry if the DVs at hl are all 10 or higher.
@@ -1473,7 +1452,7 @@ LoadMapPals:
 	jr z, .day_care_mon_2
 	ld [wCurPartySpecies], a
 
-	ld hl, wBreedMon1DVs ; HL now points to the params of the wBreedMon1, which is needed by GetMenuMonIconPalette to determine if it's shiny.
+	ld hl, wBreedMon1IVs ; HL now points to the params of the wBreedMon1, which is needed by GetMenuMonIconPalette to determine if it's shiny.
 	ld de, GetMenuMonIconPalette
 	ld a, BANK(GetMenuMonIconPalette)
 	call FarCall_de
@@ -1502,7 +1481,7 @@ LoadMapPals:
 	ret z
 	ld [wCurPartySpecies], a
 
-	ld hl, wBreedMon2DVs ; HL now points to the params of the wBreedMon2, which is needed by GetMenuMonIconPalette to determine if it's shiny.
+	ld hl, wBreedMon2IVs ; HL now points to the params of the wBreedMon2, which is needed by GetMenuMonIconPalette to determine if it's shiny.
 	ld de, GetMenuMonIconPalette
 	ld a, BANK(GetMenuMonIconPalette)
 	call FarCall_de

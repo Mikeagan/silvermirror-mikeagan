@@ -417,7 +417,7 @@ endr
 	cp UNOWN
 	jr nz, .skip_unown
 
-	ld hl, wTempMonDVs
+	ld hl, wTempMonIVs
 	predef GetUnownLetter
 	callfar UpdateUnownDex
 

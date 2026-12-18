@@ -189,11 +189,14 @@ GetHallOfFameParty:
 	ld [de], a
 	inc de
 
-	ld hl, MON_DVS
+	; Pack Spare (Unown letter 0..25) into byte 0, and IVs+3 (bits 6-7: Gender/Shiny) into byte 1
+	ld hl, MON_SPARE
 	add hl, bc
-	ld a, [hli]
+	ld a, [hl]
 	ld [de], a
 	inc de
+	ld hl, MON_IVS + 3
+	add hl, bc
 	ld a, [hl]
 	ld [de], a
 	inc de
@@ -239,10 +242,10 @@ AnimateHOFMonEntrance:
 	inc hl
 	inc hl
 	ld a, [hli]
-	ld [wTempMonDVs], a
+	ld [wTempMonSpare], a
 	ld a, [hli]
-	ld [wTempMonDVs + 1], a
-	ld hl, wTempMonDVs
+	ld [wTempMonIVs + 3], a
+	ld hl, wTempMonIVs
 	predef GetUnownLetter
 	hlcoord 0, 0
 	ld bc, SCREEN_WIDTH * SCREEN_HEIGHT
@@ -461,9 +464,9 @@ DisplayHOFMon:
 	ld a, [hli]
 	ld [wTempMonID + 1], a
 	ld a, [hli]
-	ld [wTempMonDVs], a
+	ld [wTempMonSpare], a
 	ld a, [hli]
-	ld [wTempMonDVs + 1], a
+	ld [wTempMonIVs + 3], a
 	ld a, [hli]
 	ld [wTempMonLevel], a
 	ld de, wStringBuffer2
@@ -484,7 +487,7 @@ DisplayHOFMon:
 	ld a, [wTempMonSpecies]
 	ld [wCurPartySpecies], a
 	ld [wTextDecimalByte], a
-	ld hl, wTempMonDVs
+	ld hl, wTempMonIVs
 	predef GetUnownLetter
 	xor a
 	ld [wBoxAlignment], a

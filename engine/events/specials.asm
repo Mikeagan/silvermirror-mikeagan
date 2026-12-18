@@ -637,105 +637,14 @@ RespawnRoamingMew:
 	ret
 
 MrPsychic:
-; Select a Pokemon from your party
-	ld hl, MrPsychicWhichMonText
-	call PrintText
-	farcall SelectMonFromParty
-	jr c, .cancel
-	ld a, [wCurPartySpecies]
-	cp EGG
-	jr z, .egg
-
-; Load selected party mon's nickname into the wStringBuffer1.
-	call GetCurNickname
-
-; Get selected party mon's DVs.
-	ld a, [wCurPartyMon]
-	ld hl, wPartyMon1DVs
-	ld bc, PARTYMON_STRUCT_LENGTH
-	call AddNTimes
-	ld a, [hli]
-	ld [wTempMonDVs], a
-	ld a, [hl]
-	ld [wTempMonDVs + 1], a
-
-; Show selected party mon's DVs (Screen 1)
-	ld hl, MrPsychicReadingText
-	call PrintText
-
-	predef PrintTempMonDVs
-	; we need to print text after this predef
-	; otherwise the background's palette bleeds through
-
-	ld hl, MrPsychicPotentialText
-	call PrintText
-	call WaitButton
-	call CloseText ; Clear the DV display window cleanly
-
-; Get selected party mon's Stat EXP.
-	ld a, [wCurPartyMon]
-	ld hl, wPartyMon1HPExp
-	ld bc, PARTYMON_STRUCT_LENGTH
-	call AddNTimes
-	
-	; Copy 10 bytes (5 stats * 2 bytes each) of Stat EXP to a safe temporary buffer
-	; Assuming your engine has an equivalent wTempMonStatExp buffer structured for printing
-	ld de, wTempMonStatExp
-	ld c, 10
-.copyStatExpLoop:
-	ld a, [hli]
-	ld [de], a
-	inc de
-	dec c
-	jr nz, .copyStatExpLoop
-
-; Show selected party mon's Stat EXP (Screen 2)
-	call OpenText
-	ld hl, MrPsychicStatExpText
-	call PrintText
-	call WaitButton
-	
-	predef PrintTempMonStatExp
-	; Ensure your engine has a layout predef to format/render the 10 bytes on screen
-	ld hl, MrPsychicFinishedReadingText
-	call PrintText
-	call WaitButton
-	call CloseText ; Clear the Stat EXP display window cleanly
-	
-; Show selected party mon's Hidden Power (Screen 3) - not working disabled for now
-; Show selected party mon's Hidden Power (Screen 3)
-	call OpenText
-	call GetCurNickname
-	call GetHiddenPowerTypeToBuffer4
-	ld hl, MeditationHiddenPowerText
-	call PrintText
-	call WaitButton
-
-.cancel
-	ld hl, MrPsychicComeAgainText 
-	jr .done
-
-.egg
-	ld hl, MrPsychicEggText
-
-.done
-	call PrintText
-	call WaitButton
-	call CloseText ; Clear the display window cleanly
+	farcall MrPsychicMemoryReader
 	ret
 	
 GetHiddenPowerTypeToBuffer4:
-	; Type index = ((AtkDV & 3) << 2) | (DefDV & 3)
-	ld a, [wTempMonDVs]
-	ld b, a
-	and %00110000      ; Isolate lower 2 bits of Attack DV (bits 4-5)
-	srl a
-	srl a              ; Shift into bits 2-3
-	ld c, a
-	ld a, b
-	and %00000011      ; Isolate lower 2 bits of Defense DV (bits 0-1)
-	or c               ; Combine into 0..15 index
-
+	; GetHiddenPowerType uses [wCurPartyMon] and returns type ID 1..16 (skipping Normal) in a
+	farcall GetHiddenPowerType ; returns type ID 1..16 in e (and a)
+	ld a, e
+	dec a ; convert 1..16 -> 0..15 index into .HiddenPowerTypeNames
 	; Look up pointer to type name string
 	ld hl, .HiddenPowerTypeNames
 	ld e, a
@@ -745,7 +654,6 @@ GetHiddenPowerTypeToBuffer4:
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
-
 	; Explicitly copy bytes from hl into wStringBuffer4 until '@'
 	ld de, wStringBuffer4
 .copyLoop:
@@ -814,8 +722,8 @@ MrPsychicPotentialText:
 	text_far _MrPsychicPotentialText
 	text_end
 
-MrPsychicStatExpText:
-	text_far _MrPsychicStatExpText
+MrPsychicEVsText:
+	text_far _MrPsychicEVsText
 	text_end
 
 MrPsychicFinishedReadingText:
@@ -833,18 +741,133 @@ MrPsychicEggText:
 MeditationHiddenPowerText:
 	text_far _MeditationHiddenPowerText
 	text_end
-; ----------------------------------------------------
-; Text Pointer Definitions
-; ----------------------------------------------------
 
-;MeditateWithWhichMonText:
-;	text_far _MeditateWithWhichMonText
-;	text_end
+ChangeMonNature::
+	; 1. Select a party Pokemon
+	ld b, PARTYMENUACTION_CHOOSE_POKEMON
+	farcall SelectMonFromParty
+	jp c, .canceled
 
-;ComeMeditateAgainText:
-;	text_far _ComeMeditateAgainText
-;	text_end
+	ld a, [wCurPartySpecies]
+	cp EGG
+	jp z, .is_egg
 
-;MeditateEggText:
-;	text_far _MeditateEggText
-;	text_end
+	; Save selected party index
+	ld a, [wCurPartyMon]
+	ld [wScriptVar], a
+
+	; 2. Choose boosted stat (+10%)
+	ld hl, .BoostStatText
+	call PrintText
+	ld hl, .StatMenuHeader
+	call LoadMenuHeader
+	call VerticalMenu
+	call CloseWindow
+	jr c, .canceled
+	ld a, [wMenuCursorY]
+	dec a ; 0=Atk, 1=Def, 2=Spe, 3=SpA, 4=SpD
+	ld b, a
+	push bc
+
+	; 3. Choose lowered stat (-10%)
+	ld hl, .LowerStatText
+	call PrintText
+	ld hl, .StatMenuHeader
+	call LoadMenuHeader
+	call VerticalMenu
+	call CloseWindow
+	pop bc
+	jr c, .canceled
+	ld a, [wMenuCursorY]
+	dec a ; 0=Atk, 1=Def, 2=Spe, 3=SpA, 4=SpD
+	ld c, a
+
+	; 4. Compute Nature ID = (b * 5) + c (0..24)
+	ld a, b
+	add a ; *2
+	add a ; *4
+	add b ; *5
+	add c ; + MinusStat
+	ld d, a
+
+	; 5. Write Nature ID into bits 0-4 of MON_PERSONALITY (preserve upper 3 bits)
+	ld a, [wScriptVar]
+	ld [wCurPartyMon], a
+	ld a, MON_PERSONALITY
+	call GetPartyParamLocation
+	ld a, [hl]
+	and %11100000
+	or d
+	ld [hl], a
+
+	; 6. Load base stats for [wCurPartySpecies] and recalculate party stats
+	call GetBaseData
+
+	ld a, [wCurPartyMon]
+	ld hl, wPartyMon1Species
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	push hl ; save base pointer of wPartyMonX
+
+	ld bc, MON_LEVEL
+	add hl, bc
+	ld a, [hl]
+	ld [wCurPartyLevel], a
+
+	pop de
+	push de
+	ld hl, MON_MAXHP
+	add hl, de
+	ld d, h
+	ld e, l ; de = MON_MAXHP
+
+	pop hl
+	ld bc, MON_EVS - 1
+	add hl, bc ; hl = MON_EVS - 1
+
+	ld b, TRUE ; include EVs
+	farcall CalcMonStats
+
+	; 7. Load Pokemon nickname into wStringBuffer1 for confirmation text
+	ld a, [wCurPartyMon]
+	ld hl, wPartyMonNicknames
+	call GetNickname
+
+	ld a, 1 ; Success
+	ld [wScriptVar], a
+	ret
+
+.is_egg
+	ld a, 2 ; Egg
+	ld [wScriptVar], a
+	ret
+
+.canceled
+	xor a ; Canceled
+	ld [wScriptVar], a
+	ret
+
+.StatMenuHeader:
+	db MENU_BACKUP_TILES
+	menu_coords 0, 0, 10, 11
+	dw .StatMenuData
+	db 1
+
+.StatMenuData:
+	db STATICMENU_CURSOR
+	db 5
+	db "ATTACK@"
+	db "DEFENSE@"
+	db "SPEED@"
+	db "SP.ATK@"
+	db "SP.DEF@"
+
+.BoostStatText:
+	text "Which stat should"
+	line "be raised?"
+	done
+
+.LowerStatText:
+	text "Which stat should"
+	line "be lowered?"
+	done

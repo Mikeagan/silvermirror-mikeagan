@@ -6,7 +6,7 @@ Pokedex_PlaceAnimatedFrontpic:
 	ld [wCurPartySpecies], a
 	farcall Pokedex_GetSelectedMon
 	call GetBaseData
-	ld hl, wTempMonDVs
+	ld hl, wTempMonIVs
 	predef GetUnownLetter
 	ld bc, wTempSpecies
 	call SetPalettes
@@ -97,7 +97,7 @@ Pokedex_PlaceBackPic:
 	ld [wTempSpecies], a
 	ld [wTempMonSpecies], a
 	call GetBaseData
-	ld hl, wTempMonDVs
+	ld hl, wTempMonIVs
 	predef GetUnownLetter
 	ld de, vTiles2 tile $31
 	predef GetMonBackpic

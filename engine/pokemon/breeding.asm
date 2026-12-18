@@ -4,10 +4,10 @@ CheckBreedmonCompatibility:
 	jp nc, .done
 	ld a, [wBreedMon1Species]
 	ld [wCurPartySpecies], a
-	ld a, [wBreedMon1DVs]
-	ld [wTempMonDVs], a
-	ld a, [wBreedMon1DVs + 1]
-	ld [wTempMonDVs + 1], a
+	ld hl, wBreedMon1IVs
+	ld de, wTempMonIVs
+	ld bc, 4
+	call CopyBytes
 	ld a, TEMPMON
 	ld [wMonType], a
 	predef GetGender
@@ -20,10 +20,10 @@ CheckBreedmonCompatibility:
 	push bc
 	ld a, [wBreedMon2Species]
 	ld [wCurPartySpecies], a
-	ld a, [wBreedMon2DVs]
-	ld [wTempMonDVs], a
-	ld a, [wBreedMon2DVs + 1]
-	ld [wTempMonDVs + 1], a
+	ld hl, wBreedMon2IVs
+	ld de, wTempMonIVs
+	ld bc, 4
+	call CopyBytes
 	ld a, TEMPMON
 	ld [wMonType], a
 	predef GetGender
@@ -181,6 +181,11 @@ DoEggStep::
 	ret z
 	cp EGG
 	jr nz, .next
+	ld a, [wOptions2]
+	bit FAST_HATCH_OPT, a
+	jr z, .normal_step
+	ld [hl], 1
+.normal_step
 	dec [hl]
 	jr nz, .next
 	ld a, 1
@@ -279,7 +284,7 @@ HatchEggs:
 	ld [hl], a
 	pop hl
 	push hl
-	ld bc, MON_STAT_EXP - 1
+	ld bc, MON_EVS - 1
 	add hl, bc
 	ld b, FALSE
 	predef CalcMonStats
@@ -564,10 +569,10 @@ GetHeritableMoves:
 	push af
 	ld a, [wBreedMon2Species]
 	ld [wCurPartySpecies], a
-	ld a, [wBreedMon2DVs]
-	ld [wTempMonDVs], a
-	ld a, [wBreedMon2DVs + 1]
-	ld [wTempMonDVs + 1], a
+	ld hl, wBreedMon2IVs
+	ld de, wTempMonIVs
+	ld bc, 4
+	call CopyBytes
 	ld a, TEMPMON
 	ld [wMonType], a
 	predef GetGender
@@ -580,10 +585,10 @@ GetHeritableMoves:
 	push af
 	ld a, [wBreedMon1Species]
 	ld [wCurPartySpecies], a
-	ld a, [wBreedMon1DVs]
-	ld [wTempMonDVs], a
-	ld a, [wBreedMon1DVs + 1]
-	ld [wTempMonDVs + 1], a
+	ld hl, wBreedMon1IVs
+	ld de, wTempMonIVs
+	ld bc, 4
+	call CopyBytes
 	ld a, TEMPMON
 	ld [wMonType], a
 	predef GetGender
@@ -623,7 +628,7 @@ GetEggFrontpic:
 	ld [wCurPartySpecies], a
 	ld [wCurSpecies], a
 	call GetBaseData
-	ld a, MON_DVS
+	ld a, MON_IVS
 	call GetPartyParamLocation
 	predef GetUnownLetter
 	pop de
@@ -634,7 +639,7 @@ GetHatchlingFrontpic:
 	ld [wCurPartySpecies], a
 	ld [wCurSpecies], a
 	call GetBaseData
-	ld a, MON_DVS
+	ld a, MON_IVS
 	call GetPartyParamLocation
 	predef GetUnownLetter
 	pop de

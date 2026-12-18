@@ -1,8 +1,4 @@
-IF !DEF(wBaseHPAtkDefSpdEVs) ; using statexp and not EVs
-DEF POKEDEX_STATSPAGE_MAX_PAGE_NUM EQU 4
-ELSE
 DEF POKEDEX_STATSPAGE_MAX_PAGE_NUM EQU 5
-ENDC
 EXPORT POKEDEX_STATSPAGE_MAX_PAGE_NUM
 
 String_BASE_text:
@@ -21,7 +17,6 @@ DisplayDexMonStats::
 	call Pokedex_Clearbox
 	farcall DisplayDexMonType_CustomGFX
 
-
 ; place category name
 	ld de, String_BASE_text
 	ld hl, String_STATS_text
@@ -34,13 +29,9 @@ DisplayDexMonStats::
 	jr z, .print_page2
 	cp 2
 	jr z, .print_page3
-IF !DEF(wBaseHPAtkDefSpdEVs)
-	jr .print_page4
-ELSE
 	cp 3
 	jr z, .print_page4
 	jr .print_page5
-ENDC		
 
 ; Page 1: Base Stats, BST
 .print_page1
@@ -48,46 +39,30 @@ ENDC
 	call Pokedex_BST
 	jr .done
 
-; Page 2: Catch Rate, EXP Yield, Growth Speed, Height & Weight
- ;Subsequent pages handle stat variations, growth, items, and data d
-; epending on assembler definitions (`wBaseHPAtkDefSpdEVs`)
+; Page 2: Catch Rate, EV Yield
 .print_page2
-IF !DEF(wBaseHPAtkDefSpdEVs)
-	call Pokedex_CatchRate
-	call Pokedex_Get_Growth
-	call Pokedex_PrintBaseExp
-	jr .done
-	
-; Page 3: Egg Cycles, Egg Groups, Gender Ratio
-.print_page3
-	call Pokedex_EggG_SetUp
-	call Pokedex_PrintHatchSteps
-	call Pokedex_Get_GenderRatio
-	jr .done
-	
-; Page 4: Print Held items
-.print_page4
-	call Pokedex_Get_Items
-	call Pokedex_HeightWeight
-	jr .done
-	
-ELSE  ;if using EVs and not statexp
 	call Pokedex_CatchRate
 	call Pokedex_PrintBaseEVs
 	jr .done
+
+; Page 3: Growth Speed, EXP Yield
 .print_page3
 	call Pokedex_Get_Growth
 	call Pokedex_PrintBaseExp
+	call Pokedex_HeightWeight
 	jr .done
+
+; Page 4: Egg Cycles, Egg Groups, Gender Ratio
 .print_page4
 	call Pokedex_EggG_SetUp
 	call Pokedex_PrintHatchSteps
 	call Pokedex_Get_GenderRatio
 	jr .done
+
+; Page 5: Wild Held Items, Height & Weight
 .print_page5
 	call Pokedex_Get_Items
-	call Pokedex_HeightWeight
-ENDC ; done handling EVs/StatExp differences
+	
 
 .done
 	ld a, 1					;eliminate the 1-frame flicker 
@@ -218,36 +193,47 @@ Pokedex_Get_Items:
 	ld de, .BS_ITEM_text
 	call PlaceString
 
+	hlcoord 2, 11
+	ld de, .BS_ITEM100
+	call PlaceString
+	hlcoord 2, 13
+	ld de, .BS_ITEM1
+	call PlaceString
+	hlcoord 2, 15
+	ld de, .BS_ITEM2
+	call PlaceString
+
 	; Check if both held items are identical (and not NO_ITEM)
 	ld a, [wBaseItem1]
 	and a
-	jr z, .TwoSlots
+	jr z, .Not100Percent
 	ld b, a
 	ld a, [wBaseItem2]
 	cp b
-	jr nz, .TwoSlots
+	jr nz, .Not100Percent
 
-	; Same non-zero item in both slots -> single [100%] row
-	hlcoord 2, 10
-	ld de, .BS_ITEM100
-	call PlaceString
-
+	; Same non-zero item in both slots -> populate [100%], show "---" for [45%] and [5%]
 	ld a, [wBaseItem1]
 	ld b, a
 	farcall TimeCapsule_ReplaceTeruSama
 	ld a, b
 	ld [wNamedObjectIndex], a
 	call GetItemName
-	hlcoord 8, 10
+	hlcoord 8, 11
+	call PlaceString
+
+	hlcoord 8, 13
+	ld de, .ThreeDashes
+	call PlaceString
+	hlcoord 8, 15
+	ld de, .ThreeDashes
 	call PlaceString
 	jr .Done
 
-.TwoSlots:
-	hlcoord 2, 10
-	ld de, .BS_ITEM1
-	call PlaceString
-	hlcoord 2, 11
-	ld de, .BS_ITEM2
+.Not100Percent:
+	; Show "---" for [100%], then populate [45%] and [5%]
+	hlcoord 8, 11
+	ld de, .ThreeDashes
 	call PlaceString
 
 .WildHeldItems1:
@@ -261,8 +247,9 @@ Pokedex_Get_Items:
 	ld [wNamedObjectIndex], a
 	call GetItemName
 .Item1Done
-	hlcoord 7, 10
+	hlcoord 8, 13
 	call PlaceString
+
 .WildHeldItems2:
 	ld de, .ThreeDashes
 	ld a, [wBaseItem2]
@@ -274,7 +261,7 @@ Pokedex_Get_Items:
 	ld [wNamedObjectIndex], a
 	call GetItemName
 .Item2Done
-	hlcoord 7, 11
+	hlcoord 8, 15
 	call PlaceString
 
 .Done:
@@ -290,24 +277,18 @@ Pokedex_Get_Items:
 .BS_ITEM100:
 	db "[100<%>]@"
 .BS_ITEM1:
-	db "[23<%>]@"
+	db "[ 45<%>]@"
 .BS_ITEM2:
-	db "[ 2<%>]@"
+	db "[  5<%>]@"
+
 
 
 
 Pokedex_CatchRate:
-IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
-	hlcoord 2, 9
-	ld de, .BS_Catchrate
-	call PlaceString
-	hlcoord 15, 9
-ELSE ; using EVs
 	hlcoord 2, 14
 	ld de, .BS_Catchrate
 	call PlaceString
 	hlcoord 15, 14
-ENDC	
 	lb bc, PRINTNUM_LEFTALIGN | 1, 3
 	ld de, wBaseCatchRate
 	call PrintNum
@@ -315,20 +296,12 @@ ENDC
 ;Catch Rate
 .BS_Catchrate:
 	db "Catch Rate: @"
-
+	
 Pokedex_PrintBaseExp:
-; wBaseExp
-IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
-	hlcoord 2, 11
-	ld de, .Exp_text
-	call PlaceString
-	hlcoord 14, 11
-ELSE
 	hlcoord 2, 9
 	ld de, .Exp_text
 	call PlaceString
 	hlcoord 14, 9
-ENDC
 	ld de, wBaseExp
 	lb bc, 1, 3 ; 1 byte, 3 possible digits
 	call PrintNum
@@ -360,11 +333,7 @@ Pokedex_Get_Growth::
 	jr z, .Growth_print
 	ld de, .growth_slow
 .Growth_print
-IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
-	hlcoord 2, 13
-ELSE ; using EVs
 	hlcoord 2, 11
-ENDC	
 	call PlaceString
 	ret
 
@@ -574,140 +543,385 @@ Pokedex_PrintHatchSteps:
 .HatchSteps_text:
 	db "Egg Cycles:@"
 
-; If using EVs instead of StatEXP
-IF DEF(wBaseHPAtkDefSpdEVs)
+MACRO ev_yield
+; \1=HP, \2=ATK, \3=DEF, \4=SPE, \5=SPA, \6=SPD
+	dw (\1) | ((\2) << 2) | ((\3) << 4) | ((\4) << 6) | ((\5) << 8) | ((\6) << 10)
+ENDM
+
+GetSpeciesEVYields::
+; Input: [wCurSpecies] = species ID (1..NUM_POKEMON)
+; Output: wStringBuffer1[0..5] = authentic Gen 3+ EV yield (0..3) for HP, ATK, DEF, SPE, SPA, SPD
+	push hl
+	push bc
+	push de
+
+	ld a, [wCurSpecies]
+	and a
+	jr z, .zero
+	dec a
+	ld e, a
+	ld d, 0
+	ld hl, Gen3EVYieldTable
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld c, a
+	ld b, [hl] ; bc = 16-bit packed EV yields
+
+	ld hl, wStringBuffer1
+	ld d, 6
+.unpack_loop
+	ld a, c
+	and $03
+	ld [hli], a
+	srl b
+	rr c
+	srl b
+	rr c
+	dec d
+	jr nz, .unpack_loop
+	jr .done
+
+.zero
+	ld hl, wStringBuffer1
+	ld bc, 6
+	xor a
+	call ByteFill
+
+.done
+	pop de
+	pop bc
+	pop hl
+	ret
+
+Gen3EVYieldTable:
+	table_width 2, Gen3EVYieldTable
+; Authentic Gen 3+ EV yields: HP, ATK, DEF, SPE, SPA, SPD (exact order of base_stats.asm)
+	ev_yield 0, 0, 0, 0, 1, 0 ; 001 BULBASAUR
+	ev_yield 0, 0, 0, 0, 1, 1 ; 002 IVYSAUR
+	ev_yield 0, 0, 0, 0, 2, 1 ; 003 VENUSAUR
+	ev_yield 0, 0, 0, 1, 0, 0 ; 004 CHARMANDER
+	ev_yield 0, 0, 0, 1, 1, 0 ; 005 CHARMELEON
+	ev_yield 0, 0, 0, 0, 3, 0 ; 006 CHARIZARD
+	ev_yield 0, 0, 1, 0, 0, 0 ; 007 SQUIRTLE
+	ev_yield 0, 0, 1, 0, 0, 1 ; 008 WARTORTLE
+	ev_yield 0, 0, 0, 0, 0, 3 ; 009 BLASTOISE
+	ev_yield 1, 0, 0, 0, 0, 0 ; 010 CATERPIE
+	ev_yield 0, 0, 2, 0, 0, 0 ; 011 METAPOD
+	ev_yield 0, 0, 0, 0, 2, 1 ; 012 BUTTERFREE
+	ev_yield 0, 0, 0, 1, 0, 0 ; 013 WEEDLE
+	ev_yield 0, 0, 2, 0, 0, 0 ; 014 KAKUNA
+	ev_yield 0, 2, 0, 0, 0, 1 ; 015 BEEDRILL
+	ev_yield 0, 0, 0, 1, 0, 0 ; 016 PIDGEY
+	ev_yield 0, 0, 0, 2, 0, 0 ; 017 PIDGEOTTO
+	ev_yield 0, 0, 0, 3, 0, 0 ; 018 PIDGEOT
+	ev_yield 0, 0, 0, 1, 0, 0 ; 019 RATTATA
+	ev_yield 0, 0, 0, 2, 0, 0 ; 020 RATICATE
+	ev_yield 0, 0, 0, 1, 0, 0 ; 021 SPEAROW
+	ev_yield 0, 0, 0, 2, 0, 0 ; 022 FEAROW
+	ev_yield 0, 1, 0, 0, 0, 0 ; 023 EKANS
+	ev_yield 0, 2, 0, 0, 0, 0 ; 024 ARBOK
+	ev_yield 0, 0, 0, 2, 0, 0 ; 025 PIKACHU
+	ev_yield 0, 0, 0, 3, 0, 0 ; 026 RAICHU
+	ev_yield 0, 0, 1, 0, 0, 0 ; 027 SANDSHREW
+	ev_yield 0, 0, 2, 0, 0, 0 ; 028 SANDSLASH
+	ev_yield 1, 0, 0, 0, 0, 0 ; 029 NIDORAN_F
+	ev_yield 2, 0, 0, 0, 0, 0 ; 030 NIDORINA
+	ev_yield 3, 0, 0, 0, 0, 0 ; 031 NIDOQUEEN
+	ev_yield 0, 1, 0, 0, 0, 0 ; 032 NIDORAN_M
+	ev_yield 0, 2, 0, 0, 0, 0 ; 033 NIDORINO
+	ev_yield 0, 3, 0, 0, 0, 0 ; 034 NIDOKING
+	ev_yield 2, 0, 0, 0, 0, 0 ; 035 CLEFAIRY
+	ev_yield 3, 0, 0, 0, 0, 0 ; 036 CLEFABLE
+	ev_yield 0, 0, 0, 1, 0, 0 ; 037 VULPIX
+	ev_yield 0, 0, 0, 1, 0, 1 ; 038 NINETALES
+	ev_yield 2, 0, 0, 0, 0, 0 ; 039 JIGGLYPUFF
+	ev_yield 3, 0, 0, 0, 0, 0 ; 040 WIGGLYTUFF
+	ev_yield 0, 0, 0, 1, 0, 0 ; 041 ZUBAT
+	ev_yield 0, 0, 0, 2, 0, 0 ; 042 GOLBAT
+	ev_yield 0, 0, 0, 0, 1, 0 ; 043 ODDISH
+	ev_yield 0, 0, 0, 0, 2, 0 ; 044 GLOOM
+	ev_yield 0, 0, 0, 0, 3, 0 ; 045 VILEPLUME
+	ev_yield 0, 1, 0, 0, 0, 0 ; 046 PARAS
+	ev_yield 0, 2, 1, 0, 0, 0 ; 047 PARASECT
+	ev_yield 0, 0, 0, 0, 0, 1 ; 048 VENONAT
+	ev_yield 0, 0, 0, 1, 1, 0 ; 049 VENOMOTH
+	ev_yield 0, 0, 0, 1, 0, 0 ; 050 DIGLETT
+	ev_yield 0, 0, 0, 2, 0, 0 ; 051 DUGTRIO
+	ev_yield 0, 0, 0, 1, 0, 0 ; 052 MEOWTH
+	ev_yield 0, 0, 0, 2, 0, 0 ; 053 PERSIAN
+	ev_yield 0, 0, 0, 0, 1, 0 ; 054 PSYDUCK
+	ev_yield 0, 0, 0, 0, 2, 0 ; 055 GOLDUCK
+	ev_yield 0, 1, 0, 0, 0, 0 ; 056 MANKEY
+	ev_yield 0, 2, 0, 0, 0, 0 ; 057 PRIMEAPE
+	ev_yield 0, 1, 0, 0, 0, 0 ; 058 GROWLITHE
+	ev_yield 0, 2, 0, 0, 0, 0 ; 059 ARCANINE
+	ev_yield 0, 0, 0, 1, 0, 0 ; 060 POLIWAG
+	ev_yield 0, 0, 0, 2, 0, 0 ; 061 POLIWHIRL
+	ev_yield 0, 0, 3, 0, 0, 0 ; 062 POLIWRATH
+	ev_yield 0, 0, 0, 0, 1, 0 ; 063 ABRA
+	ev_yield 0, 0, 0, 0, 2, 0 ; 064 KADABRA
+	ev_yield 0, 0, 0, 0, 3, 0 ; 065 ALAKAZAM
+	ev_yield 0, 1, 0, 0, 0, 0 ; 066 MACHOP
+	ev_yield 0, 2, 0, 0, 0, 0 ; 067 MACHOKE
+	ev_yield 0, 3, 0, 0, 0, 0 ; 068 MACHAMP
+	ev_yield 0, 1, 0, 0, 0, 0 ; 069 BELLSPROUT
+	ev_yield 0, 2, 0, 0, 0, 0 ; 070 WEEPINBELL
+	ev_yield 0, 3, 0, 0, 0, 0 ; 071 VICTREEBEL
+	ev_yield 0, 0, 0, 0, 0, 1 ; 072 TENTACOOL
+	ev_yield 0, 0, 0, 0, 0, 2 ; 073 TENTACRUEL
+	ev_yield 0, 0, 1, 0, 0, 0 ; 074 GEODUDE
+	ev_yield 0, 0, 2, 0, 0, 0 ; 075 GRAVELER
+	ev_yield 0, 0, 3, 0, 0, 0 ; 076 GOLEM
+	ev_yield 0, 0, 0, 1, 0, 0 ; 077 PONYTA
+	ev_yield 0, 0, 0, 2, 0, 0 ; 078 RAPIDASH
+	ev_yield 1, 0, 0, 0, 0, 0 ; 079 SLOWPOKE
+	ev_yield 0, 0, 2, 0, 0, 0 ; 080 SLOWBRO
+	ev_yield 0, 0, 0, 0, 1, 0 ; 081 MAGNEMITE
+	ev_yield 0, 0, 0, 0, 2, 0 ; 082 MAGNETON
+	ev_yield 0, 1, 0, 0, 0, 0 ; 083 FARFETCH_D
+	ev_yield 0, 1, 0, 0, 0, 0 ; 084 DODUO
+	ev_yield 0, 2, 0, 0, 0, 0 ; 085 DODRIO
+	ev_yield 0, 0, 0, 0, 0, 1 ; 086 SEEL
+	ev_yield 0, 0, 0, 0, 0, 2 ; 087 DEWGONG
+	ev_yield 1, 0, 0, 0, 0, 0 ; 088 GRIMER
+	ev_yield 1, 1, 0, 0, 0, 0 ; 089 MUK
+	ev_yield 0, 0, 1, 0, 0, 0 ; 090 SHELLDER
+	ev_yield 0, 0, 2, 0, 0, 0 ; 091 CLOYSTER
+	ev_yield 0, 0, 0, 0, 1, 0 ; 092 GASTLY
+	ev_yield 0, 0, 0, 0, 2, 0 ; 093 HAUNTER
+	ev_yield 0, 0, 0, 0, 3, 0 ; 094 GENGAR
+	ev_yield 0, 0, 1, 0, 0, 0 ; 095 ONIX
+	ev_yield 0, 0, 0, 0, 0, 1 ; 096 DROWZEE
+	ev_yield 0, 0, 0, 0, 0, 2 ; 097 HYPNO
+	ev_yield 0, 1, 0, 0, 0, 0 ; 098 KRABBY
+	ev_yield 0, 2, 0, 0, 0, 0 ; 099 KINGLER
+	ev_yield 0, 0, 0, 1, 0, 0 ; 100 VOLTORB
+	ev_yield 0, 0, 0, 2, 0, 0 ; 101 ELECTRODE
+	ev_yield 0, 0, 1, 0, 0, 0 ; 102 EXEGGCUTE
+	ev_yield 0, 0, 0, 0, 2, 0 ; 103 EXEGGUTOR
+	ev_yield 0, 0, 1, 0, 0, 0 ; 104 CUBONE
+	ev_yield 0, 0, 2, 0, 0, 0 ; 105 MAROWAK
+	ev_yield 0, 2, 0, 0, 0, 0 ; 106 HITMONLEE
+	ev_yield 0, 0, 0, 0, 0, 2 ; 107 HITMONCHAN
+	ev_yield 2, 0, 0, 0, 0, 0 ; 108 LICKITUNG
+	ev_yield 0, 0, 1, 0, 0, 0 ; 109 KOFFING
+	ev_yield 0, 0, 2, 0, 0, 0 ; 110 WEEZING
+	ev_yield 0, 0, 1, 0, 0, 0 ; 111 RHYHORN
+	ev_yield 0, 2, 0, 0, 0, 0 ; 112 RHYDON
+	ev_yield 2, 0, 0, 0, 0, 0 ; 113 CHANSEY
+	ev_yield 0, 0, 1, 0, 0, 0 ; 114 TANGELA
+	ev_yield 2, 0, 0, 0, 0, 0 ; 115 KANGASKHAN
+	ev_yield 0, 0, 0, 0, 1, 0 ; 116 HORSEA
+	ev_yield 0, 0, 0, 0, 1, 1 ; 117 SEADRA
+	ev_yield 0, 1, 0, 0, 0, 0 ; 118 GOLDEEN
+	ev_yield 0, 2, 0, 0, 0, 0 ; 119 SEAKING
+	ev_yield 0, 0, 0, 1, 0, 0 ; 120 STARYU
+	ev_yield 0, 0, 0, 2, 0, 0 ; 121 STARMIE
+	ev_yield 0, 0, 0, 0, 0, 2 ; 122 MR__MIME
+	ev_yield 0, 1, 0, 0, 0, 0 ; 123 SCYTHER
+	ev_yield 0, 0, 0, 0, 2, 0 ; 124 JYNX
+	ev_yield 0, 0, 0, 2, 0, 0 ; 125 ELECTABUZZ
+	ev_yield 0, 0, 0, 0, 2, 0 ; 126 MAGMAR
+	ev_yield 0, 2, 0, 0, 0, 0 ; 127 PINSIR
+	ev_yield 0, 1, 0, 1, 0, 0 ; 128 TAUROS
+	ev_yield 0, 0, 0, 1, 0, 0 ; 129 MAGIKARP
+	ev_yield 0, 2, 0, 0, 0, 0 ; 130 GYARADOS
+	ev_yield 2, 0, 0, 0, 0, 0 ; 131 LAPRAS
+	ev_yield 1, 0, 0, 0, 0, 0 ; 132 DITTO
+	ev_yield 0, 0, 0, 0, 0, 1 ; 133 EEVEE
+	ev_yield 2, 0, 0, 0, 0, 0 ; 134 VAPOREON
+	ev_yield 0, 0, 0, 2, 0, 0 ; 135 JOLTEON
+	ev_yield 0, 2, 0, 0, 0, 0 ; 136 FLAREON
+	ev_yield 0, 0, 0, 0, 1, 0 ; 137 PORYGON
+	ev_yield 0, 0, 1, 0, 0, 0 ; 138 OMANYTE
+	ev_yield 0, 0, 2, 0, 0, 0 ; 139 OMASTAR
+	ev_yield 0, 0, 1, 0, 0, 0 ; 140 KABUTO
+	ev_yield 0, 2, 0, 0, 0, 0 ; 141 KABUTOPS
+	ev_yield 0, 0, 0, 2, 0, 0 ; 142 AERODACTYL
+	ev_yield 2, 0, 0, 0, 0, 0 ; 143 SNORLAX
+	ev_yield 0, 0, 0, 0, 0, 3 ; 144 ARTICUNO
+	ev_yield 0, 0, 0, 0, 3, 0 ; 145 ZAPDOS
+	ev_yield 0, 0, 0, 0, 3, 0 ; 146 MOLTRES
+	ev_yield 0, 1, 0, 0, 0, 0 ; 147 DRATINI
+	ev_yield 0, 2, 0, 0, 0, 0 ; 148 DRAGONAIR
+	ev_yield 0, 3, 0, 0, 0, 0 ; 149 DRAGONITE
+	ev_yield 0, 0, 0, 0, 3, 0 ; 150 MEWTWO
+	ev_yield 3, 0, 0, 0, 0, 0 ; 151 MEW
+	ev_yield 0, 0, 0, 0, 0, 1 ; 152 CHIKORITA
+	ev_yield 0, 0, 1, 0, 0, 1 ; 153 BAYLEEF
+	ev_yield 0, 0, 1, 0, 0, 2 ; 154 MEGANIUM
+	ev_yield 0, 0, 0, 1, 0, 0 ; 155 CYNDAQUIL
+	ev_yield 0, 0, 0, 1, 1, 0 ; 156 QUILAVA
+	ev_yield 0, 0, 0, 0, 3, 0 ; 157 TYPHLOSION
+	ev_yield 0, 1, 0, 0, 0, 0 ; 158 TOTODILE
+	ev_yield 0, 1, 1, 0, 0, 0 ; 159 CROCONAW
+	ev_yield 0, 2, 1, 0, 0, 0 ; 160 FERALIGATR
+	ev_yield 0, 1, 0, 0, 0, 0 ; 161 SENTRET
+	ev_yield 0, 0, 0, 2, 0, 0 ; 162 FURRET
+	ev_yield 1, 0, 0, 0, 0, 0 ; 163 HOOTHOOT
+	ev_yield 2, 0, 0, 0, 0, 0 ; 164 NOCTOWL
+	ev_yield 0, 0, 0, 0, 0, 1 ; 165 LEDYBA
+	ev_yield 0, 0, 0, 0, 0, 2 ; 166 LEDIAN
+	ev_yield 0, 1, 0, 0, 0, 0 ; 167 SPINARAK
+	ev_yield 0, 2, 0, 0, 0, 0 ; 168 ARIADOS
+	ev_yield 0, 0, 0, 3, 0, 0 ; 169 CROBAT
+	ev_yield 1, 0, 0, 0, 0, 0 ; 170 CHINCHOU
+	ev_yield 2, 0, 0, 0, 0, 0 ; 171 LANTURN
+	ev_yield 0, 0, 0, 0, 1, 0 ; 172 NATU
+	ev_yield 0, 0, 0, 1, 1, 0 ; 173 XATU
+	ev_yield 0, 0, 0, 0, 1, 0 ; 174 MAREEP
+	ev_yield 0, 0, 0, 0, 2, 0 ; 175 FLAAFFY
+	ev_yield 0, 0, 0, 0, 3, 0 ; 176 AMPHAROS
+	ev_yield 0, 0, 0, 0, 3, 0 ; 177 BELLOSSOM
+	ev_yield 2, 0, 0, 0, 0, 0 ; 178 MARILL
+	ev_yield 3, 0, 0, 0, 0, 0 ; 179 AZUMARILL
+	ev_yield 0, 0, 2, 0, 0, 0 ; 180 SUDOWOODO
+	ev_yield 0, 0, 0, 0, 0, 3 ; 181 POLITOED
+	ev_yield 0, 0, 0, 0, 0, 1 ; 182 HOPPIP
+	ev_yield 0, 0, 0, 2, 0, 0 ; 183 SKIPLOOM
+	ev_yield 0, 0, 0, 3, 0, 0 ; 184 JUMPLUFF
+	ev_yield 0, 0, 0, 1, 0, 0 ; 185 AIPOM
+	ev_yield 0, 0, 0, 0, 1, 0 ; 186 SUNKERN
+	ev_yield 0, 0, 0, 0, 2, 0 ; 187 SUNFLORA
+	ev_yield 0, 0, 0, 1, 0, 0 ; 188 YANMA
+	ev_yield 0, 2, 0, 0, 0, 0 ; 189 YANMEGA
+	ev_yield 1, 0, 0, 0, 0, 0 ; 190 WOOPER
+	ev_yield 2, 0, 0, 0, 0, 0 ; 191 QUAGSIRE
+	ev_yield 0, 0, 0, 0, 2, 0 ; 192 ESPEON
+	ev_yield 0, 0, 0, 0, 0, 2 ; 193 UMBREON
+	ev_yield 0, 0, 0, 1, 0, 0 ; 194 MURKROW
+	ev_yield 0, 2, 0, 0, 0, 0 ; 195 HONCHKROW
+	ev_yield 0, 0, 0, 0, 0, 3 ; 196 SLOWKING
+	ev_yield 0, 0, 0, 0, 0, 1 ; 197 MISDREAVUS
+	ev_yield 0, 0, 0, 0, 1, 1 ; 198 MISMAGIUS
+	ev_yield 0, 1, 0, 0, 1, 0 ; 199 UNOWN
+	ev_yield 2, 0, 0, 0, 0, 0 ; 200 WOBBUFFET
+	ev_yield 0, 0, 0, 0, 2, 0 ; 201 GIRAFARIG
+	ev_yield 0, 0, 1, 0, 0, 0 ; 202 PINECO
+	ev_yield 0, 0, 2, 0, 0, 0 ; 203 FORRETRESS
+	ev_yield 1, 0, 0, 0, 0, 0 ; 204 DUNSPARCE
+	ev_yield 0, 0, 1, 0, 0, 0 ; 205 GLIGAR
+	ev_yield 0, 0, 2, 0, 0, 0 ; 206 GLISCOR
+	ev_yield 0, 0, 2, 0, 0, 0 ; 207 STEELIX
+	ev_yield 0, 1, 0, 0, 0, 0 ; 208 SNUBBULL
+	ev_yield 0, 2, 0, 0, 0, 0 ; 209 GRANBULL
+	ev_yield 0, 1, 0, 0, 0, 0 ; 210 QWILFISH
+	ev_yield 0, 2, 0, 0, 0, 0 ; 211 SCIZOR
+	ev_yield 0, 0, 1, 0, 0, 1 ; 212 SHUCKLE
+	ev_yield 0, 2, 0, 0, 0, 0 ; 213 HERACROSS
+	ev_yield 0, 0, 0, 1, 0, 0 ; 214 SNEASEL
+	ev_yield 0, 1, 0, 1, 0, 0 ; 215 WEAVILE
+	ev_yield 0, 1, 0, 0, 0, 0 ; 216 TEDDIURSA
+	ev_yield 0, 2, 0, 0, 0, 0 ; 217 URSARING
+	ev_yield 0, 0, 0, 0, 1, 0 ; 218 SLUGMA
+	ev_yield 0, 0, 1, 0, 1, 0 ; 219 MAGCARGO
+	ev_yield 0, 1, 0, 0, 0, 0 ; 220 SWINUB
+	ev_yield 1, 1, 0, 0, 0, 0 ; 221 PILOSWINE
+	ev_yield 0, 3, 0, 0, 0, 0 ; 222 MAMOSWINE
+	ev_yield 0, 0, 1, 0, 0, 1 ; 223 CORSOLA
+	ev_yield 0, 0, 0, 0, 1, 0 ; 224 REMORAID
+	ev_yield 0, 1, 0, 0, 1, 0 ; 225 OCTILLERY
+	ev_yield 0, 0, 0, 1, 0, 0 ; 226 DELIBIRD
+	ev_yield 0, 0, 0, 0, 0, 2 ; 227 MANTINE
+	ev_yield 0, 0, 2, 0, 0, 0 ; 228 SKARMORY
+	ev_yield 0, 0, 0, 0, 1, 0 ; 229 HOUNDOUR
+	ev_yield 0, 0, 0, 0, 2, 0 ; 230 HOUNDOOM
+	ev_yield 0, 1, 0, 0, 1, 1 ; 231 KINGDRA
+	ev_yield 1, 0, 0, 0, 0, 0 ; 232 PHANPY
+	ev_yield 0, 1, 1, 0, 0, 0 ; 233 DONPHAN
+	ev_yield 0, 1, 0, 0, 0, 0 ; 234 STANTLER
+	ev_yield 0, 0, 0, 1, 0, 0 ; 235 SMEARGLE
+	ev_yield 0, 0, 0, 0, 0, 2 ; 236 HITMONTOP
+	ev_yield 0, 0, 0, 0, 3, 0 ; 237 MAGNEZONE
+	ev_yield 0, 0, 2, 0, 0, 0 ; 238 TANGROWTH
+	ev_yield 0, 0, 2, 0, 0, 0 ; 239 LEAFEON
+	ev_yield 0, 0, 0, 0, 2, 0 ; 240 GLACEON
+	ev_yield 0, 0, 2, 0, 0, 0 ; 241 MILTANK
+	ev_yield 3, 0, 0, 0, 0, 0 ; 242 BLISSEY
+	ev_yield 0, 0, 0, 2, 1, 0 ; 243 RAIKOU
+	ev_yield 1, 2, 0, 0, 0, 0 ; 244 ENTEI
+	ev_yield 0, 0, 1, 0, 0, 2 ; 245 SUICUNE
+	ev_yield 0, 1, 0, 0, 0, 0 ; 246 LARVITAR
+	ev_yield 0, 2, 0, 0, 0, 0 ; 247 PUPITAR
+	ev_yield 0, 3, 0, 0, 0, 0 ; 248 TYRANITAR
+	ev_yield 0, 0, 0, 0, 0, 3 ; 249 LUGIA
+	ev_yield 0, 0, 0, 0, 0, 3 ; 250 HO_OH
+	ev_yield 3, 0, 0, 0, 0, 0 ; 251 CELEBI
+	ev_yield 1, 1, 1, 1, 1, 1 ; 252 MISSINGNO
+	assert_table_length NUM_POKEMON
+
 Pokedex_PrintBaseEVs:
-; wBaseHPAtkDefSpdEVs
-; wBaseSpAtkSpDefEVs
-; +	db (\1 << 6) | (\2 << 4) | (\3 << 2) | \4
-; +	db (\5 << 6) | (\6 << 4)
+	call GetSpeciesEVYields
+
 	ld de, .EVyield_text
 	hlcoord 2, 9
 	call PlaceString
-	
-	ld a, $6
-	ld [wStatsScreenFlags], a
-	jp .prep_stack
-.start_print
-	ld a, [wBaseHPAtkDefSpdEVs]
-	and %11000000
-	jr z, .ev_atk
-	swap a
-	srl a
-	srl a
-	pop hl
-	add a, "0"
-	ld [hl], a
-	pop hl
-	ld de, BS_HP_text
+
+	; Row 10: HP (0) & SPEED (3)
+	ld de, .EV_HP_text
+	hlcoord 2, 10
 	call PlaceString
-	call .dec_stack_count
-.ev_atk
-	ld a, [wBaseHPAtkDefSpdEVs]
-	and %00110000
-	jr z, .ev_def
-	swap a
-	pop hl
-	add a, "0"
-	ld [hl], a
-	pop hl
-	ld de, BS_ATK_text
-	call PlaceString
-	call .dec_stack_count
-.ev_def
-	ld a, [wBaseHPAtkDefSpdEVs]
-	and %00001100
-	jr z, .ev_speed
-	srl a
-	srl a
-	pop hl
-	add a, "0"
-	ld [hl], a
-	pop hl
-	ld de, BS_DEF_text
-	call PlaceString
-	call .dec_stack_count
-.ev_speed
-	ld a, [wBaseHPAtkDefSpdEVs]
-	and %00000011
-	jr z, .ev_spatk
-	pop hl
-	add a, "0"
+	ld a, [wStringBuffer1 + 0]
+	add "0"
+	hlcoord 9, 10
 	ld [hl], a
 
-	pop hl
-	ld de, BS_SPEED_text
+	ld de, .EV_SPEED_text
+	hlcoord 11, 10
 	call PlaceString
-	call .dec_stack_count
-.ev_spatk
-	ld a, [wBaseSpAtkSpDefEVs]
-	and %11000000
-	jr z, .ev_spdef
-	swap a
-	srl a
-	srl a
-	pop hl
-	add a, "0"
+	ld a, [wStringBuffer1 + 3]
+	add "0"
+	hlcoord 18, 10
 	ld [hl], a
-	pop hl
-	ld de, BS_SPCL_text
+
+	; Row 11: ATK (1) & DEF (2)
+	ld de, BS_ATK_text
+	hlcoord 2, 11
 	call PlaceString
-	call .dec_stack_count
-.ev_spdef
-	ld a, [wBaseSpAtkSpDefEVs]
-	and %00110000
-	jr z, .ev_done
-	swap a
-	pop hl
-	add a, "0"
+	ld a, [wStringBuffer1 + 1]
+	add "0"
+	hlcoord 9, 11
 	ld [hl], a
-	pop hl
-	ld de, BS_SPCLDEF_text
+
+	ld de, BS_DEF_text
+	hlcoord 11, 11
 	call PlaceString
-	call .dec_stack_count
-.ev_done
-	ld a, [wStatsScreenFlags]
-	and a
-	ret z
-	call .dec_stack_count
-	pop hl
-	pop hl
-	jr .ev_done
+	ld a, [wStringBuffer1 + 2]
+	add "0"
+	hlcoord 18, 11
+	ld [hl], a
+
+	; Row 12: SP.ATK (4) & SP.DEF (5)
+	ld de, .EV_SPATK_text
+	hlcoord 2, 12
+	call PlaceString
+	ld a, [wStringBuffer1 + 4]
+	add "0"
+	hlcoord 9, 12
+	ld [hl], a
+
+	ld de, .EV_SPDEF_text
+	hlcoord 11, 12
+	call PlaceString
+	ld a, [wStringBuffer1 + 5]
+	add "0"
+	hlcoord 18, 12
+	ld [hl], a
+	ret
+
 .EVyield_text:
 	db "EV Yield:@"
+.EV_HP_text:
+	db "HP@"
+.EV_SPEED_text:
+	db "SPEED@"
+.EV_SPATK_text:
+	db "SP.ATK@"
+.EV_SPDEF_text:
+	db "SP.DEF@"
 
-.prep_stack
-	hlcoord 11, 12
-	push hl
-	hlcoord 15, 12
-	push hl
-	hlcoord 3, 12
-	push hl
-	hlcoord 7, 12
-	push hl
-	hlcoord 11, 11
-	push hl
-	hlcoord 15, 11
-	push hl
-	hlcoord 3, 11
-	push hl
-	hlcoord 7, 11
-	push hl
-	hlcoord 11, 10
-	push hl
-	hlcoord 15, 10
-	push hl
-	hlcoord 3, 10
-	push hl
-	hlcoord 7, 10
-	push hl
-	jp .start_print
-.dec_stack_count:
-	ld a, [wStatsScreenFlags]
-	dec a
-	ld [wStatsScreenFlags], a
-	ret
-ENDC
+
 
 Pokedex_HeightWeight:
 	push hl
@@ -715,19 +929,11 @@ Pokedex_HeightWeight:
 	push de
 
 	; --- 1. Place Height & Weight Labels (2 rows apart) ---
-IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
 	hlcoord 2, 13
-ELSE ; using EVs
-	hlcoord 2, 12
-ENDC
 	ld de, .String_Height_blank
 	call PlaceString
 
-IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
 	hlcoord 2, 15
-ELSE ; using EVs
-	hlcoord 2, 14
-ENDC
 	ld de, .String_Weight_blank
 	call PlaceString
 
@@ -757,11 +963,7 @@ ENDC
 	ld [wPoisonStepCount + 1], a ; height ptr, 2 bytes
 	ld de, wPoisonStepCount
 
-IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
 	hlcoord 10, 13
-ELSE ; using EVs
-	hlcoord 10, 12
-ENDC
 	lb bc, PRINTNUM_LEFTALIGN | 2, (2 << 4) | 4
 	call PrintNum
 	; PrintNum with LEFTALIGN leaves hl right after the 2nd inch digit!
@@ -784,11 +986,7 @@ ENDC
 	ld [wPoisonStepCount + 1], a ; weight ptr, 2 bytes
 	ld de, wPoisonStepCount
 
-IF !DEF(wBaseHPAtkDefSpdEVs) ; vanilla
 	hlcoord 10, 15
-ELSE ; using EVs
-	hlcoord 10, 14
-ENDC
 	lb bc, PRINTNUM_LEFTALIGN | 2, (4 << 4) | 5
 	call PrintNum
 	; PrintNum leaves hl right where the decimal point would go, so PlaceString writes "lbs" right after the last digit!
@@ -807,10 +1005,6 @@ ENDC
 .String_pounds:
 	db "LBS@"
 
-
-
-
-
 BS_HP_text:
 	db " HP@"
 BS_SPEED_text:
@@ -823,3 +1017,4 @@ BS_SPCL_text:
 	db "SPA@"
 BS_SPCLDEF_text:
 	db "SPD@"
+

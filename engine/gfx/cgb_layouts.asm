@@ -326,7 +326,7 @@ _CGB_StatsScreenHPPals:
 	add hl, bc
 	call LoadPalette_White_Col1_Col2_Black ; hp palette, palette 0
 	ld a, [wCurPartySpecies]
-	ld bc, wTempMonDVs
+	ld bc, wTempMonIVs
 	call GetPlayerOrMonPalettePointer
 	call LoadPalette_White_Col1_Col2_Black ; mon palette, palette 1
 	ld hl, ExpBarPalette
@@ -343,7 +343,6 @@ _CGB_StatsScreenHPPals:
 	call FarCopyWRAM
 
 	call LoadStatsScreenStatusIconPalette
-
 ;; Load Pokemon's Hidden Power Type palette
 ;	predef HiddenPower_StringBuffer1
 ;	ld de, wBGPals1 palette 4 + 4 ; slot 3 of pal 4, 1 byte
@@ -359,11 +358,12 @@ _CGB_StatsScreenHPPals:
 	ld de, wBGPals1 palette 7 + 2 ; slot 2 of pal 7, byte 1
 	call LoadMonBaseTypePal	
 
-	ld a, [wBaseType1]
-	ld b, a
-	ld a, [wBaseType2]
-	cp b
+	ld hl, wBaseType1
+	ld a, [hli]
+	cp [hl]
 	jr z, .palettes_done
+	ld a, [hl]
+
 	ld c, a ; farcall will clobber a for the bank
 	farcall GetMonTypeIndex
 ; load the 2nd type pal 
@@ -397,14 +397,13 @@ _CGB_StatsScreenHPPals:
 	call ByteFill
 
 ; page indicator boxes
-	hlcoord 13, 5, wAttrmap ; If 4th Stats Page implemented use this instead -> hlcoord 11, 5, wAttrmap
+	hlcoord 11, 5, wAttrmap
 	lb bc, 2, 4 ; 2 Tiles in HEIGHT, 4 Tiles in WIDTH
 	ld a, $3 ; pink & green page palette 
 	call FillBoxCGB
 
-	hlcoord 17, 5, wAttrmap ; If 4th Stats Page implemented use this instead -> hlcoord 15, 5, wAttrmap
-	lb bc, 2, 2 ; 2 Tiles in HEIGHT, 2 Tiles in WIDTH 
-	; If 4th Stats Page implemented use this instead -> lb bc, 2, 4 ; 2 Tiles in HEIGHT, 4 Tiles in WIDTH
+	hlcoord 15, 5, wAttrmap
+	lb bc, 2, 4 ; 2 Tiles in HEIGHT, 4 Tiles in WIDTH
 	ld a, $4 ; blue & orange box palette
 	call FillBoxCGB
 
@@ -425,6 +424,10 @@ _CGB_StatsScreenHPPals:
 	lb bc, 2, 4 ; 2 Tiles in HEIGHT, 4 Tiles in WIDTH 
 	ld a, $7 ; mon base type light/dark pals
 	call FillBoxCGB
+	
+; happiness heart icon
+	hlcoord 18, 2, wAttrmap
+	ld [hl], $3 ; pink page palette
 
 ;; hidden power type
 ;	hlcoord 6, 16, wAttrmap
@@ -679,7 +682,7 @@ BillsPC_PreviewTheme:
 	newfarjp BillsPC_SetPals
 
 .GetMonPalette:
-	ld bc, wTempMonDVs
+	ld bc, wTempMonIVs
 	call GetPlayerOrMonPalettePointer
 	call LoadPalette_White_Col1_Col2_Black
 .GotPalette:
@@ -968,7 +971,7 @@ _CGB_Evolution:
 	jr .got_palette
 
 .pokemon
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	ld bc, PARTYMON_STRUCT_LENGTH
 	ld a, [wCurPartyMon]
 	call AddNTimes
@@ -1793,7 +1796,7 @@ INCLUDE "gfx/splash/ditto.pal"
 _CGB_PlayerOrMonFrontpicPals:
 	ld de, wBGPals1
 	ld a, [wCurPartySpecies]
-	ld bc, wTempMonDVs
+	ld bc, wTempMonIVs
 	call GetPlayerOrMonPalettePointer
 	call LoadPalette_White_Col1_Col2_Black ; mon palette, palette 0
 	ld hl, ExpBarPalette
@@ -1832,7 +1835,7 @@ _CGB_TradeTube:
 _CGB_TrainerOrMonFrontpicPals:
 	ld de, wBGPals1
 	ld a, [wCurPartySpecies]
-	ld bc, wTempMonDVs
+	ld bc, wTempMonIVs
 	call GetFrontpicPalettePointer
 	call LoadPalette_White_Col1_Col2_Black
 	call WipeAttrmap

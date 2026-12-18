@@ -1,10 +1,11 @@
 	const_def 1
-	const PINK_PAGE  ; 1
-	const GREEN_PAGE ; 2
-	const BLUE_PAGE  ; 3
+	const PINK_PAGE   ; 1
+	const GREEN_PAGE  ; 2
+	const BLUE_PAGE   ; 3
+	const ORANGE_PAGE ; 4
 DEF NUM_STAT_PAGES EQU const_value - 1
 
-DEF STAT_PAGE_MASK EQU %00000011
+DEF STAT_PAGE_MASK EQU %00000111 ; Must be %00000111, NOT %00000011!
 
 BattleStatsScreenInit:
 	ld a, [wLinkMode]
@@ -287,7 +288,7 @@ StatsScreen_GetJoypad:
 StatsScreen_JoypadAction:
 	push af
 	ld a, [wStatsScreenFlags]
-	maskbits NUM_STAT_PAGES
+	and STAT_PAGE_MASK
 	ld c, a
 	pop af
 	bit B_BUTTON_F, a
@@ -350,20 +351,20 @@ StatsScreen_JoypadAction:
 
 .a_button
 	ld a, c
-	cp BLUE_PAGE ; last page
+	cp NUM_STAT_PAGES ; must be NUM_STAT_PAGES (4), not BLUE_PAGE (3)
 	jr z, .b_button
 .d_right
 	inc c
-	ld a, BLUE_PAGE ; last page
+	ld a, NUM_STAT_PAGES ; must be NUM_STAT_PAGES (4), not BLUE_PAGE (3)
 	cp c
 	jr nc, .set_page
-	ld c, PINK_PAGE ; first page
+	ld c, PINK_PAGE
 	jr .set_page
 
 .d_left
 	dec c
 	jr nz, .set_page
-	ld c, BLUE_PAGE ; last page
+	ld c, NUM_STAT_PAGES ; must be NUM_STAT_PAGES (4), not BLUE_PAGE (3)
 	jr .set_page
 
 .prev_storage
@@ -433,6 +434,18 @@ StatsScreen_InitUpperHalf:
 	call StatsScreen_PlaceHorizontalDivider
 	call StatsScreen_PlacePageSwitchArrows
 	call StatsScreen_PlaceShinyIcon
+	
+	; Show pink heart at (19, 2) across all tabs if happiness >= 220
+	hlcoord 19, 2
+	ld [hl], " "
+	hlcoord 19, 2, wAttrmap
+	ld [hl], $3 ; Pink palette (white background)
+	ld a, [wTempMonHappiness]
+	cp 220
+	jr c, .no_happiness_heart
+	hlcoord 19, 2
+	ld [hl], $34 ; heart icon
+.no_happiness_heart
 	ret
 
 .PlaceHPBar:
@@ -496,14 +509,14 @@ StatsScreen_PlaceHorizontalDivider:
 	ret
 
 StatsScreen_PlacePageSwitchArrows:
-	hlcoord 12, 6
+	hlcoord 10, 6
 	ld [hl], "◀"
 	hlcoord 19, 6
 	ld [hl], "▶"
 	ret
 
 StatsScreen_PlaceShinyIcon:
-	ld bc, wTempMonDVs
+	ld bc, wTempMonIVs
 	farcall CheckShininess
 	ret nc
 	hlcoord 19, 0
@@ -519,9 +532,23 @@ StatsScreen_LoadGFX:
 	call .ClearBox
 	call .PageTilemap
 	call .LoadPals
+	
+	ld a, [wStatsScreenFlags]
+	and STAT_PAGE_MASK
+	cp ORANGE_PAGE
+	jr nz, .not_orange
+	hlcoord 18, 10, wAttrmap
+	ld [hl], $7
+	jr .attr_done
+.not_orange
+	hlcoord 17, 10, wAttrmap
+	ld a, [hli] ; reads the exact palette of the tile right next to it (17, 10)!
+	ld [hl], a  ; copies it directly into (18, 10)!
+.attr_done
 	ld hl, wStatsScreenFlags
 	bit 4, [hl]
 	jr nz, .place_frontpic
+	farcall HDMATransferAttrmapToWRAMBank3
 	call SetPalettes
 	ret
 
@@ -531,17 +558,24 @@ StatsScreen_LoadGFX:
 
 .ClearBox:
 	ld a, [wStatsScreenFlags]
-	maskbits NUM_STAT_PAGES
+	and STAT_PAGE_MASK
 	ld c, a
 	call StatsScreen_LoadPageIndicators
 	hlcoord 0, 8
 	lb bc, 10, 20
 	call ClearBox
+
+	hlcoord 15, 17, wAttrmap
+	xor a
+	ld [hli], a
+	ld [hli], a
+	ld [hli], a
+	ld [hl], a
 	ret
 
 .LoadPals:
 	ld a, [wStatsScreenFlags]
-	maskbits NUM_STAT_PAGES
+	and STAT_PAGE_MASK
 	ld c, a
 	farcall LoadStatsScreenPals
 	call DelayFrame
@@ -551,7 +585,7 @@ StatsScreen_LoadGFX:
 
 .PageTilemap:
 	ld a, [wStatsScreenFlags]
-	maskbits NUM_STAT_PAGES
+	and STAT_PAGE_MASK
 	dec a
 	ld hl, .Jumptable
 	rst JumpTable
@@ -562,7 +596,8 @@ StatsScreen_LoadGFX:
 	table_width 2, StatsScreen_LoadGFX.Jumptable
 	dw LoadPinkPage
 	dw LoadGreenPage
-	dw LoadBluePage   ;ADD HAPPINESS
+	dw LoadBluePage
+	dw LoadOrangePage
 	assert_table_length NUM_STAT_PAGES
 
 LoadPinkPage:
@@ -760,6 +795,28 @@ PrintMonTypeTiles:
 	ld a, [wBaseType1]
 	ld c, a ; farcall will clobber a for the bank
 	farcall GetMonTypeIndex
+
+	; Restore Type 1 color in palette 7 slot 1 (in case Orange page overwrote it)
+	push bc
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+
+	push bc
+	ld de, wBGPals1 palette 7 + 2
+	farcall LoadMonBaseTypePal
+	pop bc
+
+	ld de, wBGPals2 palette 7 + 2
+	farcall LoadMonBaseTypePal
+
+	pop af
+	ldh [rSVBK], a
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
+	pop bc
+
 	ld a, c
 	ld hl, TypeLightIconGFX ; from gfx\stats\types_light.png
 	ld bc, 4 * LEN_2BPP_TILE ; Type GFX is 4 tiles wide
@@ -810,6 +867,7 @@ PrintMonTypeTiles:
 	inc hl
 	ld [hl], $5f
 	ret
+
 
 PlaceExpBoostMarker:
 ; Check Booster Chip bit (bit 3 of wTempMonPokerusStatus)
@@ -877,44 +935,29 @@ LoadGreenPage:
 .Move:
 	db "MOVE@"
 
-LoadBluePage:
-	call StatsScreen_PrintHappiness
+LoadOrangePage:
 	call .PlaceOTInfo
-	hlcoord 10, 8
-	ld de, SCREEN_WIDTH
-	ld b, 10
-	ld a, $31 ; vertical divider
-.vertical_divider
-	ld [hl], a
-	add hl, de
-	dec b
-	jr nz, .vertical_divider
-	hlcoord 11, 8
-	ld bc, 6
-	predef PrintTempMonStats
-
-;	ld b, CHECK_FLAG
-;	ld de, EVENT_LEARNED_HIDDEN_POWERS
-;	call EventFlagAction
-;	jr nz, PrintTempMonHiddenPower ; the flag is set
+	call StatsScreen_PrintHappiness
+	call StatsScreen_PrintNature
 	ret
 
 .PlaceOTInfo:
 	ld de, IDNoString
 	hlcoord 0, 9
 	call PlaceString
-	ld de, OTString
-	hlcoord 0, 12
-	call PlaceString
 	hlcoord 2, 10
 	lb bc, PRINTNUM_LEADINGZEROS | 2, 5
 	ld de, wTempMonID
 	call PrintNum
+
+	ld de, OTString
+	hlcoord 9, 9
+	call PlaceString
 	ld hl, .OTNamePointers
 	call GetNicknamePointer
 	call CopyNickname
 	farcall CorrectNickErrors
-	hlcoord 2, 13
+	hlcoord 11, 10
 	call PlaceString
 	ld a, [wTempMonCaughtGender]
 	and a
@@ -922,14 +965,42 @@ LoadBluePage:
 	cp $7f
 	jr z, .done
 	and CAUGHT_GENDER_MASK
-	ld a, $32 ;"♂" ;$32
+	ld a, $32 ; "♂"
 	jr z, .got_gender
-	ld a, $33 ;"♀" ;$33
+	ld a, $33 ; "♀"
 .got_gender
-	hlcoord 9, 13
+	hlcoord 18, 10
 	ld [hl], a
+
+	; Load Orange-background Red (♀) & Blue (♂) into Palette 7 (both wBGPals1 & wBGPals2)
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+
+	ld hl, .OrangeGenderPal
+	ld de, wBGPals1 palette 7
+	ld bc, 1 palettes
+	call CopyBytes
+
+	ld hl, .OrangeGenderPal
+	ld de, wBGPals2 palette 7
+	ld bc, 1 palettes
+	call CopyBytes
+
+	pop af
+	ldh [rSVBK], a
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
 .done
 	ret
+
+.OrangeGenderPal:
+	RGB 25, 31, 29 ; now mint ;       RGB 31, 28, 25 ; peach-orange background (matches Orange page)
+	RGB 28, 02, 04 ; female (deep crimson red)
+	RGB 03, 10, 30 ; male (rich royal blue)
+	RGB 00, 00, 00 ; black
+
 
 .OTNamePointers:
 	dw wPartyMonOTs
@@ -946,70 +1017,494 @@ OTString:
 	db "OT/@"
 
 StatsScreen_PrintHappiness:
-	hlcoord 1, 15
-	ld [hl], $34 ; heart icon
+	ld de, .HappinessString
+	hlcoord 0, 12 ; was 0, 11
+	call PlaceString
 
-	hlcoord 3, 15
+	hlcoord 11, 12 ; was 11, 11
 	lb bc, 1, 3
 	ld de, wTempMonHappiness
 	call PrintNum
-	ld de, .outofMaxLoveString
-	hlcoord 4, 16
+
+	ld de, .MaxHappinessString
+	hlcoord 14, 12 ; was 14, 11
 	call PlaceString
 	ret
-.outofMaxLoveString:
-	db "/255@"
 	
+.HappinessString:
+	db "HAPPINESS:@"
+
+.MaxHappinessString:
+	db "/255@"
+
+StatsScreen_PrintNature:
+	ld de, .NatureHeaderString
+	hlcoord 0, 14
+	call PlaceString
+
+	ld a, [wTempMonPersonality]
+	and $1f
+	cp NUM_NATURES
+	jr c, .valid_nature
+	xor a
+.valid_nature
+	ld e, a
+	ld d, 0
+	push de
+	ld hl, .NatureNames
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld d, [hl]
+	ld e, a
+	hlcoord 8, 14
+	call PlaceString
+
+	pop de
+	ld hl, .NatureStatEffects
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld d, [hl]
+	ld e, a
+	hlcoord 0, 15
+	call PlaceString
+	ret
+
+.NatureHeaderString:
+	db "NATURE:@"
+
+.NatureNames:
+	dw .Hardy
+	dw .Lonely
+	dw .Brave
+	dw .Adamant
+	dw .Naughty
+	dw .Bold
+	dw .Docile
+	dw .Relaxed
+	dw .Impish
+	dw .Lax
+	dw .Timid
+	dw .Hasty
+	dw .Serious
+	dw .Jolly
+	dw .Naive
+	dw .Modest
+	dw .Mild
+	dw .Quiet
+	dw .Bashful
+	dw .Rash
+	dw .Calm
+	dw .Gentle
+	dw .Sassy
+	dw .Careful
+	dw .Quirky
+
+.Hardy:   db "HARDY@"
+.Lonely:  db "LONELY@"
+.Brave:   db "BRAVE@"
+.Adamant: db "ADAMANT@"
+.Naughty: db "NAUGHTY@"
+.Bold:    db "BOLD@"
+.Docile:  db "DOCILE@"
+.Relaxed: db "RELAXED@"
+.Impish:  db "IMPISH@"
+.Lax:     db "LAX@"
+.Timid:   db "TIMID@"
+.Hasty:   db "HASTY@"
+.Serious: db "SERIOUS@"
+.Jolly:   db "JOLLY@"
+.Naive:   db "NAIVE@"
+.Modest:  db "MODEST@"
+.Mild:    db "MILD@"
+.Quiet:   db "QUIET@"
+.Bashful: db "BASHFUL@"
+.Rash:    db "RASH@"
+.Calm:    db "CALM@"
+.Gentle:  db "GENTLE@"
+.Sassy:   db "SASSY@"
+.Careful: db "CAREFUL@"
+.Quirky:  db "QUIRKY@"
+
+.NatureStatEffects:
+	dw .Neutral   ; HARDY
+	dw .AtkDef    ; LONELY
+	dw .AtkSpd    ; BRAVE
+	dw .AtkSAtk   ; ADAMANT
+	dw .AtkSDef   ; NAUGHTY
+	dw .DefAtk    ; BOLD
+	dw .Neutral   ; DOCILE
+	dw .DefSpd    ; RELAXED
+	dw .DefSAtk   ; IMPISH
+	dw .DefSDef   ; LAX
+	dw .SpdAtk    ; TIMID
+	dw .SpdDef    ; HASTY
+	dw .Neutral   ; SERIOUS
+	dw .SpdSAtk   ; JOLLY
+	dw .SpdSDef   ; NAIVE
+	dw .SAtkAtk   ; MODEST
+	dw .SAtkDef   ; MILD
+	dw .SAtkSpd   ; QUIET
+	dw .Neutral   ; BASHFUL
+	dw .SAtkSDef  ; RASH
+	dw .SDefAtk   ; CALM
+	dw .SDefDef   ; GENTLE
+	dw .SDefSpd   ; SASSY
+	dw .SDefSAtk  ; CAREFUL
+	dw .Neutral   ; QUIRKY
+
+.Neutral:  db "NEUTRAL@"
+.AtkDef:   db "+ATTACK -DEFENSE@"
+.AtkSpd:   db "+ATTACK -SPEED@"
+.AtkSAtk:  db "+ATTACK -SP.ATK@"
+.AtkSDef:  db "+ATTACK -SP.DEF@"
+.DefAtk:   db "+DEFENSE -ATTACK@"
+.DefSpd:   db "+DEFENSE -SPEED@"
+.DefSAtk:  db "+DEFENSE -SP.ATK@"
+.DefSDef:  db "+DEFENSE -SP.DEF@"
+.SpdAtk:   db "+SPEED -ATTACK@"
+.SpdDef:   db "+SPEED -DEFENSE@"
+.SpdSAtk:  db "+SPEED -SP.ATK@"
+.SpdSDef:  db "+SPEED -SP.DEF@"
+.SAtkAtk:  db "+SP.ATK -ATTACK@"
+.SAtkDef:  db "+SP.ATK -DEFENSE@"
+.SAtkSpd:  db "+SP.ATK -SPEED@"
+.SAtkSDef: db "+SP.ATK -SP.DEF@"
+.SDefAtk:  db "+SP.DEF -ATTACK@"
+.SDefDef:  db "+SP.DEF -DEFENSE@"
+.SDefSpd:  db "+SP.DEF -SPEED@"
+.SDefSAtk: db "+SP.DEF -SP.ATK@"
 
 
-;PrintTempMonHiddenPower:
-;	ld de, HiddenPowerStatString
-;	hlcoord 0, 15
-;	call PlaceString
-;
-;	ld hl, wTempMonDVs
-;	; Def & 3
-;	ld a, [hl]
-;	and %0011
-;	ld b, a
-;	; + (Atk & 3) << 2
-;	ld a, [hl]
-;	and %0011 << 4
-;	swap a
-;	add a
-;	add a
-;	or b
-;; Skip Normal
-;	inc a
-;	and TYPE_MASK
-;
-;	ld hl, TypeDarkIconGFX ; from gfx\stats\types_dark.png
-;	ld bc, 4 * LEN_2BPP_TILE ; Type GFX is 4 tiles wide
-;	call AddNTimes
-;	ld d, h
-;	ld e, l
-;	ld hl, vTiles2 tile $79
-;	lb bc, BANK(TypeDarkIconGFX), 4 ; Bank in 'c', Number of Tiles in 'c'
-;	call Request2bpp
-;
-;; placing the Type1 Tiles (from gfx\stats\types_dark.png)
-;	hlcoord 6, 16
-;	ld [hl], $79
-;	inc hl
-;	ld [hl], $7a
-;	inc hl
-;	ld [hl], $7b
-;	inc hl
-;	ld [hl], $7c
-;	inc hl
-;	ret
-;
-;HiddenPowerStatString:
-;	db   "HIDDEN"
-;	feed "POWER:@"
+LoadBluePage:
+	ld de, .HeaderStr
+	hlcoord 1, 8
+	call PlaceString
 
+; Horizontal separator under header (columns 1..18)
+	hlcoord 1, 9
+	ld b, 18
+	ld a, $62
+.sep_loop
+	ld [hli], a
+	dec b
+	jr nz, .sep_loop
+	
+; Vertical divider between STATS (x=1..10) and IVs/EVs (x=12..18) at x = 11
+	hlcoord 11, 8
+	ld de, SCREEN_WIDTH
+	ld b, 8 ; rows 8 through 15 (ends flush with SPEED row)
+	ld a, $31
+.vert_loop
+	ld [hl], a
+	add hl, de
+	dec b
+	jr nz, .vert_loop
+
+; Print compact stat labels (max 6 chars, columns 1..6)
+	ld de, .HPStr
+	hlcoord 1, 10
+	call PlaceString
+	ld de, .AtkStr
+	hlcoord 1, 11
+	call PlaceString
+	ld de, .DefStr
+	hlcoord 1, 12
+	call PlaceString
+	ld de, .SpAtkStr
+	hlcoord 1, 13
+	call PlaceString
+	ld de, .SpDefStr
+	hlcoord 1, 14
+	call PlaceString
+	ld de, .SpeedStr
+	hlcoord 1, 15
+	call PlaceString
+
+; --- Print Current Stats (3 digits, columns 8..10) ---
+	lb bc, 2, 3
+	ld de, wTempMonMaxHP
+	hlcoord 8, 10
+	call PrintNum
+	lb bc, 2, 3
+	ld de, wTempMonAttack
+	hlcoord 8, 11
+	call PrintNum
+	lb bc, 2, 3
+	ld de, wTempMonDefense
+	hlcoord 8, 12
+	call PrintNum
+	lb bc, 2, 3
+	ld de, wTempMonSpclAtk
+	hlcoord 8, 13
+	call PrintNum
+	lb bc, 2, 3
+	ld de, wTempMonSpclDef
+	hlcoord 8, 14
+	call PrintNum
+	lb bc, 2, 3
+	ld de, wTempMonSpeed
+	hlcoord 8, 15
+	call PrintNum
+
+; --- Print IVs (0-31, columns 13..14) ---
+; HP IV
+	ld a, [wTempMonIVs + 0]
+	and $1f
+	hlcoord 13, 10
+	call .PrintIVByte
+; ATK IV
+	ld a, [wTempMonIVs + 0]
+	rlca
+	rlca
+	rlca
+	and $07
+	ld b, a
+	ld a, [wTempMonIVs + 1]
+	and $03
+	add a
+	add a
+	add a
+	or b
+	hlcoord 13, 11
+	call .PrintIVByte
+; DEF IV
+	ld a, [wTempMonIVs + 1]
+	srl a
+	srl a
+	and $1f
+	hlcoord 13, 12
+	call .PrintIVByte
+; SP.ATK IV
+	ld a, [wTempMonIVs + 2]
+	swap a
+	and $0f
+	ld b, a
+	ld a, [wTempMonIVs + 3]
+	and $01
+	swap a
+	or b
+	hlcoord 13, 13
+	call .PrintIVByte
+; SP.DEF IV
+	ld a, [wTempMonIVs + 3]
+	srl a
+	and $1f
+	hlcoord 13, 14
+	call .PrintIVByte
+; SPEED IV
+	ld a, [wTempMonIVs + 1]
+	rlca
+	and $01
+	ld b, a
+	ld a, [wTempMonIVs + 2]
+	and $0f
+	add a
+	or b
+	hlcoord 13, 15
+	call .PrintIVByte
+
+; --- Print EVs (0-255, columns 16..18) ---
+	lb bc, 1, 3
+	ld de, wTempMonEVs + 0 ;
+	hlcoord 16, 10
+	call PrintNum
+	lb bc, 1, 3
+	ld de, wTempMonEVs + 1 ;
+	hlcoord 16, 11
+	call PrintNum
+	lb bc, 1, 3
+	ld de, wTempMonEVs + 2 ;
+	hlcoord 16, 12
+	call PrintNum
+	lb bc, 1, 3
+	ld de, wTempMonEVs + 4 ;
+	hlcoord 16, 13
+	call PrintNum
+	lb bc, 1, 3
+	ld de, wTempMonEVs + 5 ;
+	hlcoord 16, 14
+	call PrintNum
+	lb bc, 1, 3
+	ld de, wTempMonEVs + 3 ; SPEED EV
+	hlcoord 16, 15
+	call PrintNum
+	
+	; Draw "HIDDEN POWER:" on row 17 (cols 1..13)
+	ld de, .HiddenPowerStr
+	hlcoord 1, 17
+	call PlaceString
+
+	; Draw the 4-tile colored Hidden Power badge on row 17 (cols 15..18)
+	call .PrintHiddenPowerTypeTile
+	ret
+	
+.GetTempMonHiddenPowerType:
+; Computes Gen 3+ Hidden Power type index (0..15) directly from wTempMonIVs
+	ld c, 0
+; HP LSB -> +1 (byte 0 bit 0)
+	ld a, [wTempMonIVs + 0]
+	bit 0, a
+	jr z, .no_hp
+	set 0, c
+.no_hp
+; ATK LSB -> +2 (byte 0 bit 5)
+	bit 5, a
+	jr z, .no_atk
+	set 1, c
+.no_atk
+; DEF LSB -> +4 (byte 1 bit 2)
+	ld a, [wTempMonIVs + 1]
+	bit 2, a
+	jr z, .no_def
+	set 2, c
+.no_def
+; SPD LSB -> +8 (byte 1 bit 7)
+	bit 7, a
+	jr z, .no_spd
+	set 3, c
+.no_spd
+; SPA LSB -> +16 (byte 2 bit 4)
+	ld a, [wTempMonIVs + 2]
+	bit 4, a
+	jr z, .no_spa
+	set 4, c
+.no_spa
+; SP.DEF LSB -> +32 (byte 3 bit 1)
+	ld a, [wTempMonIVs + 3]
+	bit 1, a
+	jr z, .no_spdef
+	set 5, c
+.no_spdef
+; Compute floor((c * 15) / 63)
+	ld h, 0
+	ld l, c
+	add hl, hl ; * 2
+	add hl, hl ; * 4
+	add hl, hl ; * 8
+	add hl, hl ; * 16
+	ld a, l
+	sub c
+	ld l, a
+	jr nc, .no_borrow
+	dec h
+.no_borrow
+; Divide hl (0..945) by 63 -> a = 0..15
+	ld b, 0
+.div_loop
+	ld a, l
+	sub 63
+	ld l, a
+	ld a, h
+	sbc 0
+	ld h, a
+	jr c, .div_done
+	inc b
+	jr .div_loop
+.div_done
+	ld a, b
+	ret
+
+.PrintHiddenPowerTypeTile:
+	call .GetTempMonHiddenPowerType ; returns 0..15 in a
+	ld e, a
+	ld d, 0
+	ld hl, .HiddenPowerTypeIDs
+	add hl, de
+	ld c, [hl] ; Type constant (FIGHTING .. DARK)
+	farcall GetMonTypeIndex ; returns type GFX/palette index in c
+
+	; Load 4-tile type badge into vTiles2 tile $75 (same slot as Pink page Type 1)
+	push bc
+	ld a, c
+	ld hl, TypeLightIconGFX
+	ld bc, 4 * LEN_2BPP_TILE
+	call AddNTimes
+	ld d, h
+	ld e, l
+	ld hl, vTiles2 tile $75
+	lb bc, BANK(TypeLightIconGFX), 4
+	call Request2bpp
+	pop bc
+
+	; Load the Hidden Power type color into palette 7 slot 1 (both wBGPals1 & wBGPals2)
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+
+	push bc
+	ld de, wBGPals1 palette 7 + 2
+	farcall LoadMonBaseTypePal
+	pop bc
+
+	ld de, wBGPals2 palette 7 + 2
+	farcall LoadMonBaseTypePal
+
+	pop af
+	ldh [rSVBK], a
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
+
+; Place the 4 badge tiles at (15, 17)..(18, 17) and assign palette 7 in wAttrmap
+	hlcoord 15, 17
+	ld [hl], $75
+	inc hl
+	ld [hl], $76
+	inc hl
+	ld [hl], $77
+	inc hl
+	ld [hl], $78
+
+	hlcoord 15, 17, wAttrmap
+	ld a, $7
+	ld [hli], a
+	ld [hli], a
+	ld [hli], a
+	ld [hl], a
+	ret
+
+.HiddenPowerStr:
+	db "HIDDEN POWER:@"
+
+.HiddenPowerTypeIDs:
+	db FIGHTING
+	db FLYING
+	db POISON
+	db GROUND
+	db ROCK
+	db BUG
+	db GHOST
+	db STEEL
+	db FIRE
+	db WATER
+	db GRASS
+	db ELECTRIC
+	db PSYCHIC_TYPE
+	db ICE
+	db DRAGON
+	db DARK
+
+.PrintIVByte:
+	ld [wTextDecimalByte], a
+	ld de, wTextDecimalByte
+	lb bc, 1, 2
+	jp PrintNum
+
+.HeaderStr:
+	db "STATS      IVs EVs@"
+
+.HPStr:    db "HP@"
+.AtkStr:   db "ATTACK@"
+.DefStr:   db "DEFENCE@"
+.SpAtkStr: db "SP.ATK@"
+.SpDefStr: db "SP.DEF@"
+.SpeedStr: db "SPEED@"
+
+	
 StatsScreen_PlaceFrontpic:
-	ld hl, wTempMonDVs
+	ld hl, wBufferMonIVs
 	predef GetUnownLetter
 	call StatsScreen_GetAnimationParam
 	jr c, .egg
@@ -1283,27 +1778,33 @@ StatsScreen_AnimateEgg:
 	ret
 
 StatsScreen_LoadPageIndicators:
+	hlcoord 11, 5
+	ld a, $42 ; Pink
+	call .load_square
 	hlcoord 13, 5
-;	ld a, $36 ; first of 4 small square tiles
-	ld a, $42 ; first of 4 small square tiles
+	ld a, $36 ; Green
 	call .load_square
 	hlcoord 15, 5
-	ld a, $36 ; " " " "
+	ld a, $42 ; Blue
 	call .load_square
 	hlcoord 17, 5
-;	ld a, $36 ; " " " "
-	ld a, $42 ; " " " "
+	ld a, $36 ; Orange
 	call .load_square
+
 	ld a, c
 	cp PINK_PAGE
-	hlcoord 13, 5
+	hlcoord 11, 5
 	jr z, .load_highlighted_square_alt
 	cp GREEN_PAGE
-	hlcoord 15, 5
+	hlcoord 13, 5
 	jr z, .load_highlighted_square
-	; can assume cp BLUE_PAGE will be true, no other choices
+	cp BLUE_PAGE
+	hlcoord 15, 5
+	jr z, .load_highlighted_square_alt
+	; ORANGE_PAGE
 	hlcoord 17, 5
-	jr .load_highlighted_square_alt
+	jr .load_highlighted_square
+
 .load_highlighted_square
 	ld a, $3a ; first of 4 large square tiles
 ;	hlcoord 13, 5 ; PINK_PAGE (< GREEN_PAGE)

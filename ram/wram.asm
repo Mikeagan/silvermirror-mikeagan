@@ -501,7 +501,7 @@ wPayDayMoney:: ds 3
 wSafariMonAngerCount:: db ; unreferenced
 wSafariMonEating:: db
 	ds 1
-wEnemyBackupDVs:: dw ; used when enemy is transformed
+wEnemyBackupIVs:: ds 6 ; used when enemy is transformed
 wAlreadyDisobeyed:: db
 
 wDisabledMove:: db
@@ -585,7 +585,7 @@ wEnemyFutureSightCount:: db
 
 wGivingExperienceToExpShareHolders:: db
 
-wBackupEnemyMonBaseStats:: ds NUM_EXP_STATS
+wBackupEnemyMonBaseStats:: ds NUM_STATS
 wBackupEnemyMonCatchRate:: db
 wBackupEnemyMonBaseExp:: db
 
@@ -2704,7 +2704,7 @@ UNION
 wOTLinkBattleRNData:: ds SERIAL_RN_PREAMBLE_LENGTH + SERIAL_RNS_LENGTH
 NEXTU
 wEnemyMon:: battle_struct wEnemyMon
-wEnemyMonBaseStats:: ds NUM_EXP_STATS
+wEnemyMonBaseStats:: ds NUM_STATS
 wEnemyMonCatchRate:: db
 wEnemyMonBaseExp::   db
 wEnemyMonEnd::

@@ -1,23 +1,24 @@
 ; Page 1 option indexes (bit 7 = 0)
 	const_def
-	const OPT_TEXT_SPEED    ; 0
-	const OPT_BATTLE_SCENE  ; 1
-	const OPT_BATTLE_STYLE  ; 2
-	const OPT_PHYS_SPEC     ; 3
-	const OPT_SOUND         ; 4 (Difficulty)
-	const OPT_MENU_CLOCK    ; 5
-	const OPT_FRAME         ; 6
-	const OPT_PAGE1_NEXT    ; 7
+	const OPT_PAGE1_NEXT    ; 0
+	const OPT_TEXT_SPEED    ; 1
+	const OPT_BATTLE_SCENE  ; 2
+	const OPT_BATTLE_STYLE  ; 3
+	const OPT_PHYS_SPEC     ; 4
+	const OPT_SOUND         ; 5 (Difficulty)
+	const OPT_MENU_CLOCK    ; 6
+	const OPT_FRAME         ; 7
 	const OPT_PAGE1_CANCEL  ; 8
 DEF NUM_PAGE1_OPTIONS EQU const_value ; 9
 
 ; Page 2 option indexes (bit 7 = 1)
 	const_def $80
-	const OPT_EXP_BOOST     ; $80
-	const OPT_GEN2_EVOS     ; $81
-	const OPT_PAGE2_PREV    ; $82
-	const OPT_PAGE2_CANCEL  ; $83
-DEF NUM_PAGE2_ITEMS EQU 4
+	const OPT_PAGE2_PREV    ; $80
+	const OPT_EXP_BOOST     ; $81
+	const OPT_GEN2_EVOS     ; $82
+	const OPT_FAST_HATCH    ; $83
+	const OPT_PAGE2_CANCEL  ; $84
+DEF NUM_PAGE2_ITEMS EQU 5
 
 _Option:
 	call ClearJoypad
@@ -73,9 +74,9 @@ Options_DrawPage:
 	ld de, StringOptionsPage1
 	call PlaceString
 
-	xor a
+	ld a, OPT_TEXT_SPEED ; index 1 (skips index 0: PAGE 1/2 (NEXT))
 	ld [wJumptableIndex], a
-	ld c, OPT_FRAME ; 6 items (indices 0..5: Text Speed through Menu Clock)
+	ld c, OPT_FRAME - OPT_TEXT_SPEED ; 6 items (Text Speed through Menu Clock)
 .print_p1_loop
 	push bc
 	xor a
@@ -86,8 +87,8 @@ Options_DrawPage:
 	inc [hl]
 	dec c
 	jr nz, .print_p1_loop
-	call UpdateFrame ; display the frame type (index 6)
-	xor a
+	call UpdateFrame ; display the frame type (index 7)
+	ld a, OPT_PAGE1_NEXT ; start cursor at row 1: PAGE 1/2 (NEXT)
 	ld [wJumptableIndex], a
 	jr .finish_draw
 
@@ -108,7 +109,13 @@ Options_DrawPage:
 	ldh [hJoyLast], a
 	call Options_Gen2Evos
 
-	ld a, OPT_EXP_BOOST
+	ld a, OPT_FAST_HATCH
+	ld [wJumptableIndex], a
+	xor a
+	ldh [hJoyLast], a
+	call Options_FastHatch
+
+	ld a, OPT_PAGE2_PREV ; start cursor at row 1: PAGE 2/2 (PREV)
 	ld [wJumptableIndex], a
 
 .finish_draw
@@ -118,6 +125,7 @@ Options_DrawPage:
 	jp WaitBGMap
 
 StringOptionsPage1:
+	db "PAGE 1/2  (NEXT)<LF>"
 	db "Text Speed<LF>"
 	db "        :<LF>"
 	db "Battle Animation<LF>"
@@ -126,20 +134,22 @@ StringOptionsPage1:
 	db "        :<LF>"
 	db "Phys/Special<LF>"
 	db "        :<LF>"
-	db "Difficulty Curve<LF>"
+	db "Opponents EVs<LF>"
 	db "        :<LF>"
 	db "Menu Clock<LF>"
 	db "        :<LF>"
 	db "Frame Style<LF>"
 	db "        :TYPE<LF>"
-	db "PAGE 1/2  (NEXT)<LF>"
 	db "CONFIRM@"
 
 StringOptionsPage2:
+	db "PAGE 2/2  (PREV)<LF>"
 	db "EXP Boost<LF>"
 	db "        :<LF>"
 	db "Early Gen 2 Evos<LF>"
 	db "        :<LF>"
+	db "Fast Hatch<LF>"
+	db "        :<LF>"
 	db "<LF>"
 	db "<LF>"
 	db "<LF>"
@@ -148,10 +158,8 @@ StringOptionsPage2:
 	db "<LF>"
 	db "<LF>"
 	db "<LF>"
-	db "<LF>"
-	db "<LF>"
-	db "PAGE 2/2  (PREV)<LF>"
 	db "CONFIRM@"
+
 
 GetOptionPointer:
 	ld a, [wJumptableIndex]
@@ -161,6 +169,7 @@ GetOptionPointer:
 
 .Pointers1:
 ; entries correspond to OPT_* constants (Page 1)
+	dw Options_NextPage
 	dw Options_TextSpeed
 	dw Options_BattleScene
 	dw Options_BattleStyle
@@ -168,7 +177,6 @@ GetOptionPointer:
 	dw Options_Difficulty
 	dw Options_MenuClock
 	dw Options_Frame
-	dw Options_NextPage
 	dw Options_Cancel
 
 .page2
@@ -185,18 +193,21 @@ GetOptionPointer:
 
 .Pointers2:
 ; entries correspond to OPT_* constants (Page 2)
+	dw Options_PrevPage
 	dw Options_ExpBoost
 	dw Options_Gen2Evos
-	dw Options_PrevPage
+	dw Options_FastHatch
 	dw Options_Cancel
 
 Options_NextPage:
 	ldh a, [hJoyPressed]
 	and A_BUTTON | D_RIGHT | D_LEFT
 	jr z, .done
+	xor a
+	ldh [hJoyPressed], a ; <-- ADD THIS so Options_DrawPage doesn't trigger Left/Right on every option!
 	ld de, SFX_READ_TEXT_2
 	call PlaySFX
-	ld a, OPT_EXP_BOOST
+	ld a, OPT_PAGE2_PREV
 	ld [wJumptableIndex], a
 	call Options_DrawPage
 .done
@@ -207,9 +218,11 @@ Options_PrevPage:
 	ldh a, [hJoyPressed]
 	and A_BUTTON | D_RIGHT | D_LEFT
 	jr z, .done
+	xor a
+	ldh [hJoyPressed], a ; <-- ADD THIS so Options_DrawPage doesn't trigger Left/Right on every option!
 	ld de, SFX_READ_TEXT_2
 	call PlaySFX
-	xor a ; OPT_TEXT_SPEED
+	ld a, OPT_PAGE1_NEXT
 	ld [wJumptableIndex], a
 	call Options_DrawPage
 .done
@@ -230,7 +243,6 @@ Options_TextSpeed:
 	bit D_RIGHT_F, a
 	jr z, .NonePressed
 	ld a, c ; right pressed
-;	cp OPT_TEXT_SPEED_SLOW
 	cp OPT_TEXT_SPEED_NONE
 	jr c, .Increase
 	ld c, OPT_TEXT_SPEED_FAST - 1
@@ -244,7 +256,6 @@ Options_TextSpeed:
 	ld a, c
 	and a
 	jr nz, .Decrease
-;	ld c, OPT_TEXT_SPEED_SLOW + 1
 	ld c, OPT_TEXT_SPEED_NONE + 1
 
 .Decrease:
@@ -266,7 +277,7 @@ Options_TextSpeed:
 	ld e, [hl]
 	inc hl
 	ld d, [hl]
-	hlcoord 11, 2
+	hlcoord 11, 3
 	call PlaceString
 	and a
 	ret
@@ -301,13 +312,11 @@ GetTextSpeed:
 
 .slow
 	ld c, OPT_TEXT_SPEED_SLOW
-;	lb de, TEXT_DELAY_MED, TEXT_DELAY_FAST
 	lb de, TEXT_DELAY_MED, TEXT_DELAY_NONE
 	ret
 
 .fast
 	ld c, OPT_TEXT_SPEED_FAST
-;	lb de, TEXT_DELAY_SLOW, TEXT_DELAY_MED
 	lb de, TEXT_DELAY_NONE, TEXT_DELAY_MED
 	ret
 
@@ -347,7 +356,7 @@ Options_BattleScene:
 	ld de, .Off
 
 .Display:
-	hlcoord 11, 4
+	hlcoord 11, 5
 	call PlaceString
 	and a
 	ret
@@ -385,7 +394,7 @@ Options_BattleStyle:
 	ld de, .Set
 
 .Display:
-	hlcoord 11, 6
+	hlcoord 11, 7
 	call PlaceString
 	and a
 	ret
@@ -423,58 +432,13 @@ Options_Phys_Spec:
 	ld de, .Classic
 
 .Display:
-	hlcoord 11, 8 ;7
+	hlcoord 11, 9
 	call PlaceString
 	and a
 	ret
 
 .Split:   db "SPLIT  @"
 .Classic: db "CLASSIC@"
-
-;Options_Sound:
-;	ld hl, wOptions
-;	ldh a, [hJoyPressed]
-;	bit D_LEFT_F, a
-;	jr nz, .LeftPressed
-;	bit D_RIGHT_F, a
-;	jr z, .NonePressed
-;	bit STEREO, [hl]
-;	jr nz, .SetMono
-;	jr .SetStereo
-;
-;.LeftPressed:
-;	bit STEREO, [hl]
-;	jr z, .SetStereo
-;	jr .SetMono
-;
-;.NonePressed:
-;	bit STEREO, [hl]
-;	jr nz, .ToggleStereo
-;	jr .ToggleMono
-;
-;.SetMono:
-;	res STEREO, [hl]
-;	call RestartMapMusic
-;
-;.ToggleMono:
-;	ld de, .Mono
-;	jr .Display
-;
-;.SetStereo:
-;	set STEREO, [hl]
-;	call RestartMapMusic
-;
-;.ToggleStereo:
-;	ld de, .Stereo
-;
-;.Display:
-;	hlcoord 11, 11 ;9
-;	call PlaceString
-;	and a
-;	ret
-;
-;.Mono:   db "MONO  @"
-;.Stereo: db "STEREO@"
 
 
 	const_def
@@ -524,7 +488,7 @@ Options_Difficulty:
 	ld e, [hl]
 	inc hl
 	ld d, [hl]
-	hlcoord 11, 10
+	hlcoord 11, 11
 	call PlaceString
 	and a
 	ret
@@ -535,9 +499,9 @@ Options_Difficulty:
 	dw .Normal
 	dw .Hard
 
-.Easy:   db "EASIER@"
-.Normal: db "NORMAL@"
-.Hard:   db "HARDER@"
+.Easy:   db "NORMAL  @"
+.Normal: db "MODERATE@"
+.Hard:   db "HARD    @"
 
 GetDifficultySetting:
 ; converts DIFFICULTY_* value in a to OPT_DIFFICULTY_* value in c,
@@ -569,64 +533,6 @@ GetDifficultySetting:
 	const OPT_PRINT_NORMAL   ; 2
 	const OPT_PRINT_DARKER   ; 3
 	const OPT_PRINT_DARKEST  ; 4
-
-;Options_Print:
-;	call GetPrinterSetting
-;	ldh a, [hJoyPressed]
-;	bit D_LEFT_F, a
-;	jr nz, .LeftPressed
-;	bit D_RIGHT_F, a
-;	jr z, .NonePressed
-;	ld a, c
-;	cp OPT_PRINT_DARKEST
-;	jr c, .Increase
-;	ld c, OPT_PRINT_LIGHTEST - 1
-;
-;.Increase:
-;	inc c
-;	ld a, e
-;	jr .Save
-;
-;.LeftPressed:
-;	ld a, c
-;	and a
-;	jr nz, .Decrease
-;	ld c, OPT_PRINT_DARKEST + 1
-;
-;.Decrease:
-;	dec c
-;	ld a, d
-;
-;.Save:
-;	ld b, a
-;	ld [wGBPrinterBrightness], a
-;
-;.NonePressed:
-;	ld b, 0
-;	ld hl, .Strings
-;	add hl, bc
-;	add hl, bc
-;	ld e, [hl]
-;	inc hl
-;	ld d, [hl]
-;	hlcoord 11, 11
-;	call PlaceString
-;	and a
-;	ret
-;
-;.Strings:
-;; entries correspond to OPT_PRINT_* constants
-;	dw .Lightest
-;	dw .Lighter
-;	dw .Normal
-;	dw .Darker
-;	dw .Darkest
-;
-;.Lightest: db "LIGHTEST@"
-;.Lighter:  db "LIGHTER @"
-;.Normal:   db "NORMAL  @"
-;.Darker:   db "DARKER  @"
-;.Darkest:  db "DARKEST @"
 
 
 GetPrinterSetting:
@@ -667,7 +573,6 @@ GetPrinterSetting:
 	ret
 
 
-;Options_MenuAccount:
 Options_MenuClock:
 	ld hl, wOptions2
 	ldh a, [hJoyPressed]
@@ -675,35 +580,30 @@ Options_MenuClock:
 	jr nz, .LeftPressed
 	bit D_RIGHT_F, a
 	jr z, .NonePressed
-;	bit MENU_ACCOUNT, [hl]
 	bit MENU_CLOCK, [hl]
 	jr nz, .ToggleOff
 	jr .ToggleOn
 
 .LeftPressed:
-;	bit MENU_ACCOUNT, [hl]
 	bit MENU_CLOCK, [hl]
 	jr z, .ToggleOn
 	jr .ToggleOff
 
 .NonePressed:
-;	bit MENU_ACCOUNT, [hl]
 	bit MENU_CLOCK, [hl]
 	jr nz, .ToggleOn
 
 .ToggleOff:
-;	res MENU_ACCOUNT, [hl]
 	res MENU_CLOCK, [hl]
 	ld de, .Off
 	jr .Display
 
 .ToggleOn:
-;	set MENU_ACCOUNT, [hl]
 	set MENU_CLOCK, [hl]
 	ld de, .On
 
 .Display:
-	hlcoord 11, 12
+	hlcoord 11, 13
 	call PlaceString
 	and a
 	ret
@@ -736,7 +636,7 @@ Options_Frame:
 	ld [hl], a
 UpdateFrame:
 	ld a, [wTextboxFrame]
-	hlcoord 16, 14 ; where on the screen the number is drawn
+	hlcoord 16, 15 ; where on the screen the number is drawn
 	add "1"
 	ld [hl], a
 	call LoadFontsExtra
@@ -774,7 +674,7 @@ Options_ExpBoost:
 	ld de, .Off
 
 .Display:
-	hlcoord 11, 2 ; Page 2 row 2
+	hlcoord 11, 3 ; Page 2 row 3
 	call PlaceString
 	and a
 	ret
@@ -787,13 +687,13 @@ Options_Gen2Evos:
 	and a
 	jr z, .editable
 
-	; Locked ON in Gen 2 Mode or Post-Hall of Fame (replaces ":ON" on row 4)
+	; Locked ON in Gen 2 Mode or Post-Hall of Fame (replaces ":ON" on row 5)
 	bit GAME_CHALLENGE_MODE_F, a
 	ld de, .Gen2ModeNote
 	jr nz, .print_locked
 	ld de, .PostHOFNote
 .print_locked
-	hlcoord 2, 4
+	hlcoord 2, 5
 	call PlaceString
 	and a
 	ret
@@ -829,7 +729,7 @@ Options_Gen2Evos:
 	ld de, .Off
 
 .Display:
-	hlcoord 11, 4 ; Page 2 row 4
+	hlcoord 11, 5 ; Page 2 row 5
 	call PlaceString
 	and a
 	ret
@@ -838,6 +738,45 @@ Options_Gen2Evos:
 .Off:          db "OFF@"
 .Gen2ModeNote: db "(GEN 2 MODE):ON@"
 .PostHOFNote:  db "   (POST-E4):ON@"
+
+Options_FastHatch:
+	ld hl, wOptions2
+	ldh a, [hJoyPressed]
+	bit D_LEFT_F, a
+	jr nz, .LeftPressed
+	bit D_RIGHT_F, a
+	jr z, .NonePressed
+	bit FAST_HATCH_OPT, [hl]
+	jr nz, .ToggleOff
+	jr .ToggleOn
+
+.LeftPressed:
+	bit FAST_HATCH_OPT, [hl]
+	jr z, .ToggleOn
+	jr .ToggleOff
+
+.NonePressed:
+	bit FAST_HATCH_OPT, [hl]
+	jr nz, .ToggleOn
+	jr .ToggleOff
+
+.ToggleOn:
+	set FAST_HATCH_OPT, [hl]
+	ld de, .On
+	jr .Display
+
+.ToggleOff:
+	res FAST_HATCH_OPT, [hl]
+	ld de, .Off
+
+.Display:
+	hlcoord 11, 7 ; Page 2 row 7
+	call PlaceString
+	and a
+	ret
+
+.On:  db "ON @"
+.Off: db "OFF@"
 
 
 Options_Cancel:
@@ -868,13 +807,13 @@ OptionsControl:
 	jr nz, .down_p2
 	cp OPT_PAGE1_CANCEL
 	jr nz, .inc
-	ld [hl], OPT_TEXT_SPEED
+	ld [hl], OPT_PAGE1_NEXT
 	scf
 	ret
 .down_p2
 	cp OPT_PAGE2_CANCEL
 	jr nz, .check_skip_gen2_down
-	ld [hl], OPT_EXP_BOOST
+	ld [hl], OPT_PAGE2_PREV
 	scf
 	ret
 .check_skip_gen2_down
@@ -883,7 +822,7 @@ OptionsControl:
 	ld a, [wChallengeMode]
 	and a
 	jr z, .inc
-	ld [hl], OPT_PAGE2_PREV
+	ld [hl], OPT_FAST_HATCH
 	scf
 	ret
 .inc
@@ -895,19 +834,19 @@ OptionsControl:
 	ld a, [hl]
 	bit 7, a
 	jr nz, .up_p2
-	and a ; OPT_TEXT_SPEED
+	cp OPT_PAGE1_NEXT
 	jr nz, .dec
 	ld [hl], OPT_PAGE1_CANCEL
 	scf
 	ret
 .up_p2
-	cp OPT_EXP_BOOST
+	cp OPT_PAGE2_PREV
 	jr nz, .check_skip_gen2_up
 	ld [hl], OPT_PAGE2_CANCEL
 	scf
 	ret
 .check_skip_gen2_up
-	cp OPT_PAGE2_PREV
+	cp OPT_FAST_HATCH
 	jr nz, .dec
 	ld a, [wChallengeMode]
 	and a
@@ -919,7 +858,6 @@ OptionsControl:
 	dec [hl]
 	scf
 	ret
-
 
 
 Options_UpdateCursorPosition:
@@ -939,7 +877,7 @@ Options_UpdateCursorPosition:
 ; Page 1 cursor rows
 	cp OPT_PAGE1_NEXT
 	jr nz, .check_p1_cancel
-	hlcoord 1, 15
+	hlcoord 1, 1
 	ld [hl], "▶"
 	ret
 .check_p1_cancel
@@ -949,7 +887,8 @@ Options_UpdateCursorPosition:
 	ld [hl], "▶"
 	ret
 .p1_standard
-	hlcoord 1, 1
+	dec a ; index 1..7 -> 0..6 -> rows 2, 4, 6, 8, 10, 12, 14
+	hlcoord 1, 2
 	ld bc, 2 * SCREEN_WIDTH
 	call AddNTimes
 	ld [hl], "▶"
@@ -959,7 +898,7 @@ Options_UpdateCursorPosition:
 ; Page 2 cursor rows
 	cp OPT_PAGE2_PREV
 	jr nz, .check_p2_cancel
-	hlcoord 1, 15
+	hlcoord 1, 1
 	ld [hl], "▶"
 	ret
 .check_p2_cancel
@@ -970,7 +909,8 @@ Options_UpdateCursorPosition:
 	ret
 .p2_standard
 	and $7f
-	hlcoord 1, 1
+	dec a ; index 1..3 -> 0..2 -> rows 2, 4, 6
+	hlcoord 1, 2
 	ld bc, 2 * SCREEN_WIDTH
 	call AddNTimes
 	ld [hl], "▶"

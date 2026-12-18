@@ -171,6 +171,7 @@ ItemDescriptions:
 	dw WideLensDesc
 	dw ExpAllDesc ; EXP ALL ; was ITEM_A9
 	dw BoosterChipDesc ;NEW BOOSTER CHIP
+	dw ZincDesc
 	assert_table_length NUM_ITEMS
 	dw TeruSama1Desc ; TM01
 	dw TeruSama1Desc ; TM02
@@ -413,7 +414,7 @@ LuckyPunchDesc:
 ;	next "ratio of CHANSEY.@"
 
 CalciumDesc:
-	db   "Ups SPECIAL stats"
+	db   "Raises SPCL.ATK"
 	next "of one #MON.@"
 
 RareCandyDesc:
@@ -831,8 +832,8 @@ CardKeyRDesc:
 	next "the RADIO TOWER.@"
 
 StardustDesc:
-	db   "Pretty, red sand."
-	next "Sell high.@"
+	db   "Makes a #MON"
+	next "become SHINY.@"
 
 StarPieceDesc:
 	db   "A hunk of red gem."
@@ -1023,6 +1024,9 @@ BoosterChipDesc:
 	db   "Boosts a #MON's"
 	next "EXP. gain forever.@"
 
+ZincDesc:
+	db   "Raises SPCL.DEF"
+	next "of one #MON.@"
 ;SurfMailDesc:
 ;	db   "LAPRAS-print MAIL."
 ;	next "(HOLD)@"

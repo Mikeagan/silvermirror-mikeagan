@@ -1877,6 +1877,14 @@ ENDC
 
 Pokedex_CleanupFromPics:
 	ld a, [wPokedexEntryType]
+	cp DEXENTRY_AREA_NONE
+	jr c, .not_area
+	xor a
+	ld [wPokedexEntryType], a
+	farcall Pokedex_Clearbox
+	call WaitBGMap2
+	ret
+.not_area
 	cp DEXENTRY_EVO
 	jr nz, .check_pics
 	xor a
@@ -1904,6 +1912,7 @@ Pokedex_CleanupFromPics:
 	ld a, SCGB_POKEDEX
 	call Pokedex_GetSGBLayout
 	ret
+
 
 
 Pokedex_RedisplayDexEntry:

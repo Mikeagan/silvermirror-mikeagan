@@ -666,9 +666,10 @@ if !DEF(_DEBUG)
 	hlcoord 6, 4
 	call PrepMonFrontpic
 
+	ld hl, wTempMonIVs
 	xor a
-	ld [wTempMonDVs], a
-	ld [wTempMonDVs + 1], a
+	ld bc, 6
+	call ByteFill
 
 	ld b, SCGB_TRAINER_OR_MON_FRONTPIC_PALS
 	call GetSGBLayout

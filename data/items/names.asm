@@ -170,6 +170,7 @@ ItemNames::
 	li "WIDE LENS"
 	li "EXP.ALL"      ; ITEM_A9
 	li "BOOSTER CHIP"
+	li "ZINC"
 	assert_list_length NUM_ITEMS
 	li "TM01"
 	li "TM02"

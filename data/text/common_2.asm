@@ -1835,9 +1835,9 @@ _MrPsychicEggText::
 	roll "the surprise!"
 	done
 
-_MrPsychicStatExpText::
-	text "Here is your"
-	line "#MON's STAT EXP!"
+_MrPsychicEVsText::
+	text "Here are your"
+	line "#MON's EVs!"
 	done
 
 _MrPsychicFinishedReadingText::

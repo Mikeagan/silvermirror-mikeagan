@@ -165,9 +165,9 @@ endr
 	ld [de], a
 	inc de
 
-	; Initialize stat experience.
+	; Initialize EVs (6 bytes = 0).
 	xor a
-	ld b, MON_DVS - MON_STAT_EXP
+	ld b, NUM_STATS
 .loop
 	ld [de], a
 	inc de
@@ -180,10 +180,12 @@ endr
 	and $f
 	jr z, .registerpokedex
 
+	push de
 	push hl
-	farcall GetTrainerDVs
+	farcall GetTrainerIVsAndPersonality
 	pop hl
-	jr .initializeDVs
+	pop de
+	jr .initializeGenes
 
 .registerpokedex
 	ld a, [wCurPartySpecies]
@@ -200,20 +202,25 @@ endr
 	push hl
 	ld a, [wBattleMode]
 	and a
-	jr nz, .copywildmonDVs
+	jr nz, .copywildmonGenes
 
-	call Random
-	ld b, a
-	call Random
-	ld c, a
-.initializeDVs
-	ld a, b
+	call GenerateRandomMonGenes
+	jr .afterGenes
+
+.initializeGenes
+	; Copy 6 bytes (IVs[4], Personality[1], Spare[1]) from wEnemyMonIVs (or trainer buffer)
+	push hl
+	ld hl, wEnemyMonIVs
+	ld b, 6
+.trainerGenesLoop
+	ld a, [hli]
 	ld [de], a
 	inc de
-	ld a, c
-	ld [de], a
-	inc de
+	dec b
+	jr nz, .trainerGenesLoop
+	pop hl
 
+.afterGenes
 	; Initialize PP.
 	push hl
 	push de
@@ -256,31 +263,24 @@ endr
 	inc de
 
 	; Initialize HP.
-	ld bc, MON_STAT_EXP - 1
+	ld bc, MON_EVS - 1
 	add hl, bc
 	ld a, 1
 	ld c, a
 	ld b, FALSE
 	call CalcMonStatC
-	ldh a, [hProduct + 2]
+	ldh a, [hMultiplicand + 1]
 	ld [de], a
 	inc de
-	ldh a, [hProduct + 3]
+	ldh a, [hMultiplicand + 2]
 	ld [de], a
 	inc de
 	jr .initstats
 
-.copywildmonDVs
-	ld a, [wEnemyMonDVs]
-	ld [de], a
-	inc de
-	ld a, [wEnemyMonDVs + 1]
-	ld [de], a
-	inc de
-
+.copywildmonGenes
 	push hl
-	ld hl, wEnemyMonPP
-	ld b, NUM_MOVES
+	ld hl, wEnemyMonIVs
+	ld b, 6 + NUM_MOVES ; IVs(4) + Personality(1) + Spare(1) + PP(4)
 .wildmonpploop
 	ld a, [hli]
 	ld [de], a
@@ -339,7 +339,7 @@ endr
 
 .generatestats
 	pop hl
-	ld bc, MON_STAT_EXP - 1
+	ld bc, MON_EVS - 1
 	add hl, bc
 	ld b, FALSE
 	call CalcMonStats
@@ -351,7 +351,7 @@ endr
 	ld a, [wCurPartySpecies]
 	cp UNOWN
 	jr nz, .done
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	ld a, [wPartyCount]
 	dec a
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -362,6 +362,7 @@ endr
 .done
 	scf ; When this function returns, the carry flag indicates success vs failure.
 	ret
+
 
 FillPP:
 	push bc
@@ -460,7 +461,7 @@ AddTempmonToParty:
 	ld a, [wCurPartySpecies]
 	cp UNOWN
 	jr nz, .done
-	ld hl, wPartyMon1DVs
+	ld hl, wPartyMon1IVs
 	ld a, [wPartyCount]
 	dec a
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -569,7 +570,7 @@ RetrieveBreedmon:
 	add hl, bc
 	ld d, h
 	ld e, l
-	ld hl, MON_EXP + 2
+	ld hl, MON_EVS - 1
 	add hl, bc
 	push bc
 	ld b, TRUE
@@ -713,17 +714,17 @@ SendMonIntoBox:
 	ld [de], a
 	inc de
 
-	; Set all 5 Experience Values to 0
+	; Set all 6 EVs to 0
 	xor a
-	ld b, 2 * NUM_EXP_STATS
+	ld b, NUM_STATS
 .loop2
 	ld [de], a
 	inc de
 	dec b
 	jr nz, .loop2
 
-	ld hl, wEnemyMonDVs
-	ld b, 2 + NUM_MOVES ; DVs and PP ; wEnemyMonHappiness - wEnemyMonDVs
+	ld hl, wEnemyMonIVs
+	ld b, 6 + NUM_MOVES ; IVs(4) + Personality(1) + Spare(1) + PP(4)
 .loop3
 	ld a, [hli]
 	ld [de], a
@@ -749,7 +750,7 @@ SendMonIntoBox:
 	ld a, [wCurPartySpecies]
 	cp UNOWN
 	jr nz, .not_unown
-	ld hl, wBufferMonDVs
+	ld hl, wBufferMonIVs
 	predef GetUnownLetter
 	callfar UpdateUnownDex
 
@@ -985,7 +986,7 @@ ComputeNPCTrademonStats:
 	ld d, h
 	ld e, l
 	push de
-	ld a, MON_STAT_EXP - 1
+	ld a, MON_EVS - 1
 	call GetPartyParamLocation
 	ld b, TRUE
 	call CalcMonStats
@@ -1001,9 +1002,9 @@ ComputeNPCTrademonStats:
 
 CalcMonStats:
 ; Calculates all 6 Stats of a mon
-; b: Take into account stat EXP if TRUE
+; b: Take into account EVs if TRUE
 ; 'c' counts from 1-6 and points with 'wBaseStats' to the base value
-; hl is the path to the Stat EXP
+; hl points to MON_EVS - 1
 ; de points to where the final stats will be saved
 
 	ld c, STAT_HP - 1 ; first stat
@@ -1029,125 +1030,86 @@ CalcMonStatC:
 ; 4: Speed
 ; 5: SpAtk
 ; 6: SpDef
+; hl points to MON_EVS - 1
+; b: TRUE to include EVs, FALSE to use 0 EVs
 	push hl
 	push de
 	push bc
+
+	; Fetch Base Stat into e
 	ld a, b
-	ld d, a
+	ld d, a ; d = include EVs flag
 	push hl
 	ld hl, wBaseStats
-	dec hl ; has to be decreased, because 'c' begins with 1
+	dec hl ; c begins with 1
 	ld b, 0
 	add hl, bc
-	ld a, [hl]
-	ld e, a
+	ld e, [hl] ; e = Base Stat
 	pop hl
-	push hl
-	ld a, c
-	cp STAT_SDEF ; last stat
-	jr nz, .not_spdef
-	dec hl
-	dec hl
 
-.not_spdef
-	sla c
+	; Fetch EV (if d != 0) and compute floor((EV + 1) / 4) into b
+	ld b, 0
 	ld a, d
 	and a
-	jr z, .no_stat_exp
-	add hl, bc
-	push de
-	ld a, [hld]
-	ld e, a
-	ld d, [hl]
-	farcall GetSquareRoot
-	pop de
-
-.no_stat_exp
-	srl c
-	pop hl
-	push bc
-	ld bc, MON_DVS - MON_HP_EXP + 1
-	add hl, bc
-	pop bc
-	ld a, c
-	cp STAT_ATK
-	jr z, .Attack
-	cp STAT_DEF
-	jr z, .Defense
-	cp STAT_SPD
-	jr z, .Speed
-	cp STAT_SATK
-	jr z, .Special
-	cp STAT_SDEF
-	jr z, .Special
-; DV_HP = (DV_ATK & 1) << 3 | (DV_DEF & 1) << 2 | (DV_SPD & 1) << 1 | (DV_SPC & 1)
-	push bc
-	ld a, [hl]
-	swap a
-	and 1
-	add a
-	add a
-	add a
-	ld b, a
-	ld a, [hli]
-	and 1
-	add a
-	add a
-	add b
-	ld b, a
-	ld a, [hl]
-	swap a
-	and 1
-	add a
-	add b
-	ld b, a
-	ld a, [hl]
-	and 1
-	add b
-	pop bc
-	jr .GotDV
-
-.Attack:
-	ld a, [hl]
-	swap a
-	and $f
-	jr .GotDV
-
-.Defense:
-	ld a, [hl]
-	and $f
-	jr .GotDV
-
-.Speed:
-	inc hl
-	ld a, [hl]
-	swap a
-	and $f
-	jr .GotDV
-
-.Special:
-	inc hl
-	ld a, [hl]
-	and $f
-
-.GotDV:
+	jr z, .no_evs
+	push hl
 	ld d, 0
+	add hl, bc ; hl -> MON_HP_EV + (c - 1)
+	ld a, [hl]
+	cp 255
+	jr z, .max_ev_bonus
+	inc a
+	srl a
+	srl a ; a = (EV + 1) / 4 (0..63)
+	jr .store_ev_bonus
+.max_ev_bonus
+	ld a, 64 ; (255 + 1) / 4 = 64
+.store_ev_bonus
+	ld b, a
+	pop hl
+.no_evs
+
+	; Unpack 5-bit IV (0..31) for stat c (1..6) from MON_IVS (hl + 7..10)
+	push hl
+	push bc
+	ld de, MON_IVS - MON_HP_EV + 1
+	add hl, de ; hl -> MON_IVS[0]
+	call UnpackStatIV ; returns 5-bit IV (0..31) in a
+	pop bc
+	pop hl
+
+	; Accumulate de = 2 * Base + IV + floor(EV / 4)
+	; Currently: e = Base Stat, b = floor(EV / 4), a = IV
+	; Reload Base Stat into e (since de was used as offset above)
+	push hl
+	push bc
+	push af
+	ld hl, wBaseStats
+	dec hl
+	ld b, 0
+	add hl, bc
+	ld e, [hl] ; e = Base Stat
+	pop af
+	pop bc
+	pop hl
+
+	ld d, 0
+	sla e
+	rl d ; de = 2 * Base
 	add e
 	ld e, a
 	jr nc, .no_overflow_1
 	inc d
-
 .no_overflow_1
-	sla e
-	rl d
-	srl b
-	srl b
 	ld a, b
 	add e
+	ld e, a
 	jr nc, .no_overflow_2
 	inc d
-
 .no_overflow_2
+
+	; Multiply de by Level
+	ld a, e
 	ldh [hMultiplicand + 2], a
 	ld a, d
 	ldh [hMultiplicand + 1], a
@@ -1156,6 +1118,8 @@ CalcMonStatC:
 	ld a, [wCurPartyLevel]
 	ldh [hMultiplier], a
 	call Multiply
+
+	; Divide by 100
 	ldh a, [hProduct + 1]
 	ldh [hDividend + 0], a
 	ldh a, [hProduct + 2]
@@ -1164,43 +1128,54 @@ CalcMonStatC:
 	ldh [hDividend + 2], a
 	ld a, 100
 	ldh [hDivisor], a
-	ld a, 3
-	ld b, a
+	ld b, 3
 	call Divide
+
+	; Add +Level + 10 for HP, or +5 for other stats
 	ld a, c
 	cp STAT_HP
-	ld a, STAT_MIN_NORMAL
 	jr nz, .not_hp
+
+	; HP: quotient + Level + 10
 	ld a, [wCurPartyLevel]
+	add STAT_MIN_HP ; Level + 10
 	ld b, a
 	ldh a, [hQuotient + 3]
 	add b
 	ldh [hMultiplicand + 2], a
-	jr nc, .no_overflow_3
 	ldh a, [hQuotient + 2]
-	inc a
+	adc 0
 	ldh [hMultiplicand + 1], a
-
-.no_overflow_3
-	ld a, STAT_MIN_HP
+	jr .check_max_stat
 
 .not_hp
-	ld b, a
+	; Non-HP: quotient + 5
 	ldh a, [hQuotient + 3]
-	add b
+	add STAT_MIN_NORMAL ; + 5
 	ldh [hMultiplicand + 2], a
-	jr nc, .no_overflow_4
 	ldh a, [hQuotient + 2]
-	inc a
+	adc 0
 	ldh [hMultiplicand + 1], a
 
-.no_overflow_4
-	ldh a, [hQuotient + 2]
+	; Apply Nature multiplier (+10% or -10%)
+	push hl
+	ld de, MON_PERSONALITY - MON_HP_EV + 1
+	add hl, de
+	ld a, [hl]
+	and $1f ; Nature ID (0..24)
+	cp NUM_NATURES
+	jr nc, .nature_done ; safety guard if >= 25
+	call ApplyNatureModifier
+.nature_done
+	pop hl
+
+.check_max_stat
+	ldh a, [hMultiplicand + 1]
 	cp HIGH(MAX_STAT_VALUE + 1) + 1
 	jr nc, .max_stat
 	cp HIGH(MAX_STAT_VALUE + 1)
 	jr c, .stat_value_okay
-	ldh a, [hQuotient + 3]
+	ldh a, [hMultiplicand + 2]
 	cp LOW(MAX_STAT_VALUE + 1)
 	jr c, .stat_value_okay
 
@@ -1215,6 +1190,142 @@ CalcMonStatC:
 	pop de
 	pop hl
 	ret
+
+UnpackStatIV:
+; Input: hl = pointer to MON_IVS (4 bytes), c = stat index (1..6)
+; Bit layout (30 bits across 4 little-endian bytes):
+;   1 (HP):   byte 0 bits 0..4
+;   2 (Atk):  byte 0 bits 5..7 (low 3) | byte 1 bits 0..1 (high 2)
+;   3 (Def):  byte 1 bits 2..6
+;   4 (Spd):  byte 1 bit 7 (low 1)    | byte 2 bits 0..3 (high 4)
+;   5 (SAtk): byte 2 bits 4..7 (low 4) | byte 3 bit 0 (high 1)
+;   6 (SDef): byte 3 bits 1..5
+; Output: a = 5-bit IV (0..31)
+	ld a, c
+	cp STAT_HP
+	jr z, .hp
+	cp STAT_ATK
+	jr z, .atk
+	cp STAT_DEF
+	jr z, .def
+	cp STAT_SPD
+	jr z, .spd
+	cp STAT_SATK
+	jr z, .satk
+; STAT_SDEF
+	inc hl
+	inc hl
+	inc hl
+	ld a, [hl]
+	srl a
+	and $1f
+	ret
+.hp
+	ld a, [hl]
+	and $1f
+	ret
+.atk
+	ld a, [hli]
+	rlca
+	rlca
+	rlca
+	and $07
+	ld b, a
+	ld a, [hl]
+	and $03
+	add a
+	add a
+	add a
+	or b
+	ret
+.def
+	inc hl
+	ld a, [hl]
+	rrca
+	rrca
+	and $1f
+	ret
+.spd
+	inc hl
+	ld a, [hli]
+	rlca
+	and $01
+	ld b, a
+	ld a, [hl]
+	and $0f
+	add a
+	or b
+	ret
+.satk
+	inc hl
+	inc hl
+	ld a, [hli]
+	swap a
+	and $0f
+	ld b, a
+	ld a, [hl]
+	and $01
+	swap a
+	or b
+	ret
+
+ApplyNatureModifier:
+; Input: a = Nature (0..24), c = stat index (2..6: Atk, Def, Spd, SAtk, SDef)
+;        [hMultiplicand + 1..2] = 16-bit stat before nature
+; Output: [hMultiplicand + 1..2] updated with *11/10 or *9/10 if boosted/hindered
+; Nature ID = boosted_idx * 5 + hindered_idx, where index 0..4 maps to:
+;   0 = Atk (STAT_ATK = 2)
+;   1 = Def (STAT_DEF = 3)
+;   2 = Spd (STAT_SPD = 4)
+;   3 = SAtk (STAT_SATK = 5)
+;   4 = SDef (STAT_SDEF = 6)
+	ld b, 0
+.div5
+	cp 5
+	jr c, .got_indices
+	sub 5
+	inc b
+	jr .div5
+.got_indices
+	; b = boosted stat index (0..4), a = hindered stat index (0..4)
+	cp b
+	ret z ; neutral nature (Hardy, Docile, Serious, Bashful, Quirky)
+
+	ld d, a ; d = hindered (0..4)
+	ld a, c
+	sub STAT_ATK ; convert c (2..6) -> 0..4
+	cp b
+	jr z, .boost
+	cp d
+	jr z, .hinder
+	ret
+
+.boost
+	ld a, 11
+	jr .scale
+.hinder
+	ld a, 9
+.scale
+	ldh [hMultiplier], a
+	xor a
+	ldh [hMultiplicand + 0], a
+	call Multiply
+	ldh a, [hProduct + 1]
+	ldh [hDividend + 0], a
+	ldh a, [hProduct + 2]
+	ldh [hDividend + 1], a
+	ldh a, [hProduct + 3]
+	ldh [hDividend + 2], a
+	ld a, 10
+	ldh [hDivisor], a
+	ld b, 3
+	call Divide
+	ldh a, [hQuotient + 2]
+	ldh [hMultiplicand + 1], a
+	ldh a, [hQuotient + 3]
+	ldh [hMultiplicand + 2], a
+	ret
+
 
 GivePoke::
 	push de
@@ -1427,4 +1538,83 @@ InitNickname:
 	ld a, $4 ; ExitAllMenus is in bank 0; maybe it used to be in bank 4
 	ld hl, ExitAllMenus
 	rst FarCall
+	ret
+
+GenerateRandomMonGenes:
+; Fills 6 bytes at [de]:
+;   de+0..2: 24 random IV bits
+;   de+3:    bits 0..5 = remaining 6 IV bits
+;            bit 6 = Gender (1 = Female, 0 = Male)
+;            bit 7 = Shiny (1 = Shiny, 0 = Normal)
+;   de+4 (MON_PERSONALITY): bits 0..4 = Nature (0..24), bit 5 = Ability slot (0 or 1)
+;   de+5 (MON_SPARE):       bits 0..4 = Unown letter (0..25) if UNOWN, else 0
+; Advances de by 6.
+	call Random
+	ld [de], a
+	inc de
+	call Random
+	ld [de], a
+	inc de
+	call Random
+	ld [de], a
+	inc de
+
+	; Byte 3: low 6 bits random IVs, bit 6 = Gender, bit 7 = Shiny
+	call Random
+	and $3f
+	ld b, a
+
+	; Roll Gender using wBaseGender (0 = always male, 254 = always female, 255 = genderless)
+	ld a, [wBaseGender]
+	cp GENDER_UNKNOWN
+	jr z, .gender_done
+	and a ; GENDER_F0
+	jr z, .gender_done
+	cp GENDER_F100
+	jr z, .set_female
+	ld c, a
+	call Random
+	cp c
+	jr nc, .gender_done ; Random >= BaseGender -> Male (bit 6 = 0)
+.set_female
+	set 6, b
+.gender_done
+
+	; Roll Shiny (1/256 odds: 8-bit random == 0)
+	call Random
+	and a
+	jr nz, .not_shiny
+	set 7, b
+.not_shiny
+	ld a, b
+	ld [de], a
+	inc de
+
+	; Byte 4 (MON_PERSONALITY): random Nature (0..24) + random Ability bit (bit 5)
+.roll_nature
+	call Random
+	and $1f
+	cp NUM_NATURES
+	jr nc, .roll_nature
+	ld b, a
+	call Random
+	and $20 ; bit 5 = Ability 1 (0) or Ability 2 (1)
+	or b
+	ld [de], a
+	inc de
+
+	; Byte 5 (MON_SPARE): random Unown letter (0..25) if UNOWN, else 0
+	ld a, [wCurPartySpecies]
+	cp UNOWN
+	jr z, .roll_unown
+	xor a
+	jr .write_spare
+.roll_unown
+	call Random
+	and $1f
+	cp NUM_UNOWN
+	jr nc, .roll_unown
+.write_spare
+	ld [de], a
+	inc de
 	ret

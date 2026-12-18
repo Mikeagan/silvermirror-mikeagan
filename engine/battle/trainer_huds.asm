@@ -152,7 +152,7 @@ DrawEnemyHUDBorder:
 	jr .caught
 
 .check_unown_form
-	ld hl, wEnemyMonDVs
+	ld hl, wEnemyMonIVs
 	predef GetUnownLetter ; sets [wUnownLetter] to 1..26 (A..Z)
 	ld a, [wUnownLetter]
 	ld c, a

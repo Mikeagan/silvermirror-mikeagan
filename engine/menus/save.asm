@@ -428,7 +428,7 @@ ValidateSave:
 	jp CloseSRAM
 
 SaveOptions:
-	ld a, SAVE_FORMAT_V36_LEGACY
+	ld a, SAVE_FORMAT_MODERN_STATS ; SAVE_FORMAT_V36_LEGACY
 	ld [wSaveFormatVersion], a
 	ld a, BANK(sOptions)
 	call OpenSRAM
@@ -620,7 +620,15 @@ TryLoadSaveFile:
 	farcall RestoreGSBallFlag
 	farcall RestoreMysteryGift
 	call LoadStorageSystem
+	ld a, [wSaveFormatVersion]
+	cp SAVE_FORMAT_MODERN_STATS
+	jr z, .already_migrated
+	call MigrateLegacySaveIfNeeded
+	call SaveGameData
+	and a
+	ret
 
+.already_migrated
 	; Just in case
 	call WriteBackupSave
 	and a
@@ -635,6 +643,7 @@ TryLoadSaveFile:
 	farcall RestoreGSBallFlag
 	farcall RestoreMysteryGift
 	call LoadStorageSystem
+	call MigrateLegacySaveIfNeeded
 	call SaveGameData
 	and a
 	ret
@@ -909,3 +918,553 @@ AnotherSaveFileText:
 SaveFileCorruptedText:
 	text_far _SaveFileCorruptedText
 	text_end
+
+
+MigrateLegacySaveIfNeeded:
+	ld a, [wSaveFormatVersion]
+	cp SAVE_FORMAT_MODERN_STATS
+	ret z
+
+	; 1. Migrate Party Mons (wPartyMon1..wPartyMon6)
+	ld a, [wPartyCount]
+	and a
+	jp z, .party_done
+	cp PARTY_LENGTH + 1
+	jr c, .valid_party_count
+	ld a, PARTY_LENGTH
+.valid_party_count
+	ld b, a
+	ld c, 0
+	ld hl, wPartyMon1
+.party_loop
+	push bc
+	push hl
+	; Convert 12-byte StatExp+DVs -> EVs+IVs+Personality+Spare
+	ld a, [hl] ; species
+	ld d, a
+	ld bc, MON_EVS
+	add hl, bc
+	call ConvertLegacyMon12Bytes
+
+	; If this party slot is an unhatched EGG with all-zero IVs, roll valid genes
+	pop hl
+	pop bc
+	push bc
+	push hl
+	push hl
+	ld hl, wPartySpecies
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	pop hl
+	cp EGG
+	jr nz, .not_party_egg
+	ld a, [hl] ; hatched species
+	ld bc, MON_IVS
+	add hl, bc
+	call RepairZeroEggIVs
+.not_party_egg
+
+	; Recalculate MaxHP and all 6 stats for this party mon
+	pop hl
+	pop bc
+	push bc
+	push hl
+	ld a, [hl]
+	ld [wCurPartySpecies], a
+	ld [wCurSpecies], a
+	call GetBaseData
+
+	pop hl
+	push hl
+	ld bc, MON_LEVEL
+	add hl, bc
+	ld a, [hl]
+	ld [wCurPartyLevel], a
+
+	pop hl
+	push hl
+	ld bc, MON_MAXHP
+	add hl, bc
+	ld d, h
+	ld e, l ; de = MON_MAXHP
+
+	pop hl
+	push hl
+	ld bc, MON_EVS - 1
+	add hl, bc ; hl = MON_EVS - 1
+	ld b, TRUE
+	predef CalcMonStats
+
+	; Clamp current HP to new MaxHP
+	pop hl
+	push hl
+	ld bc, MON_HP
+	add hl, bc
+	ld a, [hli]
+	ld d, a
+	ld a, [hli]
+	ld e, a ; de = current HP
+	ld a, [hli]
+	ld b, a
+	ld c, [hl] ; bc = MaxHP
+	ld a, d
+	cp b
+	jr c, .hp_ok
+	jr nz, .clamp_hp
+	ld a, e
+	cp c
+	jr c, .hp_ok
+	jr z, .hp_ok
+.clamp_hp
+	dec hl
+	dec hl
+	ld [hl], c
+	dec hl
+	ld [hl], b
+.hp_ok
+
+	pop hl
+	ld bc, PARTYMON_STRUCT_LENGTH
+	add hl, bc
+	pop bc
+	inc c
+	dec b
+	jr nz, .party_loop
+
+.party_done
+	; 2. Migrate Daycare Mons & Bug Contest Mon
+	ld hl, wBreedMon1
+	ld a, [hl]
+	and a
+	jr z, .check_breed2
+	ld d, a
+	ld bc, MON_EVS
+	add hl, bc
+	call ConvertLegacyMon12Bytes
+.check_breed2
+	ld hl, wBreedMon2
+	ld a, [hl]
+	and a
+	jr z, .check_contest
+	ld d, a
+	ld bc, MON_EVS
+	add hl, bc
+	call ConvertLegacyMon12Bytes
+.check_eggmon
+	ld a, [wDayCareMan]
+	bit DAYCAREMAN_HAS_EGG_F, a
+	jr z, .check_contest
+	ld hl, wEggMon
+	ld a, [hl]
+	and a
+	jr z, .check_contest
+	ld d, a
+	ld bc, MON_EVS
+	add hl, bc
+	call ConvertLegacyMon12Bytes
+	ld a, [wEggMonSpecies]
+	ld hl, wEggMonIVs
+	call RepairZeroEggIVs
+
+.check_contest
+	ld hl, wContestMon
+	ld a, [hl]
+	and a
+	jr z, .migrate_boxes
+	ld d, a
+	ld bc, MON_EVS
+	add hl, bc
+	call ConvertLegacyMon12Bytes
+
+.migrate_boxes
+	; 3. Migrate PC Storage Boxes in SRAM (sNewBoxMons1 & sNewBoxMons2)
+	ld a, BANK(sNewBoxMons1)
+	call OpenSRAM
+	ld hl, sNewBoxMons1
+	ld b, MONDB_ENTRIES
+	call .MigrateBoxBankLoop
+	call CloseSRAM
+
+	ld a, BANK(sNewBoxMons2)
+	call OpenSRAM
+	ld hl, sNewBoxMons2
+	ld b, MONDB_ENTRIES
+	call .MigrateBoxBankLoop
+	call CloseSRAM
+
+	; Mark save format as modern v2 (SaveGameData runs immediately after)
+	ld a, SAVE_FORMAT_MODERN_STATS
+	ld [wSaveFormatVersion], a
+	ret
+
+.MigrateBoxBankLoop:
+.box_entry_loop
+	push bc
+	push hl
+	ld a, [hl] ; SAVEMON_SPECIES
+	and a
+	jr z, .next_box_entry
+	cp NUM_POKEMON + 1
+	jr nc, .next_box_entry
+
+	; Copy savemon_struct from SRAM to wEncodedBufferMon
+	ld de, wEncodedBufferMon
+	ld bc, SAVEMON_STRUCT_LENGTH
+	call CopyBytes
+
+	; Convert 12-byte StatExp+DVs -> EVs+IVs+Personality+Spare in WRAM
+	ld a, [wEncodedBufferMon + SAVEMON_SPECIES]
+	ld d, a
+	ld hl, wEncodedBufferMon + SAVEMON_EVS
+	call ConvertLegacyMon12Bytes
+	ld a, [wEncodedBufferMon + SAVEMON_ALTSPECIES]
+	cp EGG
+	jr z, .repair_box_egg
+	ld a, [wEncodedBufferMon + SAVEMON_SPECIES]
+	cp EGG
+	jr nz, .skip_box_egg_repair
+.repair_box_egg
+	ld a, [wEncodedBufferMon + SAVEMON_SPECIES]
+	ld hl, wEncodedBufferMon + SAVEMON_IVS
+	call RepairZeroEggIVs
+.skip_box_egg_repair
+
+	; Recompute and write New Box System 16-bit checksum into wEncodedBufferMon
+	newfarcall ChecksumBufferMon
+
+	; Copy updated savemon_struct back to SRAM
+	pop hl
+	push hl
+	ld d, h
+	ld e, l
+	ld hl, wEncodedBufferMon
+	ld bc, SAVEMON_STRUCT_LENGTH
+	call CopyBytes
+
+.next_box_entry
+	pop hl
+	ld bc, SAVEMON_STRUCT_LENGTH
+	add hl, bc
+	pop bc
+	dec b
+	jr nz, .box_entry_loop
+	ret
+
+
+RepairZeroEggIVs::
+; If all 4 IV bytes at [hl] are 0, generate fresh random genes (IVs, Gender, Shiny, Nature, Ability)
+; Input: hl = pointer to 4-byte MON_IVS, a = hatched species ID
+	push hl
+	push de
+	push bc
+	ld [wCurPartySpecies], a
+	ld [wCurSpecies], a
+	ld a, [hli]
+	or [hl]
+	inc hl
+	or [hl]
+	inc hl
+	or [hl]
+	jr nz, .done
+	call GetBaseData
+	pop bc
+	pop de
+	pop hl
+	push hl
+	push de
+	push bc
+	ld d, h
+	ld e, l
+	farcall GenerateRandomMonGenes
+.done
+	pop bc
+	pop de
+	pop hl
+	ret
+
+ConvertLegacyMon12Bytes:
+; Input:
+;   hl = pointer to 12-byte legacy StatExp (10B) + DVs (2B) block
+;   d  = species ID (for gender ratio lookup)
+; Output:
+;   Writes 12-byte modern EVs (6B) + IVs (4B) + Personality (1B) + Spare (1B) at hl
+	push hl
+	push de
+
+	; Copy legacy 12 bytes into wStringBuffer1[0..11]
+	ld de, wStringBuffer1
+	ld bc, 12
+	call CopyBytes
+
+	; --- Build 6-byte EVs in wStringBuffer1[0..5] via ceil(sqrt(StatExp)) clamped to 255 ---
+	; Legacy big-endian 16-bit StatExp in wStringBuffer1:
+	;   [0..1] HPExp, [2..3] AtkExp, [4..5] DefExp, [6..7] SpdExp, [8..9] SpcExp
+	ld hl, wStringBuffer1 + 0
+	call .StatExpToEV
+	ld d, a ; save HP EV temporarily
+	ld hl, wStringBuffer1 + 2
+	call .StatExpToEV
+	ld e, a ; save Atk EV temporarily
+	ld a, d
+	ld [wStringBuffer1 + 0], a ; HPEV
+	ld a, e
+	ld [wStringBuffer1 + 1], a ; AtkEV
+
+	ld hl, wStringBuffer1 + 4
+	call .StatExpToEV
+	ld [wStringBuffer1 + 2], a ; DefEV
+
+	ld hl, wStringBuffer1 + 6
+	call .StatExpToEV
+	ld [wStringBuffer1 + 3], a ; SpdEV
+
+	ld hl, wStringBuffer1 + 8
+	call .StatExpToEV
+	ld [wStringBuffer1 + 4], a ; SatEV
+	ld [wStringBuffer1 + 5], a ; SdfEV
+
+
+	; --- Decode legacy DVs: b = dv0 (Atk|Def), c = dv1 (Spd|Spc) ---
+	ld a, [wStringBuffer1 + 10]
+	ld b, a
+	ld a, [wStringBuffer1 + 11]
+	ld c, a
+
+	; Derive HP DV (0..15) in d
+	xor a
+	bit 4, b ; Atk odd -> +8
+	jr z, .hp_no8
+	or 8
+.hp_no8
+	bit 0, b ; Def odd -> +4
+	jr z, .hp_no4
+	or 4
+.hp_no4
+	bit 4, c ; Spd odd -> +2
+	jr z, .hp_no2
+	or 2
+.hp_no2
+	bit 0, c ; Spc odd -> +1
+	jr z, .hp_no1
+	or 1
+.hp_no1
+	; Double HP DV (0..15) -> (0..30)
+	add a
+	ld d, a ; d = HP IV (0..30)
+
+	; Double Atk DV (upper nibble of b) -> (0..30) in e
+	ld a, b
+	swap a
+	and $0f
+	add a
+	ld e, a ; e = Atk IV (0..30)
+
+	; Pack IV byte 0 = HP (bits 0..4) | (Atk & 7) << 5
+	and $07
+	swap a
+	add a
+	or d
+	ld [wStringBuffer1 + 6], a
+
+	; Double Def DV (lower nibble of b) -> (0..30) in d
+	ld a, b
+	and $0f
+	add a
+	ld d, a ; d = Def IV (0..30)
+
+	; Pack IV byte 1 = (Atk >> 3) | (Def << 2) (Spd IV bit 0 is always 0 when doubled)
+	srl e
+	srl e
+	srl e
+	sla d
+	sla d
+	ld a, d
+	or e
+	ld [wStringBuffer1 + 7], a
+
+	; Double Spd DV (upper nibble of c) -> (0..30) in d
+	ld a, c
+	swap a
+	and $0f
+	add a
+	ld d, a ; d = Spd IV (0..30)
+
+	; Compute Sp.Atk IV = Spc DV + Atk DV (0..30) in e
+	ld a, b
+	swap a
+	and $0f ; Atk DV (0..15)
+	ld e, a
+	ld a, c
+	and $0f ; Spc DV (0..15)
+	add e
+	ld e, a ; e = Sp.Atk IV (0..30)
+
+	; Pack IV byte 2 = (Spd >> 1) | (Sp.Atk & $0f) << 4
+	srl d
+	ld a, e
+	and $0f
+	swap a
+	or d
+	ld [wStringBuffer1 + 8], a
+
+	; Compute Sp.Def IV = Spc DV + Def DV (0..30) in d
+	ld a, b
+	and $0f ; Def DV (0..15)
+	ld d, a
+	ld a, c
+	and $0f ; Spc DV (0..15)
+	add d
+	ld d, a ; d = Sp.Def IV (0..30)
+
+	; Pack IV byte 3 = (Sp.Atk >> 4) | (Sp.Def << 1) | Gender (bit 6) | Shiny (bit 7)
+	sla d ; d = Sp.Def << 1 (bits 1..5)
+	bit 4, e ; test bit 4 of Sp.Atk IV
+	jr z, .satk_bit4_0
+	set 0, d ; bit 0 = Sp.Atk bit 4
+.satk_bit4_0
+	; d now holds bits 0..5 (Sp.Atk bit 4 + Sp.Def 0..30), ready for Shiny/Gender bits!
+
+	; Check Gen 2 Shininess: Def == 10, Spd == 10, Spc == 10, (Atk & %0010) != 0
+	ld a, b
+	and $0f
+	cp 10
+	jr nz, .not_shiny
+	ld a, c
+	cp $aa ; Spd == 10 ($a) and Spc == 10 ($a)
+	jr nz, .not_shiny
+	bit 5, b ; Atk DV bit 1 (%0010)
+	jr z, .not_shiny
+	set 7, d
+.not_shiny
+
+	; Check Gen 2 Gender from Atk DV vs BaseGenderRatio (species saved on stack)
+	pop hl ; h = species ID
+	push hl
+	push bc
+	push de
+	ld a, h
+	dec a
+	ld hl, BaseData + BASE_GENDER
+	ld bc, BASE_DATA_SIZE
+	call AddNTimes
+	ld a, BANK(BaseData)
+	call GetFarByte
+	pop de
+	pop bc
+	cp GENDER_UNKNOWN
+	jr z, .gender_done
+	and a ; GENDER_F0
+	jr z, .gender_done
+	cp GENDER_F100
+	jr z, .is_female
+	; Compare Atk DV (0..15) with (BaseGenderRatio >> 4)
+	swap a
+	and $0f
+	ld e, a ; threshold
+	ld a, b
+	swap a
+	and $0f ; Atk DV
+	cp e
+	jr nc, .gender_done ; Atk DV >= threshold -> Male (bit 6 = 0)
+.is_female
+	set 6, d
+.gender_done
+	ld a, d
+	ld [wStringBuffer1 + 9], a
+
+	; --- Personality (byte 10): deterministic Nature (0..24) from (dv0 ^ dv1) % 25 ---
+	ld a, b
+	xor c
+.mod25
+	cp 25
+	jr c, .got_nature
+	sub 25
+	jr .mod25
+.got_nature
+	ld [wStringBuffer1 + 10], a
+
+	; --- Spare (byte 11): Gen 2 Unown letter (1..26) from DVs ---
+	; bits = ((dv0 & $60) >> 5) | ((dv0 & $06) >> 1) | ((dv1 & $60) >> 3) | ((dv1 & $06) << 3)
+	ld a, b
+	and $60
+	swap a
+	srl a
+	ld d, a
+	ld a, b
+	and $06
+	srl a
+	or d
+	ld d, a
+	ld a, c
+	and $60
+	srl a
+	srl a
+	srl a
+	or d
+	ld d, a
+	ld a, c
+	and $06
+	add a
+	add a
+	add a
+	or d ; a = 0..255
+	; Divide by 10 -> 0..25, then + 1 -> 1..26
+	ld e, 0
+.div10
+	cp 10
+	jr c, .got_unown
+	sub 10
+	inc e
+	jr .div10
+.got_unown
+	inc e
+	ld a, e
+	ld [wStringBuffer1 + 11], a
+
+	; Write converted 12 bytes back to [hl]
+	pop de
+	pop hl
+	ld d, h
+	ld e, l
+	ld hl, wStringBuffer1
+	ld bc, 12
+	jp CopyBytes
+
+
+.StatExpToEV:
+; Input: hl = pointer to big-endian 16-bit StatExp (0..65535)
+; Output: a = min(255, ceil(sqrt(StatExp)))
+	ld a, [hli]
+	ld d, a
+	ld e, [hl] ; de = 16-bit StatExp (big-endian)
+	or e
+	ret z ; 0 -> 0
+
+	; Find smallest r in 1..255 such that r^2 >= de (using r^2 = sum of first r odd numbers)
+	ld bc, 1 ; bc = current odd delta (1, 3, 5, ...)
+	ld hl, 0 ; hl = r^2
+	xor a ; a = r (0..255)
+.sqrt_loop
+	inc a
+	add hl, bc
+	jr c, .sqrt_done ; r^2 >= 65536 >= de
+	push af
+	ld a, h
+	cp d
+	jr c, .sqrt_next
+	jr nz, .sqrt_pop_done
+	ld a, l
+	cp e
+	jr nc, .sqrt_pop_done
+.sqrt_next
+	pop af
+	cp 255
+	ret z ; clamp max EV at 255
+	inc bc
+	inc bc
+	jr .sqrt_loop
+.sqrt_pop_done
+	pop af
+.sqrt_done
+	ret
