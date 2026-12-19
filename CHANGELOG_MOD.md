@@ -4,6 +4,14 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
+## Version 38 (Silver Mirror v1.2.2) - December 19, 2026 - IN PROGRESS
+### Cleanup & Polish
+- **Lavender Town Nature Guru Leaf Payment, Dialogue & Facing (`maps/LavenderNameRater.asm`)**:
+  - Updated the **Nature Guru** to require **1 Gold Leaf** or **1 Silver Leaf** per nature adjustment via a payment selection menu (matching the Move Reminder's collector item pattern and consuming the chosen leaf only after a valid Pokémon's nature is updated).
+  - Updated her intro dialogue to clarify that picking the **same stat twice** sets a **neutral nature** (`Hardy`, `Docile`, `Serious`, `Bashful`, or `Quirky`), and set her default overworld sprite facing downward (`SPRITEMOVEDATA_STANDING_DOWN`) to match the Name Rater.
+
+---
+
 ## Version 37 (Silver Mirror v1.2.2) - December 18, 2026
 - **Stat Calculation & EXP Scaling Fixes (`engine/pokemon/stats_screen.asm`, `engine/pokemon/mon_stats.asm`, `engine/battle/core.asm`)**:
   - Updated `CalcMonStatC` so non-HP stats scale accurately with **31-cap 6-stat IVs** (`((2 * Base + IV + EV / 4) * Level) / 100 + 5`) and **Natures (`+10%` / `-10%`)**, matching the level-up `CalcMonStats` calculation so summary screen stats never desynchronize when flipping tabs.
