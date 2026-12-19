@@ -1,5 +1,5 @@
 # Pokémon Silver Mirror — Custom Mod (Mikeagan)
-**Base Version:** SM 1.2.2 | **Mod Version:** 37
+**Base Version:** SM 1.2.2 | **Mod Version:** 38
 
 A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 6-stat IVs (`0–31`), 25 Natures, decoupled Shiny/Gender/Hidden Power/Unown genetics, a 6-tabbed Legacy Pokédex encyclopedia, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
 
@@ -8,7 +8,7 @@ A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 
 ## Modern EVs, 6-Stat IVs, Natures & Decoupled Genetics — Added in Version 37
 - **6 Independent Effort Values (`0–255` per stat, uncapped total)**: Replaced Gen 2 Stat EXP with 6 independent 1-byte EVs (`HP`, `ATK`, `DEF`, `SPEED`, `SP.ATK`, `SP.DEF`) capped at **`255`** per stat with no global total cap, granting `floor((EV + 1) / 4)` for up to **`+64` bonus stat points** per stat at Level 100. Defeated Pokémon award authentic **Gen 3+ EV yields (`1` to `3` total EVs)** in their specific yield stat(s) via a per-species lookup table (doubled when infected with active Pokérus).
 - **6 Independent Individual Values (`0–31` per stat)**: Replaced packed 4-bit DVs with 6 independent 5-bit IVs (`0–31`) packed across 4 bytes without changing party or PC box struct sizes.
-- **25 Natures & Personality Byte**: Added full 25-Nature stat modifiers (`+10%` boosted stat / `-10%` hindered stat on non-HP stats) stored in `MON_PERSONALITY` and customizable anytime via the **Nature Guru** in **Lavender Town**.
+- **25 Natures & Personality Byte**: Added full 25-Nature stat modifiers (`+10%` boosted stat / `-10%` hindered stat on non-HP stats) stored in `MON_PERSONALITY` and customizable anytime via the **Nature Guru** in **Lavender Town** for **1 Gold Leaf** or **1 Silver Leaf**.
 - **Decoupled Shiny, Gender, Hidden Power & Unown Forms**:
   - **Shiny (`1 in 256` base / `~1 in 64` swarms)**: Stored independently in bit 7 of `MON_IVS + 3`, raising base shiny odds across wild encounters, gifts, starters, eggs, stationary encounters, and roamers to **1 in 256** (`~1 in 64` on active swarm species) while allowing shiny Pokémon of any gender and any IV spread (including full `31`s).
   - **Gender**: Stored independently in bit 6 of `MON_IVS + 3` alongside species gender ratio rules.
@@ -106,7 +106,7 @@ A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 
 - **Oak's Lab Aide (Pallet Town)**: Evaluates all **6 IVs** (`HP`, `ATK`, `DEF`, `SP.ATK`, `SP.DEF`, `SPEED`) on a `0–31` scale with live visual bars, displays your Pokémon's current and new **Hidden Power type**, rerolls any IV under `15` to **`15–31`** for **1 Silver Leaf**, and rolls all 6 IVs to **`30–31`** (preserving Gender and Shiny status, repeatable to hunt specific Hidden Power types) for **1 Gold Leaf** *(available in Vitamin Marts or via Headbutt trees)*.
 - **Oak's Lab Pokédex Aide (Pallet Town)**: Once you obtain the Pokédex, offers to register all **252 Pokémon** as seen so you can browse full Pokédex data and encounter locations right away, stopping the prompt once all 252 entries are registered.
 - **Mr. Psychic (Saffron City)**: Gives **TM04 (Calm Mind)** and peers into a party Pokémon's past memories to reveal **where, when (`Morning`/`Day`/`Evening`/`Night`), and at what level** you met it.
-- **Name Rater's House (Lavender Town)**: Houses both the **Name Rater** and the new **Nature Guru** (marked by a sign outside the building), who lets you freely customize any party Pokémon's **Nature** by selecting which stat to raise (`+10%`) and which stat to lower (`-10%`).
+- **Name Rater's House (Lavender Town)**: Houses both the **Name Rater** and the new **Nature Guru** (marked by a sign outside the building), who customizes any party Pokémon's **Nature** for **1 Gold Leaf** or **1 Silver Leaf** *(available in Vitamin Marts or via Headbutt trees)* by selecting which stat to raise (`+10%`) and which stat to lower (`-10%`)—or selecting the **same stat twice** for a **neutral nature**.
 - **Fighting Dojo (Saffron City)**: Both **Hitmonlee** and **Hitmonchan** can be claimed after defeating the Karate Master, and winning the post-rematch battle awards a **Lv. 30 Hitmontop**.
 - **Silph Co. 11F**: The President rewards **5 Master Balls** (up from 1).
 - **Lavender Mart**: Added a Cooltrainer dialogue hint pointing to the **Nugget** Pokérus secret.
@@ -128,6 +128,9 @@ A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 
 ## Known Bugs
 - **NONE that I know of**: Any new bugs I discover will be added here
 
+---
 
+## Beta TesterS
+- **Joshua Mendoza**: Playtesting and bug reporting.
 
 
