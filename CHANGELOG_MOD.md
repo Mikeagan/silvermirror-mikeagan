@@ -5,10 +5,23 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 ---
 
 ## Version 38 (Silver Mirror v1.2.2) - December 19, 2026 - IN PROGRESS
+### Gameplay & Rewards
+- **Hall of Fame Trophy Box Rewards (`maps/HallOfFame.asm`, `data/items/attributes.asm`)**:
+  - Added post-induction **Hall of Fame** checks awarding **`NORMAL_BOX`** (unlocks the **Silver Trophy** room decoration) on your first Elite Four victory with **8+ badges**, and **`GORGEOUS_BOX`** (unlocks the **Gold Trophy** room decoration) on your first victory with **all 16 badges**.
+  - Verified against existing bedroom PC trophy flags (`EVENT_DECO_SILVER_TROPHY` / `EVENT_DECO_GOLD_TROPHY`), Bag items, and PC item storage (`wPCItems`) so repeat victories never award duplicates, and added `CANT_TOSS` to `NORMAL_BOX` and `GORGEOUS_BOX` in `data/items/attributes.asm` so they cannot be tossed or sold before opening.
+- **Obtainable Mystery Gift Bedroom Dolls (`data/items/mom_phone.asm`, `engine/overworld/decorations.asm`)**:
+  - Added all 5 previously Mystery-Gift-exclusive dolls (**`DECO_SURF_PIKACHU_DOLL`**, **`DECO_WEEDLE_DOLL`**, **`DECO_UNOWN_DOLL`**, **`DECO_TENTACOOL_DOLL`**, and **`DECO_BIG_ONIX_DOLL`**) to `MomItems_2` in `data/items/mom_phone.asm` so players can obtain every doll through Mom's savings calls without needing Mystery Gift.
+  - Re-enabled **`DECO_BIG_ONIX_DOLL`** in `FindOwnedBigDolls` (`engine/overworld/decorations.asm`) so it can be selected and placed from the bedroom PC alongside Big Snorlax and Big Lapras.
+
 ### Cleanup & Polish
+- **Player's Bedroom (`PlayersHouse2F`) Layout & Doll Palette Fix (`maps/PlayersHouse2F.asm`, `maps/PlayersHouse2F.blk`, `engine/gfx/color.asm`)**:
+  - Repositioned the bedroom **Poster** to `(4, 0)` and **Big Doll** to `(5, 1)` along the top wall so neither disappears behind the bottom dialogue textbox when interacted with.
+  - Assigned left-table ornaments (`DOLL_1`) to `PAL_OW_PURPLE` (mirroring `PAL_OW_BLUE` in `.DollPalettes`) so placing small dolls no longer overwrites `PAL_OW_BLUE` on Big Snorlax or Big Lapras.
 - **Lavender Town Nature Guru Leaf Payment, Dialogue & Facing (`maps/LavenderNameRater.asm`)**:
   - Updated the **Nature Guru** to require **1 Gold Leaf** or **1 Silver Leaf** per nature adjustment via a payment selection menu (matching the Move Reminder's collector item pattern and consuming the chosen leaf only after a valid Pokémon's nature is updated).
   - Updated her intro dialogue to clarify that picking the **same stat twice** sets a **neutral nature** (`Hardy`, `Docile`, `Serious`, `Bashful`, or `Quirky`), and set her default overworld sprite facing downward (`SPRITEMOVEDATA_STANDING_DOWN`) to match the Name Rater.
+
+
 
 ---
 

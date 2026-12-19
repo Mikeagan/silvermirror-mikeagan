@@ -56,6 +56,7 @@ HallOfFameInductionScript:
 ;	clearevent EVENT_OAK_IN_MT_SILVER
 	special RespawnOneOffs
 	special HealParty
+	scall HallOfFameCheckTrophyRewardsScript
 	checkevent EVENT_GOT_SS_TICKET_FROM_OAK
 	iftrue .SkipPhoneCall
 	specialphonecall SPECIALCALL_SSTICKET
@@ -64,6 +65,61 @@ HallOfFameInductionScript:
 .SkipPhoneCall:
 	halloffame
 	end
+
+HallOfFameCheckTrophyRewardsScript:
+	readvar VAR_BADGES
+	ifless 8, .Done
+	; Check Silver Trophy (8+ badges)
+	checkevent EVENT_DECO_SILVER_TROPHY
+	iftrue .CheckGoldTrophy
+	checkitem NORMAL_BOX
+	iftrue .CheckGoldTrophy
+	setval NORMAL_BOX
+	callasm .CheckPCItem
+	iftrue .CheckGoldTrophy
+	opentext
+	writetext HallOfFame_SilverTrophyGiftText
+	promptbutton
+	verbosegiveitem NORMAL_BOX
+	closetext
+.CheckGoldTrophy:
+	readvar VAR_BADGES
+	ifless 16, .Done
+	checkevent EVENT_DECO_GOLD_TROPHY
+	iftrue .Done
+	checkitem GORGEOUS_BOX
+	iftrue .Done
+	setval GORGEOUS_BOX
+	callasm .CheckPCItem
+	iftrue .Done
+	opentext
+	writetext HallOfFame_GoldTrophyGiftText
+	promptbutton
+	verbosegiveitem GORGEOUS_BOX
+	closetext
+.Done:
+	end
+
+.CheckPCItem:
+	ld a, [wScriptVar]
+	ld b, a
+	ld hl, wPCItems
+.loop
+	ld a, [hli]
+	cp -1
+	jr z, .not_found
+	cp b
+	jr z, .found
+	inc hl ; skip quantity
+	jr .loop
+.found
+	ld a, TRUE
+	ld [wScriptVar], a
+	ret
+.not_found
+	xor a
+	ld [wScriptVar], a
+	ret
 
 HallOfFame_WalkUpWithOak:
 	step UP
@@ -76,6 +132,27 @@ HallOfFame_WalkUpWithOak:
 HallOfFame_SlowlyApproachMachine:
 	slow_step UP
 	step_end
+
+HallOfFame_SilverTrophyGiftText:
+	text "To commemorate"
+	line "your #MON"
+	cont "LEAGUE victory,"
+
+	para "please accept this"
+	line "special keepsake"
+	cont "for your room!"
+	done
+
+HallOfFame_GoldTrophyGiftText:
+	text "To honor your"
+	line "conquest of all"
+	cont "16 GYMS and the"
+	roll "#MON LEAGUE,"
+
+	para "please accept this"
+	line "grand keepsake"
+	cont "for your room!"
+	done
 
 HallOfFame_OakText:
 	ntag "PROF.OAK:"
