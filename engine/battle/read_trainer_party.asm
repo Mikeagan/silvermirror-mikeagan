@@ -138,42 +138,34 @@ ReadTrainerPartyPieces:
 	predef TryAddMonToParty
 	pop hl
 
-; dvs?
+; ivs?
 	ld a, [wOtherTrainerType]
-	bit TRAINERTYPE_DVS_F, a
-	jr z, .no_dvs
-
-	call GetNextTrainerDataByte
-	cp PERFECT_DV
-	jr nz, .atk_def_dv_nonzero
-	ld a, $ff
-.atk_def_dv_nonzero
-	ld b, a
-	call GetNextTrainerDataByte
-	cp PERFECT_DV
-	jr nz, .spd_spc_dv_nonzero
-	ld a, $ff
-.spd_spc_dv_nonzero
-	ld c, a
+	bit TRAINERTYPE_IVS_F, a
+	jr z, .no_ivs
 
 	push hl
-	push bc
-	; Convert legacy 2-byte DVs (bc) into 4-byte IVs at wEnemyMonIVs, then copy to wOTPartyMon1IVs
-	call ConvertLegacyDVsToIVs
 	ld a, [wOTPartyCount]
 	dec a
 	ld hl, wOTPartyMon1IVs
 	call GetPartyLocation
 	ld d, h
 	ld e, l
-	ld hl, wEnemyMonIVs
-	ld bc, 4
-	call CopyBytes
-	pop bc
 	pop hl
-.no_dvs
 
-; evs?
+	ld bc, wEnemyMonIVs
+	REPT 4
+	call GetNextTrainerDataByte
+	ld [de], a
+	inc de
+	ld [bc], a
+	inc bc
+	ENDR
+	xor a
+	ld [bc], a ; wEnemyMonIVs + 4 (Personality)
+	inc bc
+	ld [bc], a ; wEnemyMonIVs + 5 (Spare)
+.no_ivs
+
 ; check difficulty setting
 	ld a, [wOptions2]
 	and DIFFICULTY_MASK

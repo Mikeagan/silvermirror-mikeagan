@@ -128,8 +128,8 @@ OverworldSprites:
 ; 74
 ; 75
 ; decorations
-	overworld_sprite BigSnorlaxSpriteGFX, 12, STANDING_SPRITE, PAL_OW_BLUE
-	overworld_sprite BigLaprasSpriteGFX, 12, STANDING_SPRITE, PAL_OW_BLUE
+	overworld_sprite BigSnorlaxSpriteGFX, 12, STANDING_SPRITE, PAL_OW_PURPLE ;PAL_OW_BLUE
+	overworld_sprite BigLaprasSpriteGFX, 12, STANDING_SPRITE, PAL_OW_PURPLE ;PAL_OW_BLUE
 	overworld_sprite BigOnixSpriteGFX, 12, STANDING_SPRITE, PAL_OW_BROWN
 	overworld_sprite SurfingPikachuSpriteGFX, 12, WALKING_SPRITE, PAL_OW_RED
 	overworld_sprite FamicomSpriteGFX, 4, STILL_SPRITE, PAL_OW_RED

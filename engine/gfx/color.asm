@@ -1512,6 +1512,13 @@ LoadMapPals:
 	cp MAP_PLAYERS_HOUSE_2F
 	ret nz
 
+	;copy blue over purple to preseve it
+	ld hl, wOBPals1 palette PAL_OW_BLUE
+	ld de, wOBPals1 palette PAL_OW_PURPLE
+	ld bc, 1 palettes
+	ld a, BANK(wOBPals1)
+	call FarCopyWRAM
+
 	ld a, [wDecoLeftOrnament]
 	ld e, a
 	farcall GetDecorationSpecies

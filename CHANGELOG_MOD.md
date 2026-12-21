@@ -4,7 +4,24 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
-## Version 38 (Silver Mirror v1.2.2) - December 19, 2026 - IN PROGRESS
+## Version 38 (Silver Mirror v1.2.2) - December 21, 2026
+- **Native 4-Byte Trainer IVs & Gender/Shiny Flags (`data/trainers/ivs.asm`, `data/trainers/parties.asm`, `engine/battle/read_trainer_ivs.asm`, `engine/battle/read_trainer_party.asm`, `constants/trainer_data_constants.asm`, `engine/overworld/wildmons.asm`, `main.asm`)**:
+  - Replaced legacy 2-byte `TrainerClassDVs` (`data/trainers/dvs.asm`) and `ConvertLegacyDVsToIVs` (`engine/battle/read_trainer_dvs.asm`) with native 4-byte **`TrainerClassIVs`** (`data/trainers/ivs.asm`) and **`GetTrainerIVsAndPersonality`** (`engine/battle/read_trainer_ivs.asm`), defining exact 6-stat IVs (`0–31`) alongside explicit **`TRAINER_MALE`**, **`TRAINER_FEMALE`**, and **`TRAINER_SHINY`** flags across all 75 trainer classes (including Sabrina's **Hidden Power Bug** IV spread) and freeing ~120 bytes in `ROMX bank #9`.
+  - Replaced `TRAINERTYPE_DVS` with **`TRAINERTYPE_IVS`** and the `trainer_ivs hp, atk, def, spd, sp_atk, sp_def, flags` macro across `data/trainers/parties.asm` (`Rival1Group`, **CooltrainerM Mike's** Shiny Geodude and Graveler, `CoupleGroup`, and `CoolDuoGroup`) and updated `ReadTrainerPartyPieces` and `wildmons.asm` party-length calculations to read 4-byte IV entries directly.
+- **Hall of Fame Trophy Box Rewards (`maps/HallOfFame.asm`, `data/items/attributes.asm`)**:
+  - Added post-induction **Hall of Fame** checks awarding **`NORMAL_BOX`** (unlocks the **Silver Trophy** room decoration) on your first Elite Four victory with **8+ badges**, and **`GORGEOUS_BOX`** (unlocks the **Gold Trophy** room decoration) on your first victory with **all 16 badges**.
+  - Verified against existing bedroom PC trophy flags (`EVENT_DECO_SILVER_TROPHY` / `EVENT_DECO_GOLD_TROPHY`), Bag items, and PC item storage (`wPCItems`) so repeat victories never award duplicates, and added `CANT_TOSS` to `NORMAL_BOX` and `GORGEOUS_BOX` in `data/items/attributes.asm` so they cannot be tossed or sold before opening.
+- **Obtainable Mystery Gift Bedroom Dolls (`data/items/mom_phone.asm`, `engine/overworld/decorations.asm`)**:
+  - Added all 5 previously Mystery-Gift-exclusive dolls (**`DECO_SURF_PIKACHU_DOLL`**, **`DECO_WEEDLE_DOLL`**, **`DECO_UNOWN_DOLL`**, **`DECO_TENTACOOL_DOLL`**, and **`DECO_BIG_ONIX_DOLL`**) to `MomItems_2` in `data/items/mom_phone.asm` so players can obtain every doll through Mom's savings calls without needing Mystery Gift.
+  - Re-enabled **`DECO_BIG_ONIX_DOLL`** in `FindOwnedBigDolls` (`engine/overworld/decorations.asm`) so it can be selected and placed from the bedroom PC alongside Big Snorlax and Big Lapras.
+- **Trainer Battle WRAM Union Overflow & Legacy DV Conversion Fix (`ram/wram.asm`)**:
+  - Resolved a battle transition freeze when fighting trainers with custom IVs/moves (such as **CooltrainerM Mike** on Victory Road 2F) by keeping `wBattle` within the 480-byte "Miscellaneous" WRAM0 union (`assert wBattleEnd - wBattle <= 480`) and expanding the `wTempTrainer` union offset (`ds 78`) in "Miscellaneous WRAM 1" so `wBufferMon` no longer overwrites trainer battle pointers.
+- **`YoungsterGroup` Trainer Constant Alignment (`constants/trainer_constants.asm`)**:
+  - Commented out unused `const IAN_3` under `YOUNGSTER` so `IAN_0` and `JOEY_0` align 1:1 with their party definitions in `YoungsterGroup` (`data/trainers/parties.asm`) without spilling into `SchoolboyGroup`.
+- **Player's Bedroom (`PlayersHouse2F`) Layout & Doll Palette Fix (`maps/PlayersHouse2F.asm`, `maps/PlayersHouse2F.blk`, `engine/gfx/color.asm`)**:
+  - Repositioned the bedroom **Poster** to `(4, 0)` and **Big Doll** to `(5, 1)` along the top wall so neither disappears behind the bottom dialogue textbox when interacted with.
+  - Assigned left-table ornaments (`DOLL_1`) to `PAL_OW_PURPLE` (mirroring `PAL_OW_BLUE` in `.DollPalettes`) so placing small dolls no longer overwrites `PAL_OW_BLUE` on Big Snorlax or Big Lapras.
+
 ### Cleanup & Polish
 - **Lavender Town Nature Guru Leaf Payment, Dialogue & Facing (`maps/LavenderNameRater.asm`)**:
   - Updated the **Nature Guru** to require **1 Gold Leaf** or **1 Silver Leaf** per nature adjustment via a payment selection menu (matching the Move Reminder's collector item pattern and consuming the chosen leaf only after a valid Pokémon's nature is updated).
@@ -30,12 +47,12 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 - **Battle HUD EXP Bar Refresh (`engine/battle/core.asm`)**:
   - Added `callfar UpdatePlayerHUD` before `AnimateExpBar` in `GiveExperiencePoints` so the battle EXP bar redraws cleanly when gaining experience.
 - **4-Page Pokémon Summary Screen Redesign (`Pink` → `Green` → `Blue` → `Teal`) (`engine/pokemon/stats_screen.asm`, `constants/pokemon_data_constants.asm`, `gfx/stats/stats.pal`, `gfx/stats/pages.pal`, `engine/gfx/cgb_layouts.asm`)**:
-  - Added a 4th summary screen page (styled in seafoam/mint teal `RGB 20, 31, 29` with matching 4-square tab indicators) and reorganized the Blue and Teal page layouts [0.1.23]:
-    - **Blue Page (`BLUE_PAGE`)**: Displays current calculated stats (`HP`, `ATTACK`, `DEFENCE`, `SP.ATK`, `SP.DEF`, `SPEED`), all **6 IVs (`0–31`)**, all **6 EVs (`0–255`)**, and **Hidden Power (`HIDDEN POWER:`)** with its **4-tile colored type badge** along row 17 [0.1.23].
-    - **4th Page (`ORANGE_PAGE` / Teal)**: Displays `IDNo.` and `OT/` (with Original Trainer gender icon) on the top row, **`HAPPINESS: ###/255`**, and **`NATURE: <NAME>`** with its active stat modifiers (**`+<STAT> -<STAT>`** or **`NEUTRAL`**) directly underneath [0.1.23].
+  - Added a 4th summary screen page (styled in seafoam/mint teal `RGB 20, 31, 29` with matching 4-square tab indicators) and reorganized the Blue and Teal page layouts:
+    - **Blue Page (`BLUE_PAGE`)**: Displays current calculated stats (`HP`, `ATTACK`, `DEFENCE`, `SP.ATK`, `SP.DEF`, `SPEED`), all **6 IVs (`0–31`)**, all **6 EVs (`0–255`)**, and **Hidden Power (`HIDDEN POWER:`)** with its **4-tile colored type badge** along row 17.
+    - **4th Page (`ORANGE_PAGE` / Teal)**: Displays `IDNo.` and `OT/` (with Original Trainer gender icon) on the top row, **`HAPPINESS: ###/255`**, and **`NATURE: <NAME>`** with its active stat modifiers (**`+<STAT> -<STAT>`** or **`NEUTRAL`**) directly underneath.
   - Boosted contrast for the female (**`♀`**) and male (**`♂`**) gender icons (`RGB 28, 02, 04` crimson and `RGB 03, 10, 30` royal blue) and matched CGB tile attributes across both the top header and the OT line without palette bleed-through onto other pages.
-  - Added a **pink heart icon (`♥`)** at `(19, 2)` in the upper header across all 4 summary tabs whenever a Pokémon's friendship reaches **`220` or higher** (indicating friendship evolution readiness) [0.1.23].
-  - Fixed Bill's PC Box summary screen OT name corruption when flipping between the Blue and 4th pages (`wTextDecimalByte` instead of `wBufferMonOT` in `.PrintIVByte`) and prevented CGB attribute bleed across tab switches [0.1.23].
+  - Added a **pink heart icon (`♥`)** at `(19, 2)` in the upper header across all 4 summary tabs whenever a Pokémon's friendship reaches **`220` or higher** (indicating friendship evolution readiness).
+  - Fixed Bill's PC Box summary screen OT name corruption when flipping between the Blue and 4th pages (`wTextDecimalByte` instead of `wBufferMonOT` in `.PrintIVByte`) and prevented CGB attribute bleed across tab switches.
 - **Mr. Psychic Origin & Memory Reader (`maps/MrPsychicsHouse.asm`, `engine/events/poke_seer.asm`, `engine/events/specials.asm`)**:
   - Replaced Mr. Psychic's redundant IV/EV/Hidden Power evaluation menus with `MrPsychicMemoryReader`, allowing him to peer into any party Pokémon's past memories and reveal **where, when (`MORNING`/`DAY`/`NIGHT`), and at what level** it was met (handling caught, traded, hatched, and event Pokémon cleanly while keeping the Cianwood Seer intact).
 - **Lucky Egg 1.5x EXP Fix (`engine/battle/core.asm`)**:

@@ -42,6 +42,7 @@ TrainerCoupleTimAndSue_Sue:
 	opentext
 	writetext CoupleTimAndSueAfterBattleText
 	waitbutton
+	;clearevent EVENT_BEAT_COUPLE_TIMANDSUE
 	closetext
 	end
 

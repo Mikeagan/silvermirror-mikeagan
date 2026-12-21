@@ -3,8 +3,8 @@
 ; - 1 to 6 Pokémon:
 ;    * in all cases:              db level, species
 ;    - with TRAINERTYPE_NICKNAME: db "NICKNAME@"
-;    + with TRAINERTYPE_DVS:      db atk|def dv, spd|spc dv
-;    * with TRAINERTYPE_STAT_EXP: dw hp, atk, def, spd, spc
+;    + with TRAINERTYPE_IVS: trainer_ivs hp, atk, def, spd, sp_atk, sp_def, flags
+;    * with TRAINERTYPE_EVS: db hp, atk, def, spd, sp_atk, sp_def
 ;    + with TRAINERTYPE_ITEM:     db item
 ;    + with TRAINERTYPE_MOVES:    db move 1, move 2, move 3, move 4
 ;    (TRAINERTYPE_ITEM_MOVES is just TRAINERTYPE_ITEM | TRAINERTYPE_MOVES)
@@ -229,37 +229,47 @@ PokemonProfGroup:
 
 Rival1Group:
 	; RIVAL1_1_BULBASAUR (OAKS LAB)
-	db "<RIVAL>@", TRAINERTYPE_DVS
-	db  5, BULBASAUR,   $22, $22
+	db "<RIVAL>@", TRAINERTYPE_IVS
+	db  5, BULBASAUR
+	trainer_ivs  4,  4,  4,  4,  4,  4, TRAINER_MALE
 	db -1 ; end
 
 	; RIVAL1_1_CHARMANDER (OAKS LAB)
-	db "<RIVAL>@", TRAINERTYPE_DVS
-	db  5, CHARMANDER,  $22, $22
+	db "<RIVAL>@", TRAINERTYPE_IVS
+	db  5, CHARMANDER
+	trainer_ivs  4,  4,  4,  4,  4,  4, TRAINER_MALE
 	db -1 ; end
 
 	; RIVAL1_1_SQUIRTLE (OAKS LAB)
-	db "<RIVAL>@", TRAINERTYPE_DVS
-	db  5, SQUIRTLE,    $22, $22
+	db "<RIVAL>@", TRAINERTYPE_IVS
+	db  5, SQUIRTLE
+	trainer_ivs  4,  4,  4,  4,  4,  4, TRAINER_MALE
 	db -1 ; end
 
 	; RIVAL1_2_BULBASAUR (ROUTE 22_1)
-	db "<RIVAL>@", TRAINERTYPE_DVS
-	db  9, PIDGEY,      $22, $22
-	db  8, BULBASAUR,   $22, $22
+	db "<RIVAL>@", TRAINERTYPE_IVS
+	db  9, PIDGEY
+	trainer_ivs  4,  4,  4,  4,  4,  4, TRAINER_MALE
+	db  8, BULBASAUR
+	trainer_ivs  4,  4,  4,  4,  4,  4, TRAINER_MALE
 	db -1 ; end
 
 	; RIVAL1_2_CHARMANDER (ROUTE 22_1)
-	db "<RIVAL>@", TRAINERTYPE_DVS
-	db  9, PIDGEY,      $22, $22
-	db  8, CHARMANDER,  $22, $22
+	db "<RIVAL>@", TRAINERTYPE_IVS
+	db  9, PIDGEY
+	trainer_ivs  4,  4,  4,  4,  4,  4, TRAINER_MALE
+	db  8, CHARMANDER
+	trainer_ivs  4,  4,  4,  4,  4,  4, TRAINER_MALE
 	db -1 ; end
 
 	; RIVAL1_2_SQUIRTLE (ROUTE 22_1)
-	db "<RIVAL>@", TRAINERTYPE_DVS
-	db  9, PIDGEY,      $22, $22
-	db  8, SQUIRTLE,    $22, $22
+	db "<RIVAL>@", TRAINERTYPE_IVS
+	db  9, PIDGEY
+	trainer_ivs  4,  4,  4,  4,  4,  4, TRAINER_MALE
+	db  8, SQUIRTLE
+	trainer_ivs  4,  4,  4,  4,  4,  4, TRAINER_MALE
 	db -1 ; end
+
 
 	; RIVAL1_3_BULBASAUR (NUGGET BRIDGE)
 	db "<RIVAL>@", TRAINERTYPE_NORMAL
@@ -1952,9 +1962,13 @@ CooltrainerMGroup:
 	db -1 ; end
 
 	; COOLTRAINERM, MIKE (VICTORY ROAD 2F)tamer ;44
-	db "MIKE@", TRAINERTYPE_DVS | TRAINERTYPE_MOVES
-	db 42, GEODUDE,     ATKDEFDV_SHINY, SPDSPCDV_SHINY, DEFENSE_CURL, HARDEN, ROCK_TOMB, MAGNITUDE
-	db 44, GRAVELER,    $d8, $c8,                       DEFENSE_CURL, HARDEN, ROLLOUT, EARTHQUAKE
+	db "MIKE@", TRAINERTYPE_IVS | TRAINERTYPE_MOVES
+	db 42, GEODUDE
+	trainer_ivs  0, 31, 20, 20, 20, 20, TRAINER_MALE | TRAINER_SHINY
+	db DEFENSE_CURL, HARDEN, ROCK_TOMB, MAGNITUDE
+	db 44, GRAVELER
+	trainer_ivs 19, 27, 16, 24, 16, 16, TRAINER_MALE
+	db DEFENSE_CURL, HARDEN, ROLLOUT, EARTHQUAKE
 	db -1 ; end
 
 	; COOLTRAINERM, LEVI (VICTORY ROAD 3F) ;43
@@ -5236,22 +5250,30 @@ CoupleGroup:
 	; COUPLE, TIMANDSUE1 (ROUTE 6) ;20/16
 	db "TIM & SUE@", TRAINERTYPE_VARIABLE
 	; Classic Mode
-	db TRAINERTYPE_DVS
-	db 20, SQUIRTLE,    $88, $88
-	db 18, RATTATA,     $88, $88
-	db 17, PIKACHU,     $78, $87
+	db TRAINERTYPE_IVS
+	db 20, SQUIRTLE
+	trainer_ivs  0, 16, 16, 16, 16, 16, TRAINER_MALE
+	db 18, RATTATA
+	trainer_ivs  0, 16, 16, 16, 16, 16, TRAINER_MALE
+	db 17, PIKACHU
+	trainer_ivs 19, 15, 16, 16, 15, 15, TRAINER_FEMALE
 	db $fe ; delimiter
 	; Gen2 Mode
-	db TRAINERTYPE_DVS
-	db 20, SQUIRTLE,    $88, $88
-	db 18, SENTRET,     $78, $87
-	db 17, PIKACHU,     $78, $87
+	db TRAINERTYPE_IVS
+	db 20, SQUIRTLE
+	trainer_ivs  0, 16, 16, 16, 16, 16, TRAINER_MALE
+	db 18, SENTRET
+	trainer_ivs 19, 15, 16, 16, 15, 15, TRAINER_FEMALE
+	db 17, PIKACHU
+	trainer_ivs 19, 15, 16, 16, 15, 15, TRAINER_FEMALE
 	db -1 ; end
 
 	; COUPLE, VICANDTARA (SSANNE REMATCH)
-	db "VIC & TARA@", TRAINERTYPE_DVS
-	db PLAYER_LEVEL - 4, POLITOED,    $78, $87
-	db PLAYER_LEVEL - 3, SLOWKING,    $88, $88
+	db "VIC & TARA@", TRAINERTYPE_IVS
+	db PLAYER_LEVEL - 4, POLITOED
+	trainer_ivs 19, 15, 16, 16, 15, 15, TRAINER_FEMALE
+	db PLAYER_LEVEL - 3, SLOWKING
+	trainer_ivs  0, 16, 16, 16, 16, 16, TRAINER_MALE
 	db -1 ; end
 
 ; johto
@@ -5268,12 +5290,21 @@ CoupleGroup:
 	db -1 ; end
 
 	; COUPLE, MOEANDLULU (ROUTE 35) ;
-	db "MOE & LULU@", TRAINERTYPE_DVS | TRAINERTYPE_MOVES
-	db 32, PIKACHU,     $88, $88,  THUNDERSHOCK, LEER, THUNDER_WAVE, QUICK_ATTACK
-	db 32, MARILL,      $78, $87,  DEFENSE_CURL, WATER_GUN, ROLLOUT, RAIN_DANCE
-	db 36, RAICHU,      $88, $88,  QUICK_ATTACK, AGILITY, THUNDERBOLT, THUNDER
-	db 36, AZUMARILL,   $78, $87,  ROLLOUT, BUBBLEBEAM, DOUBLE_EDGE, MUD_SLAP
+	db "MOE & LULU@", TRAINERTYPE_IVS | TRAINERTYPE_MOVES
+	db 32, PIKACHU
+	trainer_ivs  0, 16, 16, 16, 16, 16, TRAINER_MALE
+	db THUNDERSHOCK, LEER, THUNDER_WAVE, QUICK_ATTACK
+	db 32, MARILL
+	trainer_ivs 19, 15, 16, 16, 15, 15, TRAINER_FEMALE
+	db DEFENSE_CURL, WATER_GUN, ROLLOUT, RAIN_DANCE
+	db 36, RAICHU
+	trainer_ivs  0, 16, 16, 16, 16, 16, TRAINER_MALE
+	db QUICK_ATTACK, AGILITY, THUNDERBOLT, THUNDER
+	db 36, AZUMARILL
+	trainer_ivs 19, 15, 16, 16, 15, 15, TRAINER_FEMALE
+	db ROLLOUT, BUBBLEBEAM, DOUBLE_EDGE, MUD_SLAP
 	db -1 ; end
+
 
 ; rematch
 ;	; COUPLE, TIMANDSUE_2 (ROUTE 6) ;unconditional
@@ -5323,24 +5354,32 @@ CoupleGroup:
 
 CoolDuoGroup:
 	; COOL_DUO, ZACANDJEN (SSANNE REMATCH)
-	db "ZAC & JEN@", TRAINERTYPE_DVS
-	db PLAYER_LEVEL - 2, DRAGONITE,   $78, $87
-	db PLAYER_LEVEL - 3, TYRANITAR,   $88, $88
+	db "ZAC & JEN@", TRAINERTYPE_IVS
+	db PLAYER_LEVEL - 2, DRAGONITE
+	trainer_ivs 19, 15, 16, 16, 15, 15, TRAINER_FEMALE
+	db PLAYER_LEVEL - 3, TYRANITAR
+	trainer_ivs  0, 16, 16, 16, 16, 16, TRAINER_MALE
 	db -1 ; end
 
 ; johto
 	; COOL_DUO, THOMANDKAE (ROUTE 46) ;
-	db "THOM & KAE@", TRAINERTYPE_DVS
-	db 42, PONYTA,      $78, $87
-	db 45, PRIMEAPE,    $88, $88
-	db 43, RAPIDASH,    $78, $87
+	db "THOM & KAE@", TRAINERTYPE_IVS
+	db 42, PONYTA
+	trainer_ivs 19, 15, 16, 16, 15, 15, TRAINER_FEMALE
+	db 45, PRIMEAPE
+	trainer_ivs  0, 16, 16, 16, 16, 16, TRAINER_MALE
+	db 43, RAPIDASH
+	trainer_ivs 19, 15, 16, 16, 15, 15, TRAINER_FEMALE
 	db -1 ; end
 
 	; COOL_DUO, ELANANDIDA (SSAQUA REMATCH)
-	db "ELAN & IDA@", TRAINERTYPE_DVS
-	db PLAYER_LEVEL - 2, GLISCOR,      $88, $88
-	db PLAYER_LEVEL - 3, YANMEGA,      $78, $87
+	db "ELAN & IDA@", TRAINERTYPE_IVS
+	db PLAYER_LEVEL - 2, GLISCOR
+	trainer_ivs  0, 16, 16, 16, 16, 16, TRAINER_MALE
+	db PLAYER_LEVEL - 3, YANMEGA
+	trainer_ivs 19, 15, 16, 16, 15, 15, TRAINER_FEMALE
 	db -1 ; end
+
 
 RedGroup:
 	; RED, RED1 ;(replaced by copy of player's party)
