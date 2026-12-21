@@ -132,7 +132,8 @@ A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 
 
 ---
 
-## Beta TesterS
+## Beta Testers
 - **Joshua Mendoza**: Playtesting and bug reporting.
+
 
 

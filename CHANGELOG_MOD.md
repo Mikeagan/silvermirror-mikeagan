@@ -15,14 +15,12 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
   - Added all 5 previously Mystery-Gift-exclusive dolls (**`DECO_SURF_PIKACHU_DOLL`**, **`DECO_WEEDLE_DOLL`**, **`DECO_UNOWN_DOLL`**, **`DECO_TENTACOOL_DOLL`**, and **`DECO_BIG_ONIX_DOLL`**) to `MomItems_2` in `data/items/mom_phone.asm` so players can obtain every doll through Mom's savings calls without needing Mystery Gift.
   - Re-enabled **`DECO_BIG_ONIX_DOLL`** in `FindOwnedBigDolls` (`engine/overworld/decorations.asm`) so it can be selected and placed from the bedroom PC alongside Big Snorlax and Big Lapras.
 - **Trainer Battle WRAM Union Overflow & Legacy DV Conversion Fix (`ram/wram.asm`)**:
-  - Resolved a battle transition freeze when fighting trainers with custom IVs/moves (such as **CooltrainerM Mike** on Victory Road 2F) by keeping `wBattle` within the 480-byte "Miscellaneous" WRAM0 union (`assert wBattleEnd - wBattle <= 480`) and expanding the `wTempTrainer` union offset (`ds 78`) in "Miscellaneous WRAM 1" so `wBufferMon` no longer overwrites trainer battle pointers.
+  - Resolved a battle transition freeze when fighting trainers with custom IVs/moves (such as **CooltrainerM Mike** on Victory Road 2F) by keeping `wBattle` within the 480-byte `"Miscellaneous"` WRAM0 union (`assert wBattleEnd - wBattle <= 480`) and expanding the `wTempTrainer` union offset (`ds 78`) in `"Miscellaneous WRAM 1"` so `wBufferMon` no longer overwrites trainer battle pointers.
 - **`YoungsterGroup` Trainer Constant Alignment (`constants/trainer_constants.asm`)**:
   - Commented out unused `const IAN_3` under `YOUNGSTER` so `IAN_0` and `JOEY_0` align 1:1 with their party definitions in `YoungsterGroup` (`data/trainers/parties.asm`) without spilling into `SchoolboyGroup`.
 - **Player's Bedroom (`PlayersHouse2F`) Layout & Doll Palette Fix (`maps/PlayersHouse2F.asm`, `maps/PlayersHouse2F.blk`, `engine/gfx/color.asm`)**:
   - Repositioned the bedroom **Poster** to `(4, 0)` and **Big Doll** to `(5, 1)` along the top wall so neither disappears behind the bottom dialogue textbox when interacted with.
   - Assigned left-table ornaments (`DOLL_1`) to `PAL_OW_PURPLE` (mirroring `PAL_OW_BLUE` in `.DollPalettes`) so placing small dolls no longer overwrites `PAL_OW_BLUE` on Big Snorlax or Big Lapras.
-
-### Cleanup & Polish
 - **Lavender Town Nature Guru Leaf Payment, Dialogue & Facing (`maps/LavenderNameRater.asm`)**:
   - Updated the **Nature Guru** to require **1 Gold Leaf** or **1 Silver Leaf** per nature adjustment via a payment selection menu (matching the Move Reminder's collector item pattern and consuming the chosen leaf only after a valid Pokémon's nature is updated).
   - Updated her intro dialogue to clarify that picking the **same stat twice** sets a **neutral nature** (`Hardy`, `Docile`, `Serious`, `Bashful`, or `Quirky`), and set her default overworld sprite facing downward (`SPRITEMOVEDATA_STANDING_DOWN`) to match the Name Rater.
