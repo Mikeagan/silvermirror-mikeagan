@@ -615,6 +615,7 @@ wSomeoneIsRampaging:: db
 wPlayerJustGotFrozen:: db
 wEnemyJustGotFrozen:: db
 wBattleEnd::
+	assert wBattleEnd - wBattle <= 480
 
 
 SECTION UNION "Miscellaneous", WRAM0
@@ -1924,7 +1925,7 @@ wLuckyNumberDigitsBuffer:: ds 5
 
 wMonOrItemNameBuffer:: ds NAME_LENGTH
 	ds NAME_LENGTH
-
+wBufferMonEnd::
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
 
@@ -2195,7 +2196,7 @@ SECTION UNION "Miscellaneous WRAM 1", WRAMX
 
 ; Every previous SECTION UNION takes up 60 or fewer bytes,
 ; except the initial "mon buffer" one.
-	ds 60
+	ds 78
 
 UNION
 ; trainer data

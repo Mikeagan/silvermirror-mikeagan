@@ -1,21 +1,9 @@
 ; TrainerClassIVs
 ; 4-byte packed IVs + Gender/Shiny flags (matches MON_IVS layout):
-; Byte 0: [Spd IV (5 bits: 7-3)] [Atk IV upper 3 bits (2-0)]
-; Byte 1: [Atk IV lower 2 bits (7-6)] [Def IV (5 bits: 5-1)] [HP IV bit 4 (0)]
-; Byte 2: [HP IV lower 4 bits (7-4)] [SpA IV upper 4 bits (3-0)]
-; Byte 3: [Shiny (bit 7)] [Gender (bit 6: 0=Male, 1=Female)] [SpA IV bit 0 (5)] [SpD IV (5 bits: 4-0)]
-
-MACRO trainer_ivs
-	; usage: trainer_ivs hp, atk, def, spd, spa, spd_def, flags
-	db ((\4) << 3) | ((\2) >> 2)
-	db (((\2) & %11) << 6) | ((\3) << 1) | ((\1) >> 4)
-	db (((\1) & %1111) << 4) | ((\5) >> 1)
-	db (\7) | (((\5) & 1) << 5) | (\6)
-ENDM
-
-DEF TRAINER_MALE   EQU 0
-DEF TRAINER_FEMALE EQU (1 << 6)
-DEF TRAINER_SHINY  EQU (1 << 7)
+; Byte 0: [Atk IV bits 2-0 (7-5)] [HP IV (5 bits: 4-0)]
+; Byte 1: [Spd IV bit 0 (7)] [Def IV (5 bits: 6-2)] [Atk IV bits 4-3 (1-0)]
+; Byte 2: [SpA IV bits 3-0 (7-4)] [Spd IV bits 4-1 (3-0)]
+; Byte 3: [Shiny (bit 7)] [Gender (bit 6: 0=Male, 1=Female)] [SpD IV (5 bits: 5-1)] [SpA IV bit 4 (0)]
 
 TrainerClassIVs:
 ; entries correspond to trainer classes (see constants/trainer_constants.asm)
@@ -37,7 +25,7 @@ TrainerClassIVs:
 	trainer_ivs 17,  19,  17,  17,  17,  17, TRAINER_MALE   ; LT_SURGE
 	trainer_ivs 19,  15,  17,  19,  19,  19, TRAINER_FEMALE ; ERIKA
 	trainer_ivs 17,  19,  17,  23,  17,  17, TRAINER_MALE   ; KOGA
-	trainer_ivs 19,  10,  19,  20,  19,  19, TRAINER_FEMALE ; SABRINA (Hidden Power Bug)
+	trainer_ivs 19,  10,  19,  20,  19,  18, TRAINER_FEMALE ; SABRINA (Hidden Power Bug)
 	trainer_ivs 17,  19,  17,  17,  17,  17, TRAINER_MALE   ; BLAINE
 	trainer_ivs 25,  25,  25,  25,  25,  25, TRAINER_MALE   ; BLUE
 	trainer_ivs 25,  25,  25,  25,  25,  25, TRAINER_MALE   ; GIOVANNI

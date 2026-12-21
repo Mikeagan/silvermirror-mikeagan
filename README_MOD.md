@@ -7,7 +7,7 @@ A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 
 
 ## Modern EVs, 6-Stat IVs, Natures & Decoupled Genetics — Added in Version 37
 - **6 Independent Effort Values (`0–255` per stat, uncapped total)**: Replaced Gen 2 Stat EXP with 6 independent 1-byte EVs (`HP`, `ATK`, `DEF`, `SPEED`, `SP.ATK`, `SP.DEF`) capped at **`255`** per stat with no global total cap, granting `floor((EV + 1) / 4)` for up to **`+64` bonus stat points** per stat at Level 100. Defeated Pokémon award authentic **Gen 3+ EV yields (`1` to `3` total EVs)** in their specific yield stat(s) via a per-species lookup table (doubled when infected with active Pokérus).
-- **6 Independent Individual Values (`0–31` per stat)**: Replaced packed 4-bit DVs with 6 independent 5-bit IVs (`0–31`) packed across 4 bytes without changing party or PC box struct sizes.
+- **6 Independent Individual Values (`0–31` per stat)**: Replaced packed 4-bit DVs with 6 independent 5-bit IVs (`0–31`) packed across 4 bytes without changing party or PC box struct sizes, including native 4-byte trainer class and custom party IV spreads (`TRAINERTYPE_IVS`) with explicit gender and shiny flags.
 - **25 Natures & Personality Byte**: Added full 25-Nature stat modifiers (`+10%` boosted stat / `-10%` hindered stat on non-HP stats) stored in `MON_PERSONALITY` and customizable anytime via the **Nature Guru** in **Lavender Town** for **1 Gold Leaf** or **1 Silver Leaf**.
 - **Decoupled Shiny, Gender, Hidden Power & Unown Forms**:
   - **Shiny (`1 in 256` base / `~1 in 64` swarms)**: Stored independently in bit 7 of `MON_IVS + 3`, raising base shiny odds across wild encounters, gifts, starters, eggs, stationary encounters, and roamers to **1 in 256** (`~1 in 64` on active swarm species) while allowing shiny Pokémon of any gender and any IV spread (including full `31`s).
@@ -42,7 +42,7 @@ A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 
 - **Dual Registered Key Items**: Assign two key items simultaneously from the Pack menu—**Tap `SELECT`** (`TAP.SEL`) to use the primary item, or **Hold `SELECT`** (`HOLD.SEL`) to use the secondary item. Selecting the same slot again unregisters the item.
 - **Upgraded Itemfinder**: When detecting a hidden item nearby, the player automatically turns toward the item's direction (and spins in place twice when standing directly on top of it).
 - **In-Game Version Display & Save Screen Layout**: Displays the current base and mod versions (`S.MIRROR:1.2.2` / `MIKEAGAN:##` on the Main Menu and Save confirmation prompt, and `M.##` on the Title Screen, where `##` is the current mod version), alongside a tightened Save/Continue status box (`PLAYER`, `BADGES`, `#DEX`, `TIME`) and repositioned `YES / NO` window so the overworld sprite and clock remain unobstructed.
-- **4-Page Pokémon Summary Screen (`Pink` | `Green` | `Blue` | `Teal`)**: Added a dedicated 4th summary screen page (styled in mint teal with high-contrast crimson **`♀`** and royal blue **`♂`** gender icons) and reorganized the layout—the **Blue Page** displays current calculated stats (`HP`, `ATTACK`, `DEFENCE`, `SP.ATK`, `SP.DEF`, `SPEED`), all **6 IVs (`0–31`)**, all **6 EVs (`0–255`)**, and **Hidden Power** with a colored type badge, while the **Teal Page** displays **`IDNo.`**, **`OT/`** (with trainer gender), **`HAPPINESS: ###/255`**, and **`NATURE`** alongside its **`+10% / -10%`** stat modifiers (or **`NEUTRAL`**) [0.1.24]. A **pink heart icon (`♥`)** appears next to the Pokémon's nickname across all 4 tabs once friendship reaches **`220+`** (ready for friendship evolution) [0.1.24].
+- **4-Page Pokémon Summary Screen (`Pink` | `Green` | `Blue` | `Teal`)**: Added a dedicated 4th summary screen page (styled in mint teal with high-contrast crimson **`♀`** and royal blue **`♂`** gender icons) and reorganized the layout—the **Blue Page** displays current calculated stats (`HP`, `ATTACK`, `DEFENCE`, `SP.ATK`, `SP.DEF`, `SPEED`), all **6 IVs (`0–31`)**, all **6 EVs (`0–255`)**, and **Hidden Power** with a colored type badge, while the **Teal Page** displays **`IDNo.`**, **`OT/`** (with trainer gender), **`HAPPINESS: ###/255`**, and **`NATURE`** alongside its **`+10% / -10%`** stat modifiers (or **`NEUTRAL`**). A **pink heart icon (`♥`)** appears next to the Pokémon's nickname across all 4 tabs once friendship reaches **`220+`** (ready for friendship evolution).
 - **Full 50-Contact Pokégear Phone**: Expanded Pokégear storage capacity to **50** phone numbers so every contact in the game can be registered without deleting existing entries.
 - **5x Berry & Apricorn Yields**: Increased fruit/apricorn tree harvests across Johto and Kanto to **5** items per tree.
 - **Pokémon Center Healing**: The player automatically turns downward away from Nurse Joy after healing.
@@ -132,7 +132,8 @@ A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 
 
 ---
 
-## Beta TesterS
+## Beta Testers
 - **Joshua Mendoza**: Playtesting and bug reporting.
+
 
 

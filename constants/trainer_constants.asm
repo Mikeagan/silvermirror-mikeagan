@@ -267,7 +267,7 @@ DEF KRIS EQU __trainer_class__
 	const BRADY
 ; rematch
 	const IAN_2
-	const IAN_3
+	;const IAN_3
 	const IAN_0
 	const JOEY_0
 

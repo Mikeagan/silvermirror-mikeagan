@@ -1631,12 +1631,14 @@ RandomPhoneMon:
 ; All trainers use 2 bytes for level and species
 	ld c, 2
 
-; TRAINERTYPE_DVS uses 2 more bytes
-	bit TRAINERTYPE_DVS_F, b
-	jr z, .no_dvs
+; TRAINERTYPE_IVS uses 4 more bytes
+	bit TRAINERTYPE_IVS_F, b
+	jr z, .no_ivs
 	inc c
 	inc c
-.no_dvs
+	inc c
+	inc c
+.no_ivs
 
 ; TRAINERTYPE_ITEM uses 1 more byte
 	bit TRAINERTYPE_ITEM_F, b

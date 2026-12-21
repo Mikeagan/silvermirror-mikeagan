@@ -1,3 +1,16 @@
+DEF TRAINER_MALE   EQU 0
+DEF TRAINER_FEMALE EQU (1 << 6)
+DEF TRAINER_SHINY  EQU (1 << 7)
+
+MACRO trainer_ivs
+	; usage: trainer_ivs hp, atk, def, spd, spa, spd_def, flags
+	db (((\2) & %111) << 5) | (\1)
+	db (((\4) & 1) << 7) | ((\3) << 2) | ((\2) >> 3)
+	db (((\5) & %1111) << 4) | ((\4) >> 1)
+	db (\7) | ((\6) << 1) | ((\5) >> 4)
+ENDM
+
+
 ; TrainerClassAttributes struct members (see data/trainers/attributes.asm)
 rsreset
 DEF TRNATTR_ITEM1           rb ; 0
@@ -43,8 +56,9 @@ DEF CONTEXT_USE        EQU 1 << CONTEXT_USE_F
 	const_def
 	const TRAINERTYPE_MOVES_F    ; 0
 	const TRAINERTYPE_ITEM_F     ; 1
-	const TRAINERTYPE_VARIABLE_F ; 3
-	const TRAINERTYPE_DVS_F
+	const TRAINERTYPE_VARIABLE_F ; 2 (was 3 if const_skip was removed)
+	const TRAINERTYPE_IVS_F      ; 3
+	;const TRAINERTYPE_EVS_F     ; 4
 
 ; Trainer party types (see data/trainers/parties.asm)
 DEF TRAINERTYPE_NORMAL     EQU 0
@@ -52,6 +66,7 @@ DEF TRAINERTYPE_MOVES      EQU 1 << TRAINERTYPE_MOVES_F
 DEF TRAINERTYPE_ITEM       EQU 1 << TRAINERTYPE_ITEM_F
 DEF TRAINERTYPE_ITEM_MOVES EQU TRAINERTYPE_MOVES | TRAINERTYPE_ITEM
 DEF TRAINERTYPE_VARIABLE   EQU 1 << TRAINERTYPE_VARIABLE_F
-DEF TRAINERTYPE_DVS        EQU 1 << TRAINERTYPE_DVS_F
+DEF TRAINERTYPE_IVS        EQU 1 << TRAINERTYPE_IVS_F
+;DEF TRAINERTYPE_EVS        EQU 1 << TRAINERTYPE_EVS_F
 
 DEF PERFECT_DV EQU $11 ; treated as $FF in enemy party data
