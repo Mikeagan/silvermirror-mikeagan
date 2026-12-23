@@ -17,8 +17,9 @@ DEF NUM_PAGE1_OPTIONS EQU const_value ; 9
 	const OPT_EXP_BOOST     ; $81
 	const OPT_GEN2_EVOS     ; $82
 	const OPT_FAST_HATCH    ; $83
-	const OPT_PAGE2_CANCEL  ; $84
-DEF NUM_PAGE2_ITEMS EQU 5
+	const OPT_NICKNAMES     ; $84
+	const OPT_PAGE2_CANCEL  ; $85
+DEF NUM_PAGE2_ITEMS EQU 6
 
 _Option:
 	call ClearJoypad
@@ -115,6 +116,12 @@ Options_DrawPage:
 	ldh [hJoyLast], a
 	call Options_FastHatch
 
+	ld a, OPT_NICKNAMES
+	ld [wJumptableIndex], a
+	xor a
+	ldh [hJoyLast], a
+	call Options_Nicknames
+
 	ld a, OPT_PAGE2_PREV ; start cursor at row 1: PAGE 2/2 (PREV)
 	ld [wJumptableIndex], a
 
@@ -150,8 +157,8 @@ StringOptionsPage2:
 	db "        :<LF>"
 	db "Fast Hatch<LF>"
 	db "        :<LF>"
-	db "<LF>"
-	db "<LF>"
+	db "Nicknames<LF>"
+	db "        :<LF>"
 	db "<LF>"
 	db "<LF>"
 	db "<LF>"
@@ -197,6 +204,7 @@ GetOptionPointer:
 	dw Options_ExpBoost
 	dw Options_Gen2Evos
 	dw Options_FastHatch
+	dw Options_Nicknames
 	dw Options_Cancel
 
 Options_NextPage:
@@ -265,7 +273,7 @@ Options_TextSpeed:
 .Save:
 	ld b, a
 	ld a, [wOptions]
-	and $f0
+	and ~TEXT_DELAY_MASK
 	or b
 	ld [wOptions], a
 
@@ -771,6 +779,45 @@ Options_FastHatch:
 
 .Display:
 	hlcoord 11, 7 ; Page 2 row 7
+	call PlaceString
+	and a
+	ret
+
+.On:  db "ON @"
+.Off: db "OFF@"
+
+Options_Nicknames:
+	ld hl, wOptions
+	ldh a, [hJoyPressed]
+	bit D_LEFT_F, a
+	jr nz, .LeftPressed
+	bit D_RIGHT_F, a
+	jr z, .NonePressed
+	bit NO_NICKNAMES_OPT, [hl]
+	jr nz, .ToggleOn
+	jr .ToggleOff
+
+.LeftPressed:
+	bit NO_NICKNAMES_OPT, [hl]
+	jr z, .ToggleOff
+	jr .ToggleOn
+
+.NonePressed:
+	bit NO_NICKNAMES_OPT, [hl]
+	jr nz, .ToggleOff
+	jr .ToggleOn
+
+.ToggleOn:
+	res NO_NICKNAMES_OPT, [hl] ; Bit 3 = 0 when ON (ask for nicknames)
+	ld de, .On
+	jr .Display
+
+.ToggleOff:
+	set NO_NICKNAMES_OPT, [hl] ; Bit 3 = 1 when OFF (skip nicknames)
+	ld de, .Off
+
+.Display:
+	hlcoord 11, 9 ; Page 2 row 9
 	call PlaceString
 	and a
 	ret

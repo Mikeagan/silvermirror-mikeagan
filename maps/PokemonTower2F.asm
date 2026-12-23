@@ -41,7 +41,7 @@ PokemonTower2FRivalScript:
 	sjump .FinishRival
 .RivalCharmander
 	loadtrainer RIVAL2, RIVAL2_2_CHARMANDER
-	loadmem VAR_BATTLETYPE, BATTLETYPE_CANLOSE
+	loadvar VAR_BATTLETYPE, BATTLETYPE_CANLOSE
 	startbattle
 	reloadmapafterbattle
 	sjump .FinishRival

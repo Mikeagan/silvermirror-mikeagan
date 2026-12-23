@@ -1,5 +1,5 @@
 # Pokémon Silver Mirror — Custom Mod (Mikeagan)
-**Base Version:** SM 1.2.2 | **Mod Version:** 38
+**Base Version:** SM 1.2.2 | **Mod Version:** 39
 
 A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 6-stat IVs (`0–31`), 25 Natures, decoupled Shiny/Gender/Hidden Power/Unown genetics, a 6-tabbed Legacy Pokédex encyclopedia, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
 
@@ -36,7 +36,7 @@ A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 
 
 ## Quality of Life & Controls
 - **Opponents EVs (`NORMAL` | `MODERATE` | `HARD`)**: Renamed the Options Menu `DIFFICULTY CURVE` setting to **`OPPONENTS EVS`** with **`NORMAL`**, **`MODERATE`**, and **`HARD`** labels—**`NORMAL`** keeps vanilla opponent behavior (**`0` EVs** across all stats), **`MODERATE`** grants opponents **`10 × Badges`** EVs per stat (up to **`80`** at 8 badges / **`160`** at 16 badges), and **`HARD`** grants **`15 × Badges`** EVs per stat (up to **`120`** at 8 badges / **`240`** at 16 badges).
-- **2-Page Options Menu (`Early Gen 2 Evos`, `EXP Boost`, & `Fast Hatch`)**: Expanded the Options screen to two pages with the **`PAGE 1/2 (NEXT)`** / **`PAGE 2/2 (PREV)`** switcher on the top row, featuring **`EXP Boost`** (`ON` / `OFF`, granting **+50% (`1.5x`)** battle experience points), **`Early Gen 2 Evos`** (`ON` / `OFF`, automatically locked as `(GEN 2 MODE):ON` or `(POST-E4):ON` once unlocked), and **`Fast Hatch`** (`ON` / `OFF`, reducing egg hatch time to a single 256-step cycle when enabled).
+- **2-Page Options Menu (`Early Gen 2 Evos`, `EXP Boost`, `Fast Hatch`, & `Nicknames`)**: Expanded the Options screen to two pages with the **`PAGE 1/2 (NEXT)`** / **`PAGE 2/2 (PREV)`** switcher on the top row, featuring **`EXP Boost`** (`ON` / `OFF`, granting **+50% (`1.5x`)** battle experience points), **`Early Gen 2 Evos`** (`ON` / `OFF`, automatically locked as `(GEN 2 MODE):ON` or `(POST-E4):ON` once unlocked), **`Fast Hatch`** (`ON` / `OFF`, reducing egg hatch time to a single 256-step cycle when enabled), and **`Nicknames`** (`ON` / `OFF`, automatically skipping nickname prompts when catching, receiving, or hatching Pokémon when set to `OFF`).
 - **Save Format Version Marker (`wSaveFormatVersion`)**: Embedded a save version marker inside `wOptions2` padding (`SAVE_FORMAT_V36_LEGACY` = `1`, `SAVE_FORMAT_MODERN_STATS` = `2`) to automatically migrate Version 36 saves into Version 37's modern EV/IV format on load.
 - **Per-Form Wild Unown Captured Indicator**: During wild **Unown** encounters, the enemy HUD captured Poké Ball icon checks `wUnownDex` for that specific Unown letter (`A`–`Z`) rather than species-wide capture status, showing at a glance whether that form has already been caught.
 - **Dual Registered Key Items**: Assign two key items simultaneously from the Pack menu—**Tap `SELECT`** (`TAP.SEL`) to use the primary item, or **Hold `SELECT`** (`HOLD.SEL`) to use the secondary item. Selecting the same slot again unregisters the item.
