@@ -786,6 +786,8 @@ TextCommand_NAMETAG::
 	pop hl
 	push af
 ; print nametag
+	ld b, h
+	ld c, l
 	call PlaceString
 ; restore text delay setting
 	pop af

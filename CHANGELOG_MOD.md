@@ -4,6 +4,17 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
+## Version 39 (Silver Mirror v1.2.2) - December 23, 2026
+- **Page 2 Options Menu `Nicknames` Toggle (`constants/wram_constants.asm`, `engine/menus/options_menu.asm`, `engine/pokemon/caught_data.asm`, `engine/pokemon/breeding.asm`)**:
+  - Added a **`Nicknames` (`ON` / `OFF`)** option (`NO_NICKNAMES_OPT` on bit 3 of `wOptions`, defaulting to `ON`) to **Page 2** of the Options menu (`Options_Nicknames`), allowing players to skip nickname prompts when catching wild Pokémon, receiving gift Pokémon, winning Bug-Catching Contest entries, or hatching Eggs.
+  - Updated `Options_TextSpeed` to mask with `~TEXT_DELAY_MASK` (`$f8`) instead of `$f0` so changing Text Speed preserves bit 3 (`NO_NICKNAMES_OPT`).
+- **Oak's Lab & Pokémon Tower 2F Rival Battle Crash Fixes (`maps/OaksLab.asm`, `maps/PokemonTower2F.asm`, `home/text.asm`, `ram/wram.asm`)**:
+  - Replaced `loadmem VAR_BATTLETYPE, BATTLETYPE_CANLOSE` with **`loadvar VAR_BATTLETYPE, BATTLETYPE_CANLOSE`** in `maps/OaksLab.asm` and `maps/PokemonTower2F.asm` so `wBattleType` is set properly instead of writing to ROM address `$0003`.
+  - Initialized `bc` from `hl` (`ld b, h` / `ld c, l`) before calling `PlaceString` inside **`TextCommand_NAMETAG`** (`home/text.asm`) so `<RIVAL>` and other `print_name` control codes inside `ntag` banners no longer reset `hl` to ROM0 (`$00xx`).
+  - Increased the `SECTION UNION "Miscellaneous WRAM 1"` offset in `ram/wram.asm` from `ds 78` to **`ds 94`**, placing `wWinTextPointer` (`01:d069`) and `wLossTextPointer` (`01:d06b`) cleanly past `wBufferMonEnd` (`01:d066`) so mid-battle level-ups (`CopyMonToTempMon`) no longer overwrite post-battle text pointers.
+
+---
+
 ## Version 38 (Silver Mirror v1.2.2) - December 21, 2026
 - **Native 4-Byte Trainer IVs & Gender/Shiny Flags (`data/trainers/ivs.asm`, `data/trainers/parties.asm`, `engine/battle/read_trainer_ivs.asm`, `engine/battle/read_trainer_party.asm`, `constants/trainer_data_constants.asm`, `engine/overworld/wildmons.asm`, `main.asm`)**:
   - Replaced legacy 2-byte `TrainerClassDVs` (`data/trainers/dvs.asm`) and `ConvertLegacyDVsToIVs` (`engine/battle/read_trainer_dvs.asm`) with native 4-byte **`TrainerClassIVs`** (`data/trainers/ivs.asm`) and **`GetTrainerIVsAndPersonality`** (`engine/battle/read_trainer_ivs.asm`), defining exact 6-stat IVs (`0–31`) alongside explicit **`TRAINER_MALE`**, **`TRAINER_FEMALE`**, and **`TRAINER_SHINY`** flags across all 75 trainer classes (including Sabrina's **Hidden Power Bug** IV spread) and freeing ~120 bytes in `ROMX bank #9`.

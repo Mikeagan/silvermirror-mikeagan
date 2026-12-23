@@ -147,6 +147,10 @@ CheckPartyFullAfterContest:
 	ret
 
 GiveANickname_YesNo:
+	ld a, [wOptions]
+	bit NO_NICKNAMES_OPT, a
+	scf
+	ret nz
 	ld hl, CaughtAskNicknameText
 	call PrintText
 	jp YesNoBox

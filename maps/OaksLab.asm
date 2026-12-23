@@ -399,19 +399,19 @@ OaksLabRivalBattleStart:
 	checkevent EVENT_GOT_BULBASAUR_FROM_OAK
 	iftrue .RivalCharmander
 	loadtrainer RIVAL1, RIVAL1_1_SQUIRTLE
-	loadmem VAR_BATTLETYPE, BATTLETYPE_CANLOSE
+	loadvar VAR_BATTLETYPE, BATTLETYPE_CANLOSE
 	startbattle
 	reloadmap
 	sjump .FinishRival
 .RivalBulbasaur:
 	loadtrainer RIVAL1, RIVAL1_1_BULBASAUR
-	loadmem VAR_BATTLETYPE, BATTLETYPE_CANLOSE
+	loadvar VAR_BATTLETYPE, BATTLETYPE_CANLOSE
 	startbattle
 	reloadmap
 	sjump .FinishRival
 .RivalCharmander:
 	loadtrainer RIVAL1, RIVAL1_1_CHARMANDER
-	loadmem VAR_BATTLETYPE, BATTLETYPE_CANLOSE
+	loadvar VAR_BATTLETYPE, BATTLETYPE_CANLOSE
 	startbattle
 	reloadmap
 	sjump .FinishRival
@@ -2439,20 +2439,20 @@ OakScript_2:
 	iftrue .OakBlastoise
 ;OakVenusaur:
 	loadtrainer POKEMON_PROF, OAK_T_VENUSAUR
-	loadmem VAR_BATTLETYPE, BATTLETYPE_CANLOSE
+	loadvar VAR_BATTLETYPE, BATTLETYPE_CANLOSE
 	startbattle
 	reloadmapafterbattle
 	sjump .FinishOaksLabOak
 .OakCharizard:
 	loadtrainer POKEMON_PROF, OAK_T_CHARIZARD
-	loadmem VAR_BATTLETYPE, BATTLETYPE_CANLOSE
+	loadvar VAR_BATTLETYPE, BATTLETYPE_CANLOSE
 	startbattle
 	dontrestartmapmusic
 	reloadmap ;reloadmapafterbattle
 	sjump .FinishOaksLabOak
 .OakBlastoise:
 	loadtrainer POKEMON_PROF, OAK_T_BLASTOISE
-	loadmem VAR_BATTLETYPE, BATTLETYPE_CANLOSE
+	loadvar VAR_BATTLETYPE, BATTLETYPE_CANLOSE
 	startbattle
 	dontrestartmapmusic
 	reloadmap ;reloadmapafterbattle

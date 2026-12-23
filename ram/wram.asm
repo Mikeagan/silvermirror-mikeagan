@@ -2196,7 +2196,7 @@ SECTION UNION "Miscellaneous WRAM 1", WRAMX
 
 ; Every previous SECTION UNION takes up 60 or fewer bytes,
 ; except the initial "mon buffer" one.
-	ds 78
+	ds 94
 
 UNION
 ; trainer data

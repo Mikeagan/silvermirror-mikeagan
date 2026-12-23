@@ -323,6 +323,13 @@ HatchEggs:
 	ld d, h
 	ld e, l
 	push de
+	ld a, [wOptions]
+	bit NO_NICKNAMES_OPT, a
+	jr z, .ask_nickname
+	pop de
+	jr .nonickname
+
+.ask_nickname
 	ld hl, .BreedAskNicknameText
 	call PrintText
 	call YesNoBox
