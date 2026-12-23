@@ -574,6 +574,10 @@ PokeBallEffect:
 	ld [hl], a
 
 .SkipPartyMonFriendBall:
+	ld a, [wOptions]
+	bit NO_NICKNAMES_OPT, a
+	jp nz, .return_from_capture
+
 	ld hl, AskGiveNicknameText
 	call PrintText
 
@@ -643,6 +647,10 @@ PokeBallEffect:
 	ld [wBufferMonHappiness], a
 
 .SkipBoxMonFriendBall:
+	ld a, [wOptions]
+	bit NO_NICKNAMES_OPT, a
+	jr nz, .SkipBoxMonNickname
+
 	ld hl, AskGiveNicknameText
 	call PrintText
 

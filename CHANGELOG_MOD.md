@@ -4,6 +4,13 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
+## Version 40 (Silver Mirror v1.2.2) - December 23, 2026
+- **Wild Capture Nickname Prompt Skip (`engine/items/item_effects.asm`)**:
+  - Added `NO_NICKNAMES_OPT` (`bit NO_NICKNAMES_OPT, [wOptions]`) checks in **`PokeBallEffect`** right before `AskGiveNicknameText` for both **party captures** (`.SkipPartyMonFriendBall` → `.return_from_capture`) and **PC box captures** (`.SkipBoxMonFriendBall` → `.SkipBoxMonNickname`).
+  - Completes full nickname prompt skipping across standard wild encounters and **Safari Zone** (`SAFARI_BALL`) catches when `Nicknames` is set to `OFF` on Page 2 of the Options menu.
+
+---
+
 ## Version 39 (Silver Mirror v1.2.2) - December 23, 2026
 - **Page 2 Options Menu `Nicknames` Toggle (`constants/wram_constants.asm`, `engine/menus/options_menu.asm`, `engine/pokemon/caught_data.asm`, `engine/pokemon/breeding.asm`)**:
   - Added a **`Nicknames` (`ON` / `OFF`)** option (`NO_NICKNAMES_OPT` on bit 3 of `wOptions`, defaulting to `ON`) to **Page 2** of the Options menu (`Options_Nicknames`), allowing players to skip nickname prompts when catching wild Pokémon, receiving gift Pokémon, winning Bug-Catching Contest entries, or hatching Eggs.
