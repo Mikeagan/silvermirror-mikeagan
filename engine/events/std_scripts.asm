@@ -1,3 +1,6 @@
+; Set to 1 to enable daily Mystery Gift reset prompt on the Delivery Man; set to 0 for normal release
+DEF MYSTERY_GIFT_DEBUG EQU 1
+
 MACRO add_stdscript
 \1StdScript::
 	dba \1
@@ -2792,33 +2795,70 @@ BinocularsWideLensScript:
 .End
 	end
 
+CountMysteryGiftQueue:
+	ld a, BANK(sDailyMysteryGiftPartnerIDs)
+	call OpenSRAM
+	ld hl, sDailyMysteryGiftPartnerIDs
+	ld c, 0
+	ld b, 5
+.loop
+	ld a, [hli]
+	and a
+	jr z, .done
+	inc c
+	dec b
+	jr nz, .loop
+.done
+	call CloseSRAM
+	ld a, c
+	ld [wScriptVar], a
+	ld [wStringBuffer3], a
+	ret
+	
 PokecenterDeliveryGuyScript:
 	faceplayer
 	opentext
-	special CheckMysteryGift
-	ifequal $0, .NoGifts
-	writetext .IntroText
+	callasm CountMysteryGiftQueue
+	ifequal 0, .NoGifts
+	ifequal 1, .Gift1
+	ifequal 2, .Gift2
+	ifequal 3, .Gift3
+	ifequal 4, .Gift4
+	writetext .Intro5Text
+	sjump .AskTake
+
+.Gift1:
+	writetext .Intro1Text
+	sjump .AskTake
+
+.Gift2:
+	writetext .Intro2Text
+	sjump .AskTake
+
+.Gift3:
+	writetext .Intro3Text
+	sjump .AskTake
+
+.Gift4:
+	writetext .Intro4Text
+.AskTake:
 	yesorno
 	iffalse .RefusedGift
-.GiveLoop:
 	writetext .HereYouGoText
 	promptbutton
+.GiveLoop:
 	waitsfx
 	special GetMysteryGiftItem
 	iffalse .BagIsFull
 	itemnotify
 	special CheckMysteryGift
-	ifequal $0, .FinishedAllFive
-	writetext .MoreGiftsWaitingText
-	yesorno
-	iftrue .GiveLoop
-	sjump .ComeBackLater
-
-.FinishedAllFive:
+	ifnotequal $0, .GiveLoop
 	writetext .OutroText
 	waitbutton
 	closetext
 	end
+
+
 
 ;FOR DEBUGGING MYSTERY GIFT
 ;.NoGifts:
@@ -2830,15 +2870,18 @@ PokecenterDeliveryGuyScript:
 
 .NoGifts:
 	writetext .NoGiftsText
-;FOR DEBUGGING MYSTERY GIFT
+IF MYSTERY_GIFT_DEBUG
 	promptbutton
 	writetext .DebugResetPromptText
 	yesorno
 	iffalse .DoneNoGifts
-	callasm ResetMysteryGiftLimitForTesting
 	writetext .DebugResetDoneText
+	waitbutton
+	closetext
+	callasm ResetMysteryGiftLimitForTesting
+	end
 .DoneNoGifts:
-;END FOR DEBUGGING MYSTERY GIFT
+ENDC
 	waitbutton
 	closetext
 	end
@@ -2856,10 +2899,34 @@ PokecenterDeliveryGuyScript:
 	closetext
 	end
 
-.IntroText:
+.Intro1Text:
 	text "Welcome! You have"
-	line "a MYSTERY GIFT!"
+	line "1 MYSTERY GIFT!"
 	cont "Want to take it?"
+	done
+
+.Intro2Text:
+	text "Welcome! You have"
+	line "2 MYSTERY GIFTs!"
+	cont "Want to take them?"
+	done
+
+.Intro3Text:
+	text "Welcome! You have"
+	line "3 MYSTERY GIFTs!"
+	cont "Want to take them?"
+	done
+
+.Intro4Text:
+	text "Welcome! You have"
+	line "4 MYSTERY GIFTs!"
+	cont "Want to take them?"
+	done
+
+.Intro5Text:
+	text "Welcome! You have"
+	line "5 MYSTERY GIFTs!"
+	cont "Want to take them?"
 	done
 
 .HereYouGoText:
@@ -2895,15 +2962,27 @@ PokecenterDeliveryGuyScript:
 	line "when you're ready."
 	done
 
-;FOR DEBUGGING MYSTERY GIFT
+IF MYSTERY_GIFT_DEBUG
 .DebugResetPromptText:
 	text "DEBUG: Reset daily"
 	line "MYSTERY GIFT cap?"
 	done
 
 .DebugResetDoneText:
-	text "Daily limit reset!"
-	line "Use MYSTERY GIFT"
-	cont "on the title menu."
+	text "Saving & resetting"
+	line "MYSTERY GIFT cap!"
 	done
-;END FOR DEBUGGING MYSTERY GIFT
+
+ResetMysteryGiftLimitForTesting:
+	farcall SaveGameData
+	ld de, SFX_SAVE
+	call PlaySFX
+	call WaitSFX
+	ld a, BANK(sNumDailyMysteryGiftPartnerIDs)
+	call OpenSRAM
+	xor a
+	ld [sNumDailyMysteryGiftPartnerIDs], a
+	ld [sMysteryGiftUnlocked], a
+	call CloseSRAM
+	jp Reset
+ENDC

@@ -93,6 +93,7 @@ DoMysteryGift:
 	ld [sBackupMysteryGiftItem], a
 	ld a, 5
 	ld [sNumDailyMysteryGiftPartnerIDs], a
+	ld [sMysteryGiftUnlocked], a
 	call CloseSRAM
 
 	ld de, SFX_DEX_FANFARE_50_79

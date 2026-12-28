@@ -194,15 +194,6 @@ GetMysteryGiftItem:
 	text_far _ReceiveItemText
 	text_end
 
-;FOR DEBUGGING MYSTERY GIFT
-ResetMysteryGiftLimitForTesting::
-	ld a, BANK(sNumDailyMysteryGiftPartnerIDs)
-	call OpenSRAM
-	xor a
-	ld [sNumDailyMysteryGiftPartnerIDs], a
-	jp CloseSRAM
-;END FOR DEBUGGING MYSTERY GIFT
-
 BugContestJudging:
 	farcall _BugContestJudging
 	ld a, b
