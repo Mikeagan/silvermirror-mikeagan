@@ -40,7 +40,11 @@ DoMysteryGift:
 	call GetMysteryGiftBank
 	ld a, [sMysteryGiftItem]
 	and a
-	jr nz, .GiftsAlreadyWaiting
+	jp nz, .GiftsAlreadyWaiting
+
+	ld a, [wOptions3]
+	bit UNLIMITED_MG_OPT, a
+	jr nz, .UnlockedFresh
 
 	ld a, [sNumDailyMysteryGiftPartnerIDs]
 	cp -1

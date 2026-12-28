@@ -1,6 +1,3 @@
-; Set to 1 to enable daily Mystery Gift reset prompt on the Delivery Man; set to 0 for normal release
-DEF MYSTERY_GIFT_DEBUG EQU 1
-
 MACRO add_stdscript
 \1StdScript::
 	dba \1
@@ -2858,30 +2855,20 @@ PokecenterDeliveryGuyScript:
 	closetext
 	end
 
-
-
-;FOR DEBUGGING MYSTERY GIFT
-;.NoGifts:
-;	writetext .NoGiftsText
-;	waitbutton
-;	closetext
-;	end
-
-
 .NoGifts:
 	writetext .NoGiftsText
-IF MYSTERY_GIFT_DEBUG
+	callasm CheckUnlimitedMysteryGiftOption
+	iffalse .DoneNoGifts
 	promptbutton
-	writetext .DebugResetPromptText
+	writetext .ResetPromptText
 	yesorno
 	iffalse .DoneNoGifts
-	writetext .DebugResetDoneText
+	writetext .ResetDoneText
 	waitbutton
 	closetext
-	callasm ResetMysteryGiftLimitForTesting
+	callasm ResetMysteryGiftLimit
 	end
 .DoneNoGifts:
-ENDC
 	waitbutton
 	closetext
 	end
@@ -2962,18 +2949,29 @@ ENDC
 	line "when you're ready."
 	done
 
-IF MYSTERY_GIFT_DEBUG
-.DebugResetPromptText:
-	text "DEBUG: Reset daily"
-	line "MYSTERY GIFT cap?"
+.ResetPromptText:
+	text "Reset MYSTERY GIFT"
+	line "cap? This will"
+	cont "save and restart"
+	cont "the game."
 	done
 
-.DebugResetDoneText:
-	text "Saving & resetting"
-	line "MYSTERY GIFT cap!"
+.ResetDoneText:
+	text "Saving game and"
+	line "resetting..."
 	done
 
-ResetMysteryGiftLimitForTesting:
+CheckUnlimitedMysteryGiftOption:
+	ld a, [wOptions3]
+	bit UNLIMITED_MG_OPT, a
+	ld a, 1
+	jr nz, .unlimited
+	xor a
+.unlimited
+	ld [wScriptVar], a
+	ret
+
+ResetMysteryGiftLimit:
 	farcall SaveGameData
 	ld de, SFX_SAVE
 	call PlaySFX
@@ -2985,4 +2983,3 @@ ResetMysteryGiftLimitForTesting:
 	ld [sMysteryGiftUnlocked], a
 	call CloseSRAM
 	jp Reset
-ENDC

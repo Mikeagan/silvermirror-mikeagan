@@ -85,7 +85,8 @@ DEF DIFFICULTY_HARD     EQU %11 ; 3 (HARD: 15x badges)
 
 ; wOptions3::
 	const_def
-	const CHEAP_ITEMS_OPT ; 0
+	const CHEAP_ITEMS_OPT  ; 0
+	const UNLIMITED_MG_OPT ; 1 (0 = ONCE per day, 1 = UNLIMITED)
 	
 ; wWalkingDirection::
 	const_def -1
