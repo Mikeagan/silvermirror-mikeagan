@@ -2826,8 +2826,11 @@ PokecenterDeliveryGuyScript:
 ;	waitbutton
 ;	closetext
 ;	end
+
+
 .NoGifts:
 	writetext .NoGiftsText
+;FOR DEBUGGING MYSTERY GIFT
 	promptbutton
 	writetext .DebugResetPromptText
 	yesorno
@@ -2835,6 +2838,7 @@ PokecenterDeliveryGuyScript:
 	callasm ResetMysteryGiftLimitForTesting
 	writetext .DebugResetDoneText
 .DoneNoGifts:
+;END FOR DEBUGGING MYSTERY GIFT
 	waitbutton
 	closetext
 	end
@@ -2894,7 +2898,7 @@ PokecenterDeliveryGuyScript:
 ;FOR DEBUGGING MYSTERY GIFT
 .DebugResetPromptText:
 	text "DEBUG: Reset daily"
-	line "MYSTERY GIFT limit?"
+	line "MYSTERY GIFT cap?"
 	done
 
 .DebugResetDoneText:
@@ -2902,3 +2906,4 @@ PokecenterDeliveryGuyScript:
 	line "Use MYSTERY GIFT"
 	cont "on the title menu."
 	done
+;END FOR DEBUGGING MYSTERY GIFT

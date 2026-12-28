@@ -29,7 +29,6 @@ DoMysteryGift:
 	call ClearSprites
 	call WaitBGMap
 	call InitMysteryGiftLayout
-	call LoadFontsExtra
 	call EnableLCD
 	call WaitBGMap
 	ld b, SCGB_DIPLOMA
@@ -47,11 +46,14 @@ DoMysteryGift:
 	cp -1
 	jr z, .UnlockedFresh
 	cp 5
-	jr nc, .AlreadyClaimedToday
+	jp nc, .AlreadyClaimedToday
 
 .UnlockedFresh:
-	; Roll 5 random items, save to sDailyMysteryGiftPartnerIDs[0..4], and display each inside the PRESENT box
+	; Display header and roll 5 random items into sDailyMysteryGiftPartnerIDs[0..4]
 	hlcoord 4, 8
+	ld de, .PickUpItemsHeader
+	call PlaceString
+	hlcoord 4, 9
 	ld de, sDailyMysteryGiftPartnerIDs
 	ld c, 5
 .roll_loop
@@ -102,7 +104,39 @@ DoMysteryGift:
 	jr .PrintTextAndExit
 
 .GiftsAlreadyWaiting:
+	hlcoord 4, 8
+	ld de, .PickUpItemsHeader
+	call PlaceString
+	hlcoord 4, 9
+	ld de, sDailyMysteryGiftPartnerIDs
+	ld c, 5
+.show_waiting_loop
+	call GetMysteryGiftBank
+	ld a, [de]
+	and a
+	jr z, .done_showing_waiting
+	inc de
+	push bc
+	push de
+	push hl
+	ld [wNamedObjectIndex], a
+	call GetItemName
+	pop hl
+	push hl
+	ld de, wStringBuffer1
+	call PlaceString
+	pop hl
+	ld bc, SCREEN_WIDTH
+	add hl, bc
+	pop de
+	pop bc
+	dec c
+	jr nz, .show_waiting_loop
+
+.done_showing_waiting
 	call CloseSRAM
+	ld c, 60
+	call DelayFrames
 	ld hl, .GiftsWaitingText
 	jr .PrintTextAndExit
 
@@ -112,8 +146,11 @@ DoMysteryGift:
 
 .PrintTextAndExit:
 	push hl
+	call ClearBGPalettes
+	call DisableLCD
 	call ClearTilemap
 	call LoadFontsExtra
+	call EnableLCD
 	call WaitBGMap
 	ld b, SCGB_DIPLOMA
 	call GetSGBLayout
@@ -161,14 +198,17 @@ DoMysteryGift:
 .GiftsWaitingText:
 	text "You still have"
 	line "MYSTERY GIFTs"
-	cont "waiting to pick up!"
+	cont "waiting for you!"
 	prompt
 
 .AlreadyClaimedTodayText:
 	text "You already got"
 	line "today's gifts!"
-	cont "Come back tomorrow!"
+	cont "Come back later!"
 	prompt
+	
+.PickUpItemsHeader:
+	db "PICK UP:@"
 
 
 ExchangeMysteryGiftData:

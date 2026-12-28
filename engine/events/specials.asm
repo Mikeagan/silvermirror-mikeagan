@@ -201,6 +201,7 @@ ResetMysteryGiftLimitForTesting::
 	xor a
 	ld [sNumDailyMysteryGiftPartnerIDs], a
 	jp CloseSRAM
+;END FOR DEBUGGING MYSTERY GIFT
 
 BugContestJudging:
 	farcall _BugContestJudging
