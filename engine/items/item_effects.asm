@@ -2084,6 +2084,11 @@ RepelEffect:
 	ld b, 100
 
 UseRepel:
+	ld a, [wOptions3]
+	bit INF_REPEL_OPT, a
+	ld hl, RepelUsedEarlierIsStillInEffectText
+	jp nz, PrintText
+
 	ld a, [wRepelEffect]
 	and a
 	ld hl, RepelUsedEarlierIsStillInEffectText
@@ -2094,6 +2099,7 @@ UseRepel:
 	ld a, [wCurItem]
 	ld [wRepelType], a
 	jp UseItemText
+
 
 RepelUsedEarlierIsStillInEffectText:
 	text_far _RepelUsedEarlierIsStillInEffectText

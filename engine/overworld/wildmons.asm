@@ -801,10 +801,15 @@ ChooseWildEncounter:
 INCLUDE "data/wild/probabilities.asm"
 
 CheckRepelEffect::
+; If Infinite Repel is enabled in Options, treat Repel as active.
+	ld a, [wOptions3]
+	bit INF_REPEL_OPT, a
+	jr nz, .repel_active
 ; If there is no active Repel, there's no need to be here.
 	ld a, [wRepelEffect]
 	and a
 	jr z, .encounter
+.repel_active
 ; Get the first Pokemon in your party that isn't fainted.
 	ld hl, wPartyMon1HP
 	ld bc, PARTYMON_STRUCT_LENGTH - 1
