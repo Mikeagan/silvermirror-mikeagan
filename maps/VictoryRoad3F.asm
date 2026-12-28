@@ -23,13 +23,13 @@ VictoryRoad3FSetUpStoneTableCallback:
 	endcallback
 
 .StoneTable:
-	stonetable 6, VICTORYROAD2F_BOULDER1, .Boulder1
-	stonetable 5, VICTORYROAD2F_BOULDER2, .Boulder2
+	stonetable 6, VICTORYROAD3F_BOULDER1, .Boulder1
+	stonetable 5, VICTORYROAD3F_BOULDER2, .Boulder2
 	db -1 ; end
 
 .Boulder1
 ;	pause 10
-	disappear VICTORYROAD1F_BOULDER
+	disappear VICTORYROAD3F_BOULDER1
 	changeblock 2, 12, $4e ; rock
 ;	reloadmappart
 	playsound SFX_PUSH_BUTTON

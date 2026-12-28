@@ -26,6 +26,8 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 - **4-Tier `Trainer EVs` Difficulty & Live EV Counter (`constants/wram_constants.asm`, `ram/wram.asm`, `data/default_options.asm`, `engine/battle/read_trainer_party.asm`, `engine/menus/options_menu.asm`)**:
   - Compacted `DIFFICULTY_MASK` in `wOptions2` from 3 bits (`%111`) to 2 bits (`%011`, freeing bit 2) and expanded `Trainer EVs` to four tiers: **`NORMAL`** (`0` EVs), **`CASUAL`** (`5 × badges`, `0–80` EVs), **`TOUGH`** (`10 × badges`, `0–160` EVs), and **`BRUTAL`** (`15 × (badges + 1)`, `15–255` EVs).
   - Added a live badge-scaled EV counter (`Trainer EVs (0)` / `(30)` / `(60)` / `(105)`) to Page 1 of the Options menu and simplified `Options_Difficulty` to read `wOptions2` directly without `GetDifficultySetting`.
+- **Victory Road 3F Boulder Puzzle Fix (`maps/VictoryRoad3F.asm`)**:
+  - Fixed mismatched boulder object constants in `VictoryRoad3FSetUpStoneTableCallback.StoneTable` (`VICTORYROAD2F_BOULDER1` / `VICTORYROAD2F_BOULDER2` -> `VICTORYROAD3F_BOULDER1` / `VICTORYROAD3F_BOULDER2`) and `.Boulder1` (`disappear VICTORYROAD1F_BOULDER` -> `disappear VICTORYROAD3F_BOULDER1`) so both the 3F pit boulder drop and the 3F gate switch trigger properly.
 
 
 ---
