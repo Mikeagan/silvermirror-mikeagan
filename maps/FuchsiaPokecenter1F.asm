@@ -53,6 +53,9 @@ FuchsiaPokecenter1FCooltrainerFText:
 	roll "#MON trainers."
 	done
 
+FuchsiaPokecenter1FDeliveryGuyScript:
+	jumpstd PokecenterDeliveryGuyScript
+
 FuchsiaPokecenter1F_MapEvents:
 	db 0, 0 ; filler
 
@@ -71,3 +74,4 @@ FuchsiaPokecenter1F_MapEvents:
 	object_event  0,  4, SPRITE_BENCH_GUY, SPRITEMOVEDATA_STILL, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, FuchsiaPokecenter1FBenchGuyScript, -1
 	object_event  2,  3, SPRITE_ROCKER, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, FuchsiaPokecenter1FRockerScript, -1
 	object_event  6,  5, SPRITE_COOLTRAINER_F, SPRITEMOVEDATA_WALK_LEFT_RIGHT, 1, 2, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, FuchsiaPokecenter1FCooltrainerFScript, -1
+	object_event 12,  1, SPRITE_OFFICER, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, PAL_NPC_BLUE, OBJECTTYPE_SCRIPT, 0, FuchsiaPokecenter1FDeliveryGuyScript, -1

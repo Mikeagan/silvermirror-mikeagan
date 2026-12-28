@@ -44,6 +44,9 @@ ViridianPokecenter1FGentlemanText:
 	line "told me. So kind!"
 	done
 
+ViridianPokecenter1FDeliveryGuyScript:
+	jumpstd PokecenterDeliveryGuyScript
+
 ViridianPokecenter1F_MapEvents:
 	db 0, 0 ; filler
 
@@ -61,3 +64,4 @@ ViridianPokecenter1F_MapEvents:
 	object_event  0,  4, SPRITE_BENCH_GUY, SPRITEMOVEDATA_STILL, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, ViridianPokecenter1FBenchGuyScript, -1
 	object_event  5,  3, SPRITE_COOLTRAINER_M, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, ViridianPokecenter1FCooltrainerMScript, -1
 	object_event  8,  5, SPRITE_GENTLEMAN, SPRITEMOVEDATA_WALK_UP_DOWN, 1, 1, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, ViridianPokecenter1FGentlemanScript, -1
+	object_event 12,  1, SPRITE_OFFICER, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, PAL_NPC_BLUE, OBJECTTYPE_SCRIPT, 0, ViridianPokecenter1FDeliveryGuyScript, -1

@@ -2685,17 +2685,19 @@ PlayerAttackDamage:
 	ld b, a
 	ld c, [hl]
 	ld hl, wPlayerSpAtk
+	jr .lightball
+
+.thickclub
+; Note: Returns player attack at hl in hl.
+	call PhysicalItemBoost
+	jr .done
 
 .lightball
 ; Note: Returns player special attack at hl in hl.
 	call LightBallBoost
-	jr .done
-
-.thickclub
-; Note: Returns player attack at hl in hl.
-	call ThickClubBoost
 
 .done
+
 	push hl
 	call DittoMetalPowder
 	pop hl
@@ -2828,16 +2830,26 @@ CheckDamageStatsCritical:
 	pop hl
 	ret
 
-ThickClubBoost:
-; Return in hl the stat value at hl.
-
-; If the attacking monster is Cubone or Marowak and
-; it's holding a Thick Club, double it.
+PhysicalItemBoost:
 	push bc
 	push de
+	push hl
+	call GetUserItem
+	ld a, [hl]
+	pop hl
+	cp LIGHT_BALL
+	jr z, .light_ball
 	ld b, CUBONE
 	ld c, MAROWAK
 	ld d, THICK_CLUB
+	call SpeciesItemBoost
+	pop de
+	pop bc
+	ret
+.light_ball
+	ld b, PIKACHU
+	ld c, RAICHU
+	ld d, LIGHT_BALL
 	call SpeciesItemBoost
 	pop de
 	pop bc
@@ -2846,12 +2858,12 @@ ThickClubBoost:
 LightBallBoost:
 ; Return in hl the stat value at hl.
 
-; If the attacking monster is Pikachu and it's
+; If the attacking monster is Pikachu or Raichu and it's
 ; holding a Light Ball, double it.
 	push bc
 	push de
 	ld b, PIKACHU
-	ld c, PIKACHU
+	ld c, RAICHU
 	ld d, LIGHT_BALL
 	call SpeciesItemBoost
 	pop de
@@ -2982,13 +2994,14 @@ EnemyAttackDamage:
 	ld b, a
 	ld c, [hl]
 	ld hl, wEnemySpAtk
+	jr .lightball
+
+.thickclub
+	call PhysicalItemBoost
+	jr .done
 
 .lightball
 	call LightBallBoost
-	jr .done
-
-.thickclub
-	call ThickClubBoost
 
 .done
 	push hl

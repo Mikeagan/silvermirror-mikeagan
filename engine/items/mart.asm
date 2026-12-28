@@ -314,6 +314,7 @@ ReadMart:
 	ld e, a
 	ld a, [hli]
 	ld d, a
+	call ApplyCheapItemsDiscount
 ; convert the price to 3-byte BCD at [bc]
 	push hl
 	ld h, b
@@ -580,13 +581,19 @@ BargainShopAskPurchaseQuantity:
 	add hl, de
 	inc hl
 	ld a, [hli]
-	ldh [hMoneyTemp + 2], a
+	ld e, a
 	ld a, [hl]
+	ld d, a
+	call ApplyCheapItemsDiscount
+	ld a, e
+	ldh [hMoneyTemp + 2], a
+	ld a, d
 	ldh [hMoneyTemp + 1], a
 	xor a
 	ldh [hMoneyTemp], a
 	and a
 	ret
+
 
 .SoldOut:
 	ld a, MARTTEXT_SOLD_OUT
@@ -621,7 +628,7 @@ RooftopSaleAskPurchaseQuantity:
 	ld e, [hl]
 	inc hl
 	ld d, [hl]
-	ret
+	jp ApplyCheapItemsDiscount
 
 MartHowManyText:
 	text_far _MartHowManyText
@@ -905,4 +912,45 @@ MartTextbox:
 	call MenuTextbox
 	call JoyWaitAorB
 	call ExitMenu
+	ret
+
+ApplyCheapItemsDiscount::
+; If CHEAP_ITEMS_OPT is enabled in wOptions3, divide 16-bit price in de by 10 (min 1).
+	ld a, [wOptions3]
+	bit CHEAP_ITEMS_OPT, a
+	ret z
+	ld a, d
+	or e
+	ret z
+	push hl
+	push bc
+	ld h, d
+	ld l, e
+	ld bc, 0
+.loop
+	ld a, l
+	sub 10
+	ld l, a
+	ld a, h
+	sbc 0
+	jr c, .done
+	ld h, a
+	inc bc
+	jr .loop
+.done
+	ld d, b
+	ld e, c
+	ld a, d
+	or e
+	jr nz, .finish
+	inc de
+.finish
+	pop bc
+	pop hl
+	ret
+
+CheckCheapItemsOption::
+	ld a, [wOptions3]
+	and 1 << CHEAP_ITEMS_OPT
+	ld [wScriptVar], a
 	ret

@@ -44,6 +44,9 @@ LavenderPokecenter1FGentlemanText:
 	cont "the sake of gold!"
 	done
 
+LavenderPokecenter1FDeliveryGuyScript:
+	jumpstd PokecenterDeliveryGuyScript
+
 LavenderPokecenter1F_MapEvents:
 	db 0, 0 ; filler
 
@@ -62,3 +65,4 @@ LavenderPokecenter1F_MapEvents:
 	object_event  0,  4, SPRITE_BENCH_GUY, SPRITEMOVEDATA_STILL, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, LavenderPokecenter1FBenchGuyScript, -1
 	object_event  2,  6, SPRITE_TWIN, SPRITEMOVEDATA_WALK_UP_DOWN, 2, 1, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, LavenderPokecenter1FGirlScript, -1
 	object_event  5,  3, SPRITE_GENTLEMAN, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, LavenderPokecenter1FGentlemanScript, -1
+	object_event 12,  1, SPRITE_OFFICER, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, PAL_NPC_BLUE, OBJECTTYPE_SCRIPT, 0, LavenderPokecenter1FDeliveryGuyScript, -1

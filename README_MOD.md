@@ -1,5 +1,5 @@
 # Pokémon Silver Mirror — Custom Mod (Mikeagan)
-**Base Version:** SM 1.2.2 | **Mod Version:** 39
+**Base Version:** SM 1.2.2 | **Mod Version:** 41
 
 A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 6-stat IVs (`0–31`), 25 Natures, decoupled Shiny/Gender/Hidden Power/Unown genetics, a 6-tabbed Legacy Pokédex encyclopedia, rebalanced Poké Balls and shops, expanded learnsets, training tools, and new NPC utilities. For a version-by-version release history, see [CHANGELOG_MOD.md](CHANGELOG_MOD.md).
 
@@ -35,8 +35,9 @@ A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 
 ---
 
 ## Quality of Life & Controls
-- **Opponents EVs (`NORMAL` | `MODERATE` | `HARD`)**: Renamed the Options Menu `DIFFICULTY CURVE` setting to **`OPPONENTS EVS`** with **`NORMAL`**, **`MODERATE`**, and **`HARD`** labels—**`NORMAL`** keeps vanilla opponent behavior (**`0` EVs** across all stats), **`MODERATE`** grants opponents **`10 × Badges`** EVs per stat (up to **`80`** at 8 badges / **`160`** at 16 badges), and **`HARD`** grants **`15 × Badges`** EVs per stat (up to **`120`** at 8 badges / **`240`** at 16 badges).
-- **2-Page Options Menu (`Early Gen 2 Evos`, `EXP Boost`, `Fast Hatch`, & `Nicknames`)**: Expanded the Options screen to two pages with the **`PAGE 1/2 (NEXT)`** / **`PAGE 2/2 (PREV)`** switcher on the top row, featuring **`EXP Boost`** (`ON` / `OFF`, granting **+50% (`1.5x`)** battle experience points), **`Early Gen 2 Evos`** (`ON` / `OFF`, automatically locked as `(GEN 2 MODE):ON` or `(POST-E4):ON` once unlocked), **`Fast Hatch`** (`ON` / `OFF`, reducing egg hatch time to a single 256-step cycle when enabled), and **`Nicknames`** (`ON` / `OFF`, automatically skipping nickname prompts when catching, receiving, or hatching Pokémon when set to `OFF`).
+- **4-Tier `Trainer EVs` Scaling (`NORMAL`, `CASUAL`, `TOUGH`, & `BRUTAL`)**: Configure enemy trainer Effort Values anytime from Page 1 of the Options menu with a live badge-scaled EV preview—**`NORMAL`** (`0` EVs), **`CASUAL`** (`5 × badges`, up to `80` EVs), **`TOUGH`** (`10 × badges`, up to `160` EVs), and **`BRUTAL`** (`15 × (badges + 1)`, starting at `15` EVs and reaching `255` EVs at 16 badges).
+- **2-Page Options Menu (`Early Gen 2 Evos`, `EXP Boost`, `Fast Hatch`, `Nicknames`, & `Cheap Items`)**: Expanded the Options screen to two pages with the **`PAGE 1/2 (NEXT)`** / **`PAGE 2/2 (PREV)`** switcher on the top row, featuring **`EXP Boost`** (`ON` / `OFF`, granting **+50% (`1.5x`)** battle experience points), **`Early Gen 2 Evos`** (`ON` / `OFF`, automatically locked as `(GEN 2 MODE):ON` or `(POST-E4):ON` once unlocked), **`Fast Hatch`** (`ON` / `OFF`, reducing egg hatch time to a single 256-step cycle when enabled), **`Nicknames`** (`ON` / `OFF`, automatically skipping nickname prompts when catching, receiving, or hatching Pokémon when set to `OFF`), and **`Cheap Items`** (`ON` / `OFF`, reducing all Poké Mart, Bargain Shop, Rooftop Sale, and Game Corner Coin prices by **10x** when toggled `ON`).
+- **Emulator-Friendly Daily Mystery Gift (`MYSTERY GIFT` on Load Screen)**: Available on the Main/Load Menu without IR hardware—selecting **`MYSTERY GIFT`** once per calendar day rolls **5 weighted random items** (Berries, Poké Balls & Apricorn Balls, Vitamins & PP MAX, Recovery items, and rare Valuables/Held/Jackpot items), reveals them in the `PRESENT` box, and queues them for pickup from the **Delivery Man** inside any Kanto or Johto Pokémon Center 1F.
 - **Save Format Version Marker (`wSaveFormatVersion`)**: Embedded a save version marker inside `wOptions2` padding (`SAVE_FORMAT_V36_LEGACY` = `1`, `SAVE_FORMAT_MODERN_STATS` = `2`) to automatically migrate Version 36 saves into Version 37's modern EV/IV format on load.
 - **Per-Form Wild Unown Captured Indicator**: During wild **Unown** encounters, the enemy HUD captured Poké Ball icon checks `wUnownDex` for that specific Unown letter (`A`–`Z`) rather than species-wide capture status, showing at a glance whether that form has already been caught.
 - **Dual Registered Key Items**: Assign two key items simultaneously from the Pack menu—**Tap `SELECT`** (`TAP.SEL`) to use the primary item, or **Hold `SELECT`** (`HOLD.SEL`) to use the secondary item. Selecting the same slot again unregisters the item.
@@ -54,26 +55,28 @@ A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 
 - **EXP. SHARE & EXP. ALL Redistribution**:
   - **EXP. SHARE**: Gifted by the Gentleman in **Mt. Moon Pokémon Center 1F** after purchasing the ¥500 Magikarp (grants **50% EXP** to the holder).
   - **EXP. ALL**: Toggleable key item awarded by Professor Oak's Aide at **Route 2 Gate** (grants **50% EXP** to all benched party members when toggled `ON`).
-- **Booster Chip (`¥980`)**: Available on **Celadon Dept. Store 5F** (`MartVitamins1`). Grants any non-traded Pokémon a permanent **1.5x traded EXP boost** without trade obedience penalties, marked by an upward triangle (**`▲`**) next to `EXP.POINTS` on the summary screen.
-- **All 6 Vitamins Including Zinc (`¥980`)**: Added **Zinc** (`+10` Special Defense EVs) alongside **HP Up**, **Protein**, **Iron**, **Carbos**, and **Calcium**, raising EVs by **`+10` per vitamin** all the way up to the **`255`** per-stat cap.
-- **PP MAX (`¥980`)**: Renamed from **PP UP** to match its upgraded effect—instantly maximizes a selected move's PP (applying all 3 PP Ups) in a single use.
+- **Booster Chip (`¥9800`)**: Available on **Celadon Dept. Store 5F** (`MartVitamins1`). Grants any non-traded Pokémon a permanent **1.5x traded EXP boost** without trade obedience penalties, marked by an upward triangle (**`▲`**) next to `EXP.POINTS` on the summary screen.
+- **All 6 Vitamins Including Zinc (`¥9800`)**: Added **Zinc** (`+10` Special Defense EVs) alongside **HP Up**, **Protein**, **Iron**, **Carbos**, and **Calcium**, raising EVs by **`+10` per vitamin** all the way up to the **`255`** per-stat cap.
+- **PP MAX (`¥9800`)**: Renamed from **PP UP** to match its upgraded effect—instantly maximizes a selected move's PP (applying all 3 PP Ups) in a single use.
 - **Pokérus Battle Trigger**: Non-Egg party Pokémon holding a **Nugget** have a **~10% chance** of contracting active Pokérus upon entering battle (preserving existing Pokérus or Booster Chip flags).
 - **Wild Held Item Drops**: Defeated wild Pokémon automatically drop their held item directly into the appropriate Bag pocket (Items, Balls, or Berries), or notify you if the pocket is full.
 - **Starter Held Items**: All six starter Pokémon in Oak's Lab come holding an **Oran Berry**.
 - **Lucky Egg (`1.5x` EXP)**: Fixed `GiveExperiencePoints` held-item detection so Pokémon holding a **Lucky Egg** reliably gain **1.5x battle experience**.
 - **MissingNo. Glitch Encounter & Yields**: Speaking to the catching tutorial Old Man in **Viridian City** activates the east coast **Cinnabar Island** encounter (`SCENE_CINNABARISLAND_MISSINGNO`), where MissingNo. spawns holding a **100% Master Ball** (`ITEM_1` & `ITEM_2`), awards **`+1` EV across all 6 stats** when defeated, drops **Rare Candies** post-battle, and resets the scene so you can re-trigger it anytime.
 - **Stardust (Shiny Catalyst)**: Can be used directly from the Bag on any non-Egg party Pokémon to turn it **Shiny** while preserving its Gender, all 6 IVs, and Hidden Power (while **Star Piece** remains a high-value vendor treasure).
+- **Light Ball (`2x Atk` & `2x Spcl.Atk` on Pikachu & Raichu)**: Upgraded **Light Ball** to double **both Physical Attack and Special Attack** (matching modern games) and extended its effect to work on **Raichu** as well as **Pikachu**.
+
 
 ---
 
 ## Custom Poké Ball Multipliers & Mechanics
 - **Catch Formula & PC Storage Fixes**: Fixed the High-HP (>341 Max HP) integer overflow bug in the capture formula and resolved a fallthrough bug when sending caught Pokémon to Bill's PC.
 - **Standard & Special Poké Balls**:
-  - **Poké Ball (`¥20`)**: `1x` catch rate.
-  - **Great Ball (`¥60`)**: Increased from `1.5x` to **`2x`** catch rate.
-  - **Ultra Ball (`¥120`)**: Increased from `2x` to **`4x`** catch rate.
+  - **Poké Ball (`¥200`)**: `1x` catch rate.
+  - **Great Ball (`¥600`)**: Increased from `1.5x` to **`2x`** catch rate.
+  - **Ultra Ball (`¥1,200`)**: Increased from `2x` to **`4x`** catch rate.
   - **Safari & Park Balls**: Increased to **`8x`** catch rate.
-- **Kurt's Custom Apricorn Balls (`¥1,000` each)**: Each ball provides an **`8x` catch rate** on matching target types and sets the captured Pokémon's base friendship to **200** (both in party and PC storage):
+- **Kurt's Custom Apricorn Balls (`¥2,000` each)**: Each ball provides an **`8x` catch rate** on matching target types and sets the captured Pokémon's base friendship to **200** (both in party and PC storage):
   - **Heavy Ball**: `8x` on **Ground**, **Rock**, and **Steel** types.
   - **Level Ball**: `8x` on **Flying** and **Ice** types.
   - **Net Ball**: `8x` on **Water** and **Bug** types.
@@ -85,9 +88,9 @@ A custom fork of *Pokémon Silver Mirror* adding modern 6-stat EVs (`0–255`), 
 ---
 
 ## Shops & Prize Rebalances
-- **General Item Price Reductions**: Lowered standard prices on **Poké Balls** (`¥20`/`¥60`/`¥120`), **Vitamins** (`¥980`), **PP MAX** (`¥980`), and **Rare Candy** (`¥480`).
+- **Standard Item Pricing & `Cheap Items` Toggle**: Uses standard baseline shop prices by default, with an option to toggle **10x cheaper prices** anytime via **`Cheap Items`** on Page 2 of the Options menu.
 - **New 8-Badge Mart Tiers**: Added top-tier Poké Ball (`MART_BALLS_SEVEN`) and Medicine (`MART_MED_EIGHT`) tiers across Johto and Kanto Poké Marts and Dept. Stores, making **Master Ball**, **Max Revive**, and **Full Restore** purchasable after earning **8 badges**.
-- **Celadon Dept. Store 4F (`MartEvolution1`)**: Expanded to stock 11 items including **Fire**, **Thunder**, **Water**, **Leaf**, **Sun**, **Moon**, and **Dusk Stones**, plus **Metal Coat**, **Dragon Scale**, and **Linking Cord**.
+- **Celadon Dept. Store 4F (`MartEvolution1`)**: Expanded to stock 14 items including all 13 evolution items—**Fire**, **Thunder**, **Water**, **Leaf**, **Sun**, **Moon**, and **Dusk Stones**, plus **King's Rock**, **Metal Coat**, **Dragon Scale**, **Razor Claw**, **Razor Fang**, and **Linking Cord**.
 - **Goldenrod Underground Bargain Shop**: Shifted schedule from morning-only on select days to **every night (`NITE`) across all 7 days of the week**.
 - **Buena's Password Prizes**: Reduced prize costs to **1 point** (**Ultra Ball**, **Full Restore**, **Rare Candy**) and **2 points** (**PP MAX** and all **Vitamins**).
 - **Vitamin Marts (`MartVitamins1` / `MartVitamins2`)**: Now stock **Silver Leaf** and **Gold Leaf** alongside all 6 Vitamins and the Booster Chip for easy IV training.

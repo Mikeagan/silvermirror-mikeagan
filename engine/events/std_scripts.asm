@@ -63,6 +63,8 @@ StdScripts::
 	add_stdscript SilphCoNoCardKeyScript ;silvermirror+
 	add_stdscript PokecenterLuckyNumberScript ;silvermirror+
 	add_stdscript BinocularsWideLensScript ;silvermirror+
+	add_stdscript PokecenterDeliveryGuyScript ;silvermirror+
+
 
 PokecenterNurseScript:
 ; EVENT_WELCOMED_TO_POKECOM_CENTER is never set
@@ -2447,11 +2449,21 @@ CoinVendor_IntroScript:
 
 .loop
 	special DisplayMoneyAndCoinBalance
+	callasm CheckCheapItemsOption
+	iftrue .CheapMenu
 	loadmenu .MenuHeader
 	verticalmenu
 	closewindow
 	ifequal 1, .Buy50
 	ifequal 2, .Buy500
+	sjump .Cancel
+
+.CheapMenu:
+	loadmenu .CheapMenuHeader
+	verticalmenu
+	closewindow
+	ifequal 1, .Buy50Cheap
+	ifequal 2, .Buy500Cheap
 	sjump .Cancel
 
 .Buy50:
@@ -2474,6 +2486,32 @@ CoinVendor_IntroScript:
 	ifequal HAVE_LESS, .NotEnoughMoney
 	givecoins 500
 	takemoney YOUR_MONEY, 10000
+	waitsfx
+	playsound SFX_TRANSACTION
+	farwritetext CoinVendor_Buy500CoinsText
+	waitbutton
+	sjump .loop
+
+.Buy50Cheap:
+	checkcoins MAX_COINS - 50
+	ifequal HAVE_MORE, .CoinCaseFull
+	checkmoney YOUR_MONEY, 100
+	ifequal HAVE_LESS, .NotEnoughMoney
+	givecoins 50
+	takemoney YOUR_MONEY, 100
+	waitsfx
+	playsound SFX_TRANSACTION
+	farwritetext CoinVendor_Buy50CoinsText
+	waitbutton
+	sjump .loop
+
+.Buy500Cheap:
+	checkcoins MAX_COINS - 500
+	ifequal HAVE_MORE, .CoinCaseFull
+	checkmoney YOUR_MONEY, 1000
+	ifequal HAVE_LESS, .NotEnoughMoney
+	givecoins 500
+	takemoney YOUR_MONEY, 1000
 	waitsfx
 	playsound SFX_TRANSACTION
 	farwritetext CoinVendor_Buy500CoinsText
@@ -2510,6 +2548,20 @@ CoinVendor_IntroScript:
 	db " 50 :  ¥1000@"
 	db "500 : ¥10000@"
 	db "CANCEL@"
+
+.CheapMenuHeader:
+	db MENU_BACKUP_TILES ; flags
+	menu_coords 0, 4, 15, TEXTBOX_Y - 1
+	dw .CheapMenuData
+	db 1 ; default option
+
+.CheapMenuData:
+	db STATICMENU_CURSOR ; flags
+	db 3 ; items
+	db " 50 :  ¥100@"
+	db "500 : ¥1000@"
+	db "CANCEL@"
+
 
 HappinessCheckScript:
 	faceplayer
@@ -2739,3 +2791,114 @@ BinocularsWideLensScript:
 	closetext
 .End
 	end
+
+PokecenterDeliveryGuyScript:
+	faceplayer
+	opentext
+	special CheckMysteryGift
+	ifequal $0, .NoGifts
+	writetext .IntroText
+	yesorno
+	iffalse .RefusedGift
+.GiveLoop:
+	writetext .HereYouGoText
+	promptbutton
+	waitsfx
+	special GetMysteryGiftItem
+	iffalse .BagIsFull
+	itemnotify
+	special CheckMysteryGift
+	ifequal $0, .FinishedAllFive
+	writetext .MoreGiftsWaitingText
+	yesorno
+	iftrue .GiveLoop
+	sjump .ComeBackLater
+
+.FinishedAllFive:
+	writetext .OutroText
+	waitbutton
+	closetext
+	end
+
+;FOR DEBUGGING MYSTERY GIFT
+;.NoGifts:
+;	writetext .NoGiftsText
+;	waitbutton
+;	closetext
+;	end
+.NoGifts:
+	writetext .NoGiftsText
+	promptbutton
+	writetext .DebugResetPromptText
+	yesorno
+	iffalse .DoneNoGifts
+	callasm ResetMysteryGiftLimitForTesting
+	writetext .DebugResetDoneText
+.DoneNoGifts:
+	waitbutton
+	closetext
+	end
+
+.BagIsFull:
+	writetext .NoRoomText
+	waitbutton
+	closetext
+	end
+
+.RefusedGift:
+.ComeBackLater:
+	writetext .SaidNoText
+	waitbutton
+	closetext
+	end
+
+.IntroText:
+	text "Welcome! You have"
+	line "a MYSTERY GIFT!"
+	cont "Want to take it?"
+	done
+
+.HereYouGoText:
+	text "Here you go!"
+	done
+
+.MoreGiftsWaitingText:
+	text "You have another"
+	line "MYSTERY GIFT!"
+	cont "Want to take it?"
+	done
+
+.OutroText:
+	text "Thank you! Come"
+	line "back tomorrow for"
+	cont "more gifts!"
+	done
+
+.NoGiftsText:
+	text "There are no"
+	line "MYSTERY GIFTs for"
+	cont "you right now."
+	done
+
+.NoRoomText:
+	text "Oh! Your BAG is"
+	line "full! Please make"
+	cont "room and return."
+	done
+
+.SaidNoText:
+	text "Please come back"
+	line "when you're ready."
+	done
+
+;FOR DEBUGGING MYSTERY GIFT
+.DebugResetPromptText:
+	text "DEBUG: Reset daily"
+	line "MYSTERY GIFT limit?"
+	done
+
+.DebugResetDoneText:
+	text "Daily limit reset!"
+	line "Use MYSTERY GIFT"
+	cont "on the title menu."
+	done

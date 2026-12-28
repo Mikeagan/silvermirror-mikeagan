@@ -607,4 +607,5 @@ GetItemPrice:
 	ld d, a
 	pop bc
 	pop hl
+	farcall ApplyCheapItemsDiscount
 	ret

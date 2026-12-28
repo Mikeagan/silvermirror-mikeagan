@@ -69,7 +69,8 @@ DEF GBPRINTER_DARKER   EQU $60
 DEF GBPRINTER_DARKEST  EQU $7f
 
 ; wOptions2::
-DEF DIFFICULTY_MASK EQU %111
+DEF DIFFICULTY_MASK EQU %011 ; bits 0-1 (4 values: 0-3)
+; bit 2 is now free!
 DEF EXP_BOOST_OPT   EQU 3
 	const_def 4
 	const MENU_CLOCK      ; 4
@@ -77,10 +78,15 @@ DEF EXP_BOOST_OPT   EQU 3
 	const GEN2_EVOS_OPT   ; 6
 	const FAST_HATCH_OPT  ; 7
 
-DEF DIFFICULTY_EASY   EQU %001 ; 1
-DEF DIFFICULTY_NORMAL EQU %011 ; 3
-DEF DIFFICULTY_HARD   EQU %101 ; 5
+DEF DIFFICULTY_NORMAL   EQU %00 ; 0 (NORMAL: 0x badges)
+DEF DIFFICULTY_CASUAL   EQU %01 ; 1 (CASUAL: 5x tier)
+DEF DIFFICULTY_MODERATE EQU %10 ; 2 (MODERATE: 10x badges)
+DEF DIFFICULTY_HARD     EQU %11 ; 3 (HARD: 15x badges)
 
+; wOptions3::
+	const_def
+	const CHEAP_ITEMS_OPT ; 0
+	
 ; wWalkingDirection::
 	const_def -1
 	const STANDING ; -1

@@ -161,7 +161,7 @@ MartTMs1:
 
 ;MartCeladon4F:
 MartEvolution1:
-	db 11 ; # items
+	db 14 ; # items
 	db POKE_DOLL
 	db FIRE_STONE
 	db THUNDERSTONE
@@ -170,8 +170,11 @@ MartEvolution1:
 	db SUN_STONE
 	db MOON_STONE
 	db DUSK_STONE
+	db KINGS_ROCK
 	db METAL_COAT
 	db DRAGON_SCALE
+	db RAZOR_CLAW
+	db RAZOR_FANG
 	db LINKING_CORD
 	db -1 ; end
 

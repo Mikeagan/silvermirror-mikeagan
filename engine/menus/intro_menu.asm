@@ -180,8 +180,7 @@ _ResetWRAM:
 	xor a
 	ld [hli], a
 	assert sMysteryGiftItem + 1 == sMysteryGiftUnlocked
-	dec a ; -1
-	ld [hl], a
+	ld [hl], a ; 0 = unlocked on new save
 	call CloseSRAM
 
 	call LoadOrRegenerateLuckyIDNumber

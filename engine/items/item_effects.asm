@@ -3122,6 +3122,6 @@ StardustEffect:
 
 .UsedStardustText:
 	text_ram wStringBuffer1
-	text " sparkled"
-	line "and turned SHINY!"
+	line "sparkled and"
+	cont "turned SHINY!"
 	prompt

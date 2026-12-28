@@ -18,8 +18,9 @@ DEF NUM_PAGE1_OPTIONS EQU const_value ; 9
 	const OPT_GEN2_EVOS     ; $82
 	const OPT_FAST_HATCH    ; $83
 	const OPT_NICKNAMES     ; $84
-	const OPT_PAGE2_CANCEL  ; $85
-DEF NUM_PAGE2_ITEMS EQU 6
+	const OPT_CHEAP_ITEMS   ; $85
+	const OPT_PAGE2_CANCEL  ; $86
+DEF NUM_PAGE2_ITEMS EQU 7
 
 _Option:
 	call ClearJoypad
@@ -121,6 +122,13 @@ Options_DrawPage:
 	xor a
 	ldh [hJoyLast], a
 	call Options_Nicknames
+	
+	ld a, OPT_CHEAP_ITEMS
+	ld [wJumptableIndex], a
+	xor a
+	ldh [hJoyLast], a
+	call Options_CheapItems
+
 
 	ld a, OPT_PAGE2_PREV ; start cursor at row 1: PAGE 2/2 (PREV)
 	ld [wJumptableIndex], a
@@ -141,7 +149,7 @@ StringOptionsPage1:
 	db "        :<LF>"
 	db "Phys/Special<LF>"
 	db "        :<LF>"
-	db "Opponents EVs<LF>"
+	db "Trainer EVs<LF>"
 	db "        :<LF>"
 	db "Menu Clock<LF>"
 	db "        :<LF>"
@@ -159,8 +167,8 @@ StringOptionsPage2:
 	db "        :<LF>"
 	db "Nicknames<LF>"
 	db "        :<LF>"
-	db "<LF>"
-	db "<LF>"
+	db "Cheap Items<LF>"
+	db "        :<LF>"
 	db "<LF>"
 	db "<LF>"
 	db "<LF>"
@@ -205,6 +213,7 @@ GetOptionPointer:
 	dw Options_Gen2Evos
 	dw Options_FastHatch
 	dw Options_Nicknames
+	dw Options_CheapItems
 	dw Options_Cancel
 
 Options_NextPage:
@@ -448,47 +457,41 @@ Options_Phys_Spec:
 .Split:   db "SPLIT  @"
 .Classic: db "CLASSIC@"
 
-
-	const_def
-	const OPT_DIFFICULTY_EASY   ; 0
-	const OPT_DIFFICULTY_NORMAL ; 1
-	const OPT_DIFFICULTY_HARD   ; 2
-
 Options_Difficulty:
-	call GetDifficultySetting
+	ld a, [wOptions2]
+	and DIFFICULTY_MASK
+	ld c, a
 	ldh a, [hJoyPressed]
 	bit D_LEFT_F, a
 	jr nz, .LeftPressed
 	bit D_RIGHT_F, a
 	jr z, .NonePressed
 	ld a, c ; right pressed
-	cp OPT_DIFFICULTY_EASY
+	cp DIFFICULTY_HARD
 	jr c, .Increase
-	ld c, OPT_DIFFICULTY_HARD - 1
+	ld c, DIFFICULTY_NORMAL - 1
 
 .Increase:
 	inc c
-	ld a, e
 	jr .Save
 
 .LeftPressed:
 	ld a, c
 	and a
 	jr nz, .Decrease
-	ld c, OPT_DIFFICULTY_EASY + 1
+	ld c, DIFFICULTY_HARD + 1
 
 .Decrease:
 	dec c
-	ld a, d
 
 .Save:
-	ld b, a
 	ld a, [wOptions2]
-	and ~DIFFICULTY_MASK ; Preserves bit 3 (EXP_BOOST_OPT) as well as bits 4-7!
-	or b
+	and ~DIFFICULTY_MASK ; Preserves bit 2 (free), bit 3 (EXP_BOOST_OPT), and bits 4-7!
+	or c
 	ld [wOptions2], a
 
 .NonePressed:
+	push bc
 	ld b, 0
 	ld hl, .Strings
 	add hl, bc
@@ -496,44 +499,68 @@ Options_Difficulty:
 	ld e, [hl]
 	inc hl
 	ld d, [hl]
-	hlcoord 11, 11
+	hlcoord 11, 11 ; row 11 = Trainer EVs value row
 	call PlaceString
+	pop bc
+
+	call .PrintCurrentTrainerEVs
 	and a
 	ret
 
+.PrintCurrentTrainerEVs:
+	ld b, 0
+	ld hl, .Multipliers
+	add hl, bc
+	ld c, [hl]
+	ld a, c
+	and a
+	jr z, .print_evs
+	push bc
+	ld hl, wBadges
+	ld b, 2
+	call CountSetBits
+	pop bc
+	ld d, a
+	ld a, c
+	cp 15
+	ld a, d
+	jr nz, .multiply_evs
+	inc a
+.multiply_evs
+	call SimpleMultiply
+
+.print_evs
+	ld [wBuffer1], a
+	hlcoord 14, 10 ; x = 14 leaves 1 space after "Trainer EVs" (x = 2..12)
+	ld de, .EVTemplate
+	call PlaceString
+	hlcoord 15, 10 ; x = 15 prints right after '('
+	ld de, wBuffer1
+	lb bc, PRINTNUM_LEFTALIGN | 1, 3
+	call PrintNum
+	ld [hl], ")"
+	ret
+
+.EVTemplate:
+	db "(    @"
+
+.Multipliers:
+	db 0  ; DIFFICULTY_NORMAL
+	db 5  ; DIFFICULTY_CASUAL
+	db 10 ; DIFFICULTY_MODERATE
+	db 15 ; DIFFICULTY_HARD
+
 .Strings:
-; entries correspond to OPT_DIFFICULTY_* constants
-	dw .Easy
 	dw .Normal
+	dw .Casual
+	dw .Moderate
 	dw .Hard
 
-.Easy:   db "NORMAL  @"
-.Normal: db "MODERATE@"
-.Hard:   db "HARD    @"
+.Normal:   db "NORMAL  @"
+.Casual:   db "CASUAL  @"
+.Moderate: db "TOUGH   @"
+.Hard:     db "BRUTAL  @"
 
-GetDifficultySetting:
-; converts DIFFICULTY_* value in a to OPT_DIFFICULTY_* value in c,
-; with previous/next DIFFICULTY_* values in d/e
-	ld a, [wOptions2]
-	and DIFFICULTY_MASK
-	cp DIFFICULTY_HARD
-	jr z, .hard
-	cp DIFFICULTY_EASY
-	jr z, .easy
-	; none of the above
-	ld c, OPT_DIFFICULTY_NORMAL
-	lb de, DIFFICULTY_EASY, DIFFICULTY_HARD
-	ret
-
-.hard
-	ld c, OPT_DIFFICULTY_HARD
-	lb de, DIFFICULTY_NORMAL, DIFFICULTY_EASY
-	ret
-
-.easy
-	ld c, OPT_DIFFICULTY_EASY
-	lb de, DIFFICULTY_HARD, DIFFICULTY_NORMAL
-	ret
 
 	const_def
 	const OPT_PRINT_LIGHTEST ; 0
@@ -825,6 +852,44 @@ Options_Nicknames:
 .On:  db "ON @"
 .Off: db "OFF@"
 
+Options_CheapItems:
+	ld hl, wOptions3
+	ldh a, [hJoyPressed]
+	bit D_LEFT_F, a
+	jr nz, .LeftPressed
+	bit D_RIGHT_F, a
+	jr z, .NonePressed
+	bit CHEAP_ITEMS_OPT, [hl]
+	jr nz, .ToggleOff
+	jr .ToggleOn
+
+.LeftPressed:
+	bit CHEAP_ITEMS_OPT, [hl]
+	jr z, .ToggleOn
+	jr .ToggleOff
+
+.NonePressed:
+	bit CHEAP_ITEMS_OPT, [hl]
+	jr nz, .ToggleOn
+	jr .ToggleOff
+
+.ToggleOn:
+	set CHEAP_ITEMS_OPT, [hl]
+	ld de, .On
+	jr .Display
+
+.ToggleOff:
+	res CHEAP_ITEMS_OPT, [hl]
+	ld de, .Off
+
+.Display:
+	hlcoord 11, 11 ; Page 2 row 11
+	call PlaceString
+	and a
+	ret
+
+.On:  db "ON @"
+.Off: db "OFF@"
 
 Options_Cancel:
 	ldh a, [hJoyPressed]

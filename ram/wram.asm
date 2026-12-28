@@ -1853,7 +1853,7 @@ wNumHits:: db
 wOptions::
 ; bit 0-2: number of frames to delay when printing text
 ;   fast 1; mid 3; slow 5
-; bit 3: ?
+; bit 3: nicknaming off/on
 ; bit 4: no text delay
 ; bit 5: stereo off/on
 ; bit 6: battle style shift/set
@@ -1878,13 +1878,18 @@ wGBPrinterBrightness::
 wOptions2::
 ; bit 0-2: difficulty setting
 ;   easy 1; normal 3; hard 5
-; bit 3: ?
+; bit 3: exp boost off/on
 ; bit 4: menu clock off/on
 ; bit 5: phys/spec split off/on
+; bit 6: early gen 2 evos off/on
+; bit 7: fast hatch off/on
 	db
 wSaveFormatVersion:: db ; 0/$FF = pre-V36 legacy, 1 = V36 legacy, 2 = V37+ modern EVs/IVs
-	ds 1
+wOptions3::
+; bit 0: cheap items (10x cheaper) off/on
+	db
 wOptionsEnd::
+
 
 ; Time buffer, for counting the amount of time since
 ; an event began.
