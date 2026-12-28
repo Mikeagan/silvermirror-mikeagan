@@ -252,6 +252,9 @@ MtMoonPokecenterSalesmanNoRefundsText:
 	line "refunds!"
 	done
 
+MountMoonPokecenter1FDeliveryGuyScript:
+	jumpstd PokecenterDeliveryGuyScript
+
 MountMoonPokecenter1F_MapEvents:
 	db 0, 0 ; filler
 
@@ -272,3 +275,4 @@ MountMoonPokecenter1F_MapEvents:
 	object_event  7,  3, SPRITE_GENTLEMAN, SPRITEMOVEDATA_STANDING_UP, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, MtMoonPokecenter1FGentlemanScript, -1
 	object_event 10,  5, SPRITE_PHARMACIST, SPRITEMOVEDATA_WALK_LEFT_RIGHT, 2, 2, -1, -1, PAL_NPC_BROWN, OBJECTTYPE_SCRIPT, 0, MtMoonPokecenter1FSalesmanScript, -1
 	object_event  8,  2, SPRITE_PAPER, SPRITEMOVEDATA_STILL, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, MtMoonPokecenter1FPaperScript, -1
+	object_event 12,  1, SPRITE_OFFICER, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, PAL_NPC_BLUE, OBJECTTYPE_SCRIPT, 0, MountMoonPokecenter1FDeliveryGuyScript, -1

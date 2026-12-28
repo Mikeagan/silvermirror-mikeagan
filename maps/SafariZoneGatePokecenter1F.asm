@@ -26,6 +26,9 @@ SafariZoneGatePokecenter1F_MapScripts:
 ;	cont "dise."
 ;	done
 
+SafariZoneGatePokecenter1FDeliveryGuyScript:
+	jumpstd PokecenterDeliveryGuyScript
+
 SafariZoneGatePokecenter1F_MapEvents:
 	db 0, 0 ; filler
 
@@ -41,3 +44,4 @@ SafariZoneGatePokecenter1F_MapEvents:
 	def_object_events
 ;	object_event  3,  1, SPRITE_NURSE, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, SafariZoneGatePokecenter1FNurseScript, -1
 ;	object_event  6,  5, SPRITE_POKEFAN_M, SPRITEMOVEDATA_WALK_UP_DOWN, 1, 1, -1, -1, PAL_NPC_BROWN, OBJECTTYPE_SCRIPT, 0, SafariZoneGatePokecenter1FHikerScript, -1
+	object_event 12,  1, SPRITE_OFFICER, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, PAL_NPC_BLUE, OBJECTTYPE_SCRIPT, 0, SafariZoneGatePokecenter1FDeliveryGuyScript, -1

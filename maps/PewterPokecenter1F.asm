@@ -103,6 +103,9 @@ PewterPokecenter1FGentlemanText2:
 	done
 
 
+PewterPokecenter1FDeliveryGuyScript:
+	jumpstd PokecenterDeliveryGuyScript
+
 PewterPokecenter1F_MapEvents:
 	db 0, 0 ; filler
 
@@ -123,3 +126,4 @@ PewterPokecenter1F_MapEvents:
 	object_event 11,  6, SPRITE_GENTLEMAN, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, PewterPokecenter1FGentlemanScript, -1
 
 ;.PinkOverYellowOBPalette
+	object_event 12,  1, SPRITE_OFFICER, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, PAL_NPC_BLUE, OBJECTTYPE_SCRIPT, 0, PewterPokecenter1FDeliveryGuyScript, -1

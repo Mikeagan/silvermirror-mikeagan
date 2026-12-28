@@ -169,52 +169,45 @@ ReadTrainerPartyPieces:
 ; check difficulty setting
 	ld a, [wOptions2]
 	and DIFFICULTY_MASK
+	jr z, .no_evs ; DIFFICULTY_NORMAL (%00) = 0x
+
 	cp DIFFICULTY_HARD
-	jr z, .hard
-	cp DIFFICULTY_EASY
-	jr z, .no_stat_exp
-
-; DIFFICULTY_NORMAL
-	push hl
-	ld a, [wOTPartyCount]
-	dec a
-	ld hl, wOTPartyMon1EVs
-	call GetPartyLocation
-	push hl
-
-	push bc
-	ld hl, wBadges
-	ld b, 2
-	call CountSetBits
-	ld c, 10
-	call SimpleMultiply
-	pop bc
-	pop hl
-	jr .apply_stat_exp
-
-.hard
-	push hl
-	ld a, [wOTPartyCount]
-	dec a
-	ld hl, wOTPartyMon1EVs
-	call GetPartyLocation
-	push hl
-
-	push bc
-	ld hl, wBadges
-	ld b, 2
-	call CountSetBits
 	ld c, 15
-	call SimpleMultiply
+	jr z, .calc_evs
+	cp DIFFICULTY_MODERATE
+	ld c, 10
+	jr z, .calc_evs
+	ld c, 5 ; DIFFICULTY_CASUAL (%01) = 5x
+
+.calc_evs
+	push hl
+	ld a, [wOTPartyCount]
+	dec a
+	ld hl, wOTPartyMon1EVs
+	call GetPartyLocation
+	push hl
+
+	push bc
+	ld hl, wBadges
+	ld b, 2
+	call CountSetBits
 	pop bc
+	ld d, a
+	ld a, c
+	cp 15
+	ld a, d
+	jr nz, .multiply_evs
+	inc a
+.multiply_evs
+	call SimpleMultiply
 	pop hl
 
-.apply_stat_exp
+.apply_evs
 rept NUM_STATS
 	ld [hli], a
 endr
 	pop hl
-.no_stat_exp
+.no_evs
 
 ; item?
 	ld a, [wOtherTrainerType]

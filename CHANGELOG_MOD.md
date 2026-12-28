@@ -4,6 +4,34 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
+## Version 41 (Silver Mirror v1.2.2) - December 27, 2026
+- **Emulator-Friendly Daily Mystery Gift System (`engine/menus/main_menu.asm`, `engine/menus/intro_menu.asm`, `engine/link/mystery_gift.asm`, `data/items/mystery_gift_items.asm`, `engine/events/specials.asm`, `engine/events/std_scripts.asm`, `maps/*Pokecenter1F.asm`)**:
+  - Unlocked **`MYSTERY GIFT`** on the Main/Load Menu (`MainMenu_GetWhichMenu` / `_ResetWRAM`) for all saves without requiring GBC Infrared hardware.
+  - Rebuilt `DoMysteryGift` to run `DoMysteryGiftIfDayHasPassed` (emulator RTC day check) and roll **5 weighted random items** once per calendar day from **`WeightedMysteryGiftItems`** (`256`-weight pool: **50.0% Berries**, **25.0% Poké Balls & Apricorn Balls**, **10.9% Vitamins & PP MAX**, **10.2% Recovery items**, and **3.9% Rare Valuables/Held/Jackpot items**), displaying **`PICK UP ITEMS:`** and all 5 item names inside the `PRESENT` box (both when rolled and when checking unclaimed gifts) with clean `DisableLCD`/`EnableLCD` transitions and 18-character textbox wraps.
+  - Placed a permanent **Delivery Man** (`SPRITE_OFFICER`, `PokecenterDeliveryGuyScript`) across all **24 Pokémon Center 1F maps**—at **`(12, 1)`** behind the right counter in all **13 Kanto Pokémon Centers** and at **`(8, 1)`** next to the PC in all **11 Johto Pokémon Centers** (shifting Violet's Youngster to `(7, 1)`)—with a dynamic **`1–5` MYSTERY GIFT** greeting (`CountMysteryGiftQueue`) and single-confirmation batch item delivery (`GetMysteryGiftItem`) that stops only if the Bag fills up.
+  - Added a **`Mystery Gift` (`ONCE` / `INFINITE`)** toggle (`UNLIMITED_MG_OPT` on bit 1 of `wOptions3`, defaulting to `ONCE`) to **Page 2** of the Options menu (`Options_MysteryGift`): `ONCE` enforces the once-per-calendar-day limit across saves (`sMysteryGiftUnlocked`), while `INFINITE` bypasses the daily cap and lets the Delivery Man warn before saving and soft-resetting (`Reset`) to roll again.
+- **Page 2 Options Menu `Cheap Items` Toggle (`ram/wram.asm`, `constants/wram_constants.asm`, `engine/menus/options_menu.asm`, `engine/items/items.asm`, `engine/items/mart.asm`, `engine/events/std_scripts.asm`)**:
+  - Claimed the remaining spare byte inside the `wOptions` save block as **`wOptions3`** and added a **`Cheap Items` (`ON` / `OFF`)** toggle (`CHEAP_ITEMS_OPT` on bit 0 of `wOptions3`, defaulting to `OFF`) to **Page 2** of the Options menu (`Options_CheapItems`).
+  - Added **`ApplyCheapItemsDiscount`** to divide buy and sell prices by **10** (minimum `¥1` on non-zero items) across standard Poké Marts (`GetItemPrice`), the **Goldenrod Underground Bargain Shop** (`BargainShopAskPurchaseQuantity`), and the **Goldenrod Dept. Store Rooftop Sale** (`RooftopSaleAskPurchaseQuantity` / `ReadMart`).
+  - Added **`CheckCheapItemsOption`** (`callasm CheckCheapItemsOption`) in `GameCornerCoinVendorScript` (`engine/events/std_scripts.asm`) so **Goldenrod** and **Celadon Game Corner** Coin purchases also scale down 10x (**50 Coins for `¥100`** and **500 Coins for `¥1,000`**) when `Cheap Items` is enabled.
+- **Baseline Item Price Restoration & Complete Evolution Mart (`data/items/attributes.asm`, `data/items/marts.asm`, `data/items/descriptions.asm`)**:
+  - Restored full standard prices across previously discounted items now that `Cheap Items` is toggleable in Options: **Poké Ball** (`¥200`), **Great Ball** (`¥600`), **Ultra Ball** (`¥1,200`), **Kurt's Apricorn Balls** (`¥2,000` each), **Vitamins** (`¥9,800` each), **PP MAX** (`¥9,800`), **Booster Chip** (`¥9,800`), **Rare Candy** (`¥4,800`), and increased **Gold Leaf** (`¥1,500`).
+  - Expanded **`MartEvolution1`** (Celadon Dept. Store 4F) to **14 items** by adding **`KINGS_ROCK`**, **`RAZOR_CLAW`**, and **`RAZOR_FANG`**, making all 13 evolution items purchasable in one shop, and updated `SitrusBerryDesc` to reflect its **`40HP`** heal amount.
+- **Light Ball Raichu & Physical/Special Attack Boost (`engine/battle/effect_commands.asm`, `data/items/descriptions.asm`)**:
+  - Updated **`LightBallBoost`** (`ld b, PIKACHU` / `ld c, RAICHU`) so **Raichu** receives the same **2x** stat boost as **Pikachu** when holding a **Light Ball**.
+  - Added **`PhysicalItemBoost`** in **`PlayerAttackDamage`** and **`EnemyAttackDamage`** (with `jr .done` after `.thickclub`) so **Light Ball** doubles **both Physical Attack and Special Attack (`2x Atk` & `2x Spcl.Atk`)** for Pikachu and Raichu without double-dereferencing `wPlayerAttack`/`wEnemyAttack` on standard physical moves.
+  - Updated **`LightBallDesc`** (`"Boosts Atk/Sp.Atk: PIKACHU & RAICHU."`) and **`ThickClubDesc`** (`"Boosts ATTACK of CUBONE & MAROWAK."`) within the 18-character textbox limit.
+- **Stardust Nickname Textbox Line-Wrap Fix (`engine/items/item_effects.asm`)**:
+  - Updated **`.UsedStardustText`** to break `"sparkled"` onto the next line (`line "sparkled and"` / `cont "turned SHINY!"`), preventing 18-character line overflows when using Stardust on Pokémon with 10-character nicknames.
+- **4-Tier `Trainer EVs` Difficulty & Live EV Counter (`constants/wram_constants.asm`, `ram/wram.asm`, `data/default_options.asm`, `engine/battle/read_trainer_party.asm`, `engine/menus/options_menu.asm`)**:
+  - Compacted `DIFFICULTY_MASK` in `wOptions2` from 3 bits (`%111`) to 2 bits (`%011`, freeing bit 2) and expanded `Trainer EVs` to four tiers: **`NORMAL`** (`0` EVs), **`CASUAL`** (`5 × badges`, `0–80` EVs), **`TOUGH`** (`10 × badges`, `0–160` EVs), and **`BRUTAL`** (`15 × (badges + 1)`, `15–255` EVs).
+  - Added a live badge-scaled EV counter (`Trainer EVs (0)` / `(30)` / `(60)` / `(105)`) to Page 1 of the Options menu and simplified `Options_Difficulty` to read `wOptions2` directly without `GetDifficultySetting`.
+- **Victory Road 3F Boulder Puzzle Fix (`maps/VictoryRoad3F.asm`)**:
+  - Fixed mismatched boulder object constants in `VictoryRoad3FSetUpStoneTableCallback.StoneTable` (`VICTORYROAD2F_BOULDER1` / `VICTORYROAD2F_BOULDER2` -> `VICTORYROAD3F_BOULDER1` / `VICTORYROAD3F_BOULDER2`) and `.Boulder1` (`disappear VICTORYROAD1F_BOULDER` -> `disappear VICTORYROAD3F_BOULDER1`) so both the 3F pit boulder drop and the 3F gate switch trigger properly.
+
+
+---
+
 ## Version 40 (Silver Mirror v1.2.2) - December 23, 2026
 - **Wild Capture Nickname Prompt Skip (`engine/items/item_effects.asm`)**:
   - Added `NO_NICKNAMES_OPT` (`bit NO_NICKNAMES_OPT, [wOptions]`) checks in **`PokeBallEffect`** right before `AskGiveNicknameText` for both **party captures** (`.SkipPartyMonFriendBall` → `.return_from_capture`) and **PC box captures** (`.SkipBoxMonFriendBall` → `.SkipBoxMonNickname`).

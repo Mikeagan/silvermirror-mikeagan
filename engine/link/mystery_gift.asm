@@ -29,244 +29,192 @@ DoMysteryGift:
 	call ClearSprites
 	call WaitBGMap
 	call InitMysteryGiftLayout
-	hlcoord 3, 8
-	ld de, .String_PressAToLink_BToCancel
-	call PlaceString
-	call WaitBGMap
-
-	; Prepare the first of two messages for wMysteryGiftPartnerData
-	farcall StageDataForMysteryGift
-	call ClearMysteryGiftTrainer
-	vc_patch Infrared_stage_party_data
-if DEF(_CRYSTAL11_VC)
-	farcall StagePartyDataForMysteryGift
-	call ClearMysteryGiftTrainer
-	nop ; no-optimize nops
-else
-	ld a, 2
-	ld [wMysteryGiftMessageCount], a
-	ld a, wMysteryGiftPartnerDataEnd - wMysteryGiftPartnerData
-	ld [wMysteryGiftStagedDataLength], a
-endc
-	vc_patch_end
-
-	ldh a, [rIE]
-	push af
-	call ExchangeMysteryGiftData
-	vc_hook Infrared_ExchangeMysteryGiftData_end
-	ld d, a
-	xor a
-	ldh [rIF], a
-	pop af
-	ldh [rIE], a
-
-	push de
-	call ClearTilemap
 	call EnableLCD
 	call WaitBGMap
 	ld b, SCGB_DIPLOMA
 	call GetSGBLayout
 	call SetPalettes
-	pop de
 
-	hlcoord 2, 8
-	ld a, d
-	ld de, .MysteryGiftCanceledText ; Link has been canceled
-	cp MG_CANCELED
-	jp z, .LinkCanceled
-	cp MG_OKAY
-	jp nz, .CommunicationError
-	ld a, [wMysteryGiftPartnerGameVersion]
-	cp POKEMON_PIKACHU_2_VERSION
-	jr z, .skip_checks
-	call .CheckAlreadyGotFiveGiftsToday
-	ld hl, .MysteryGiftFiveADayText ; Only 5 gifts a day
-	jp nc, .PrintTextAndExit
-	call .CheckAlreadyGotAGiftFromThatPerson
-	ld hl, .MysteryGiftOneADayText ; Only one gift a day per person
-	jp c, .PrintTextAndExit
-.skip_checks
-	ld a, [wMysteryGiftPlayerBackupItem]
-	and a
-	jp nz, .GiftWaiting
-	ld a, [wMysteryGiftPartnerBackupItem]
-	and a
-	jp nz, .FriendNotReady
-	ld a, [wMysteryGiftPartnerGameVersion]
-	cp POKEMON_PIKACHU_2_VERSION
-	jr z, .skip_append_save
-	call .AddMysteryGiftPartnerID
-	ld a, [wMysteryGiftPartnerGameVersion]
-	cp RESERVED_GAME_VERSION
-	jr z, .skip_append_save
-	call .SaveMysteryGiftTrainerName
-	farcall RestoreGSBallFlag
-	farcall StubbedTrainerRankings_MysteryGift
-	farcall BackupGSBallFlag
-.skip_append_save
-	ld a, [wMysteryGiftPartnerSentDeco]
-	and a
-	jr z, .SentItem
-; sent decoration
-	ld a, [wMysteryGiftPartnerWhichDeco]
-	ld c, a
-	farcall MysteryGiftGetDecoration
-	push bc
-	call CheckAndSetMysteryGiftDecorationAlreadyReceived
-	pop bc
-	jr nz, .SentItem
-; keep the decoration if it wasn't already received
-	callfar GetDecorationName_c
-	ld h, d
-	ld l, e
-	ld de, wStringBuffer1
-	ld bc, ITEM_NAME_LENGTH
-	call CopyBytes
-	ld hl, .MysteryGiftSentHomeText ; sent decoration to home
-	jr .PrintTextAndExit
+	farcall DoMysteryGiftIfDayHasPassed
 
-.SentItem:
 	call GetMysteryGiftBank
-	ld a, [wMysteryGiftPartnerWhichItem]
-	ld c, a
-	farcall MysteryGiftGetItem
-	ld a, c
-	ld [sBackupMysteryGiftItem], a
+	ld a, [sMysteryGiftItem]
+	and a
+	jp nz, .GiftsAlreadyWaiting
+
+	ld a, [wOptions3]
+	bit UNLIMITED_MG_OPT, a
+	jr nz, .UnlockedFresh
+
+	ld a, [sNumDailyMysteryGiftPartnerIDs]
+	cp -1
+	jr z, .UnlockedFresh
+	cp 5
+	jp nc, .AlreadyClaimedToday
+
+.UnlockedFresh:
+	; Display header and roll 5 random items into sDailyMysteryGiftPartnerIDs[0..4]
+	hlcoord 4, 8
+	ld de, .PickUpItemsHeader
+	call PlaceString
+	hlcoord 4, 9
+	ld de, sDailyMysteryGiftPartnerIDs
+	ld c, 5
+.roll_loop
+	push bc
+	push de
+	push hl
+	farcall PickRandomMysteryGiftItem
+	ld a, [wScriptVar]
+	pop hl
+	pop de
+	ld [de], a
+	inc de
+
+	push de
+	push hl
 	ld [wNamedObjectIndex], a
-	call CloseSRAM
 	call GetItemName
-	ld hl, .MysteryGiftSentText ; sent item/decoration
+	pop hl
+	push hl
+	ld de, wStringBuffer1
+	call PlaceString
+	ld de, SFX_READ_TEXT_2
+	call PlaySFX
+	call WaitSFX
+	pop hl
+	ld bc, SCREEN_WIDTH
+	add hl, bc
+	pop de
+	pop bc
+	dec c
+	jr nz, .roll_loop
+
+	; Queue item #1 into sMysteryGiftItem and mark today's 5-item roll claimed
+	call GetMysteryGiftBank
+	ld a, [sDailyMysteryGiftPartnerIDs]
+	ld [sMysteryGiftItem], a
+	ld [sBackupMysteryGiftItem], a
+	ld a, 5
+	ld [sNumDailyMysteryGiftPartnerIDs], a
+	ld [sMysteryGiftUnlocked], a
+	call CloseSRAM
+
+	ld de, SFX_DEX_FANFARE_50_79
+	call PlaySFX
+	call WaitSFX
+	ld c, 45
+	call DelayFrames
+	ld hl, .DailyGiftsReadyText
 	jr .PrintTextAndExit
 
-.LinkCanceled:
-	ld hl, .MysteryGiftCanceledText ; Link has been canceled
+.GiftsAlreadyWaiting:
+	hlcoord 4, 8
+	ld de, .PickUpItemsHeader
+	call PlaceString
+	hlcoord 4, 9
+	ld de, sDailyMysteryGiftPartnerIDs
+	ld c, 5
+.show_waiting_loop
+	call GetMysteryGiftBank
+	ld a, [de]
+	and a
+	jr z, .done_showing_waiting
+	inc de
+	push bc
+	push de
+	push hl
+	ld [wNamedObjectIndex], a
+	call GetItemName
+	pop hl
+	push hl
+	ld de, wStringBuffer1
+	call PlaceString
+	pop hl
+	ld bc, SCREEN_WIDTH
+	add hl, bc
+	pop de
+	pop bc
+	dec c
+	jr nz, .show_waiting_loop
+
+.done_showing_waiting
+	call CloseSRAM
+	ld c, 60
+	call DelayFrames
+	ld hl, .GiftsWaitingText
 	jr .PrintTextAndExit
 
-.CommunicationError:
-	ld hl, .MysteryGiftCommErrorText ; Communication error
-	call PrintText
-	jp DoMysteryGift
-
-.GiftWaiting:
-	ld hl, .RetrieveMysteryGiftText ; receive gift at counter
-	jr .PrintTextAndExit
-
-.FriendNotReady:
-	ld hl, .YourFriendIsNotReadyText ; friend not ready
-	; fallthrough
+.AlreadyClaimedToday:
+	call CloseSRAM
+	ld hl, .AlreadyClaimedTodayText
 
 .PrintTextAndExit:
+	push hl
+	call ClearBGPalettes
+	call DisableLCD
+	call ClearTilemap
+	call LoadFontsExtra
+	call EnableLCD
+	call WaitBGMap
+	ld b, SCGB_DIPLOMA
+	call GetSGBLayout
+	call SetPalettes
+	pop hl
 	call PrintText
 	ld a, LCDC_DEFAULT
 	ldh [rLCDC], a
 	ret
 
-.String_PressAToLink_BToCancel:
-	db   "Press A to"
-	next "link IR-Device"
-	next "Press B to"
-	next "cancel it."
-	db   "@"
-
-.MysteryGiftCanceledText:
-	text_far _MysteryGiftCanceledText
-	text_end
-
-.MysteryGiftCommErrorText:
-	text_far _MysteryGiftCommErrorText
-	text_end
-
-.RetrieveMysteryGiftText:
-	text_far _RetrieveMysteryGiftText
-	text_end
-
-.YourFriendIsNotReadyText:
-	text_far _YourFriendIsNotReadyText
-	text_end
-
-.MysteryGiftFiveADayText:
-	text_far _MysteryGiftFiveADayText
-	text_end
-
-.MysteryGiftOneADayText:
-	text_far _MysteryGiftOneADayText
-	text_end
-
-.MysteryGiftSentText:
-	text_far _MysteryGiftSentText
-	text_end
-
-.MysteryGiftSentHomeText:
-	text_far _MysteryGiftSentHomeText
-	text_end
-
-.CheckAlreadyGotFiveGiftsToday:
-	call GetMysteryGiftBank
-	ld a, [sNumDailyMysteryGiftPartnerIDs]
-	cp MAX_MYSTERY_GIFT_PARTNERS
-	jp CloseSRAM
-
-.CheckAlreadyGotAGiftFromThatPerson:
-	call GetMysteryGiftBank
-	ld a, [wMysteryGiftPartnerID]
-	ld b, a
-	ld a, [wMysteryGiftPartnerID + 1]
-	ld c, a
-	ld a, [sNumDailyMysteryGiftPartnerIDs]
-	ld d, a
-	ld hl, sDailyMysteryGiftPartnerIDs
-.loop
-	ld a, d
-	and a
-	jr z, .No
+.PickRandomMysteryGiftItem:
+	ld hl, MysteryGiftItems
+	ld c, 0
+.count_loop
 	ld a, [hli]
-	cp b
-	jr nz, .skip
-	ld a, [hl]
+	cp -1
+	jr z, .counted
+	inc c
+	jr .count_loop
+.counted
+.rand_loop
+	call Random
+	ld b, a
+	ldh a, [rDIV]
+	xor b
+	ld b, a
+	ldh a, [hRandomSub]
+	add b
+	and %00111111 ; supports up to 64 items in MysteryGiftItems
 	cp c
-	jr z, .Yes
-.skip
-	inc hl
-	dec d
-	jr .loop
-.Yes:
-	scf
-.No:
-	jp CloseSRAM
-
-.AddMysteryGiftPartnerID:
-	call GetMysteryGiftBank
-	ld hl, sNumDailyMysteryGiftPartnerIDs
-	ld a, [hl]
-	inc [hl]
-	ld hl, sDailyMysteryGiftPartnerIDs ; could have done "inc hl" instead
+	jr nc, .rand_loop
 	ld e, a
 	ld d, 0
+	ld hl, MysteryGiftItems
 	add hl, de
-	add hl, de
-	ld a, [wMysteryGiftPartnerID]
-	ld [hli], a
-	ld a, [wMysteryGiftPartnerID + 1]
-	ld [hl], a
-	jp CloseSRAM
+	ld a, [hl]
+	ret
 
-.SaveMysteryGiftTrainerName:
-	call GetMysteryGiftBank
-	ld a, TRUE
-	ld [sMysteryGiftTrainerHouseFlag], a
-	ld hl, wMysteryGiftPartnerName
-	ld de, sMysteryGiftPartnerName
-	ld bc, NAME_LENGTH
-	call CopyBytes
-	assert sMysteryGiftPartnerName + NAME_LENGTH == sMysteryGiftUnusedFlag
-	ld a, TRUE
-	ld [de], a
-	inc de
-	assert sMysteryGiftUnusedFlag + 1 == sMysteryGiftTrainer
-	ld hl, wMysteryGiftTrainer
-	ld bc, wMysteryGiftTrainerEnd - wMysteryGiftTrainer
-	call CopyBytes
-	jp CloseSRAM
+.DailyGiftsReadyText:
+	text "5 MYSTERY GIFTs"
+	line "are ready at any"
+	cont "#MON CENTER!"
+	prompt
+
+.GiftsWaitingText:
+	text "You still have"
+	line "MYSTERY GIFTs"
+	cont "waiting for you!"
+	prompt
+
+.AlreadyClaimedTodayText:
+	text "You already got"
+	line "today's gifts!"
+	cont "Come back later!"
+	prompt
+	
+.PickUpItemsHeader:
+	db "PICK UP:@"
+
 
 ExchangeMysteryGiftData:
 	vc_hook Infrared_ExchangeMysteryGiftData_start

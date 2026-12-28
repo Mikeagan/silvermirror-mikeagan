@@ -772,8 +772,8 @@ MiracleSeedDesc:
 	next "type moves. (HOLD)@"
 
 ThickClubDesc:
-	db   "Boosts MAROWAK's"
-	next "ATTACK. (HOLD)@"
+	db   "Boosts ATTACK of"
+	next "CUBONE & MAROWAK.@"
 ;	db   "A bone of some"
 ;	next "sort. Sell low.@"
 
@@ -926,8 +926,8 @@ FastBallDesc:
 	next "FIGHTING #MON.@"
 
 LightBallDesc:
-	db   "Boosts PIKACHU's"
-	next "SPECIAL ATTACK.@"
+	db   "Boosts Atk/Sp.Atk:"
+	next "PIKACHU & RAICHU.@"
 
 FriendBallDesc:
 ;	db   "A BALL that makes"
@@ -977,7 +977,7 @@ OranBerryDesc:
 
 SitrusBerryDesc:
 	db   "A self-restore"
-	next "item. (30HP, HOLD)@"
+	next "item. (40HP, HOLD)@"
 
 SquirtBottleDesc:
 	db   "A bottle used for"

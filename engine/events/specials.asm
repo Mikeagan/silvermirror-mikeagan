@@ -153,14 +153,27 @@ GetMysteryGiftItem:
 	ld a, BANK(sMysteryGiftItem)
 	call OpenSRAM
 	ld a, [sMysteryGiftItem]
+	and a
+	jr z, .no_room
 	ld [wCurItem], a
 	ld a, 1
 	ld [wItemQuantityChange], a
 	ld hl, wNumItems
 	call ReceiveItem
 	jr nc, .no_room
+
+	; Advance 5-item queue: shift bytes 1..4 -> 0..3 and clear byte 4
+	ld hl, sDailyMysteryGiftPartnerIDs + 1
+	ld de, sDailyMysteryGiftPartnerIDs
+	ld bc, 4
+	call CopyBytes
 	xor a
+	ld [sDailyMysteryGiftPartnerIDs + 4], a
+
+	; Set next queued item (or 0 if all 5 picked up) into sMysteryGiftItem
+	ld a, [sDailyMysteryGiftPartnerIDs]
 	ld [sMysteryGiftItem], a
+	ld [sBackupMysteryGiftItem], a
 	call CloseSRAM
 	ld a, [wCurItem]
 	ld [wNamedObjectIndex], a

@@ -47,6 +47,9 @@ Route10Pokecenter1FHikerText:
 	line "NUGGET for ¥5000!"
 	done
 
+Route10Pokecenter1FDeliveryGuyScript:
+	jumpstd PokecenterDeliveryGuyScript
+
 Route10Pokecenter1F_MapEvents:
 	db 0, 0 ; filler
 
@@ -65,3 +68,4 @@ Route10Pokecenter1F_MapEvents:
 	object_event  6,  3, SPRITE_GAMEBOY_KID, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, PAL_NPC_PURPLE, OBJECTTYPE_SCRIPT, 0, TradeNPCHiroshi, -1
 	object_event  2,  5, SPRITE_POKEFAN_M, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, PAL_NPC_BROWN, OBJECTTYPE_SCRIPT, 0, Route10Pokecenter1FHikerScript, -1
 	object_event  9,  5, SPRITE_GENTLEMAN, SPRITEMOVEDATA_WALK_LEFT_RIGHT, 2, 2, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, Route10Pokecenter1FGentlemanScript, -1
+	object_event 12,  1, SPRITE_OFFICER, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, PAL_NPC_BLUE, OBJECTTYPE_SCRIPT, 0, Route10Pokecenter1FDeliveryGuyScript, -1
