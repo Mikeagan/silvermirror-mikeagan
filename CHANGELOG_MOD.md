@@ -4,7 +4,7 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
-## Version 41 (Silver Mirror v1.2.2) - December 27, 2026
+## Version 41 (Silver Mirror v1.2.2) - December 28, 2026
 - **Emulator-Friendly Daily Mystery Gift System (`engine/menus/main_menu.asm`, `engine/menus/intro_menu.asm`, `engine/link/mystery_gift.asm`, `data/items/mystery_gift_items.asm`, `engine/events/specials.asm`, `engine/events/std_scripts.asm`, `maps/*Pokecenter1F.asm`)**:
   - Unlocked **`MYSTERY GIFT`** on the Main/Load Menu (`MainMenu_GetWhichMenu` / `_ResetWRAM`) for all saves without requiring GBC Infrared hardware.
   - Rebuilt `DoMysteryGift` to run `DoMysteryGiftIfDayHasPassed` (emulator RTC day check) and roll **5 weighted random items** once per calendar day from **`WeightedMysteryGiftItems`** (`256`-weight pool: **50.0% Berries**, **25.0% Poké Balls & Apricorn Balls**, **10.9% Vitamins & PP MAX**, **10.2% Recovery items**, and **3.9% Rare Valuables/Held/Jackpot items**), displaying **`PICK UP ITEMS:`** and all 5 item names inside the `PRESENT` box (both when rolled and when checking unclaimed gifts) with clean `DisableLCD`/`EnableLCD` transitions and 18-character textbox wraps.
