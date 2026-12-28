@@ -6,6 +6,15 @@ GiveSafariBalls:
 	ld a, LOW(500)
 	ld [wSafariTimeRemaining + 1], a
 	ret 
+	
+GiveDoubleSafariBalls::
+	ld a, 60
+	ld [wSafariBallsRemaining], a
+	ld a, HIGH(1000)
+	ld [wSafariTimeRemaining], a
+	ld a, LOW(1000)
+	ld [wSafariTimeRemaining + 1], a
+	ret
 
 SafariZoneBattleScript::
 	writecode VAR_BATTLETYPE, BATTLETYPE_SAFARI
