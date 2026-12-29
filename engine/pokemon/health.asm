@@ -110,70 +110,82 @@ AnimateHPBar:
 	ret
 	
 DropWildMonHeldItem::
-        ; Only trigger in wild battles (wBattleMode == 1)
-        ld a, [wBattleMode]
-        dec a
-        ret nz
+	; Only trigger in wild battles (wBattleMode == 1)
+	ld a, [wBattleMode]
+	dec a
+	ret nz
 
-        ; Check if the wild Pokémon is holding an item
-        ld a, [wEnemyMonItem]
-        and a
-        ret z
+	; Require player to own ITEM_DROPPER
+	ld a, ITEM_DROPPER
+	ld [wCurItem], a
+	call CheckItem
+	ret nc
 
-        ; Load item ID and quantity (1) into wCurItem / wItemQuantityChange
-        ld [wCurItem], a
-        ld [wNamedObjectIndex], a
-        ld a, 1
-        ld [wItemQuantityChange], a
+	; Require ITEM_DROPPER to be toggled ON (EVENT_ITEM_DROPPER_OFF == 0)
+	ld de, EVENT_ITEM_DROPPER_OFF
+	ld b, CHECK_FLAG
+	call EventFlagAction
+	ld a, c
+	and a
+	ret nz
 
-        ; Try to place the item into the player's bag
-        ld hl, wNumItems
-        call ReceiveItem
-        jr nc, .bag_full
+	; Check if the wild Pokémon is holding an item
+	ld a, [wEnemyMonItem]
+	and a
+	ret z
 
-        ; Clear wEnemyMonItem so it can't be dropped again
-        xor a
-        ld [wEnemyMonItem], a
+	; Load item ID and quantity (1) into wCurItem / wItemQuantityChange
+	ld [wCurItem], a
+	ld [wNamedObjectIndex], a
+	ld a, 1
+	ld [wItemQuantityChange], a
 
-        ; Load item name into wStringBuffer1 and print message
-        call GetItemName
-        call CopyName1
-        ld de, SFX_ITEM
-        call PlaySFX
-        call WaitSFX
-        ld hl, WildMonDroppedItemText
-        jp BattleTextbox
+	; Try to place the item into the player's bag
+	ld hl, wNumItems
+	call ReceiveItem
+	jr nc, .bag_full
+
+	; Clear wEnemyMonItem so it can't be dropped again
+	xor a
+	ld [wEnemyMonItem], a
+
+	; Load item name into wStringBuffer1 and print message
+	call GetItemName
+	call CopyName1
+	ld de, SFX_ITEM
+	call PlaySFX
+	call WaitSFX
+	ld hl, WildMonDroppedItemText
+	jp BattleTextbox
 
 .bag_full
-        ; Clear wEnemyMonItem so it isn't re-checked
-        xor a
-        ld [wEnemyMonItem], a
+	; Clear wEnemyMonItem so it isn't re-checked
+	xor a
+	ld [wEnemyMonItem], a
 
-        ; Load item name into wStringBuffer1 and print Bag is full message
-        call GetItemName
-        call CopyName1
-        ld hl, WildMonDroppedItemBagFullText
-        jp BattleTextbox
+	; Load item name into wStringBuffer1 and print Bag is full message
+	call GetItemName
+	call CopyName1
+	ld hl, WildMonDroppedItemBagFullText
+	jp BattleTextbox
 
 WildMonDroppedItemText:
-        text "<PLAYER> found"
-        line "@"
-        text_ram wStringBuffer1
-        text "!"
-        prompt
-        done
+	text "<PLAYER> found"
+	line "@"
+	text_ram wStringBuffer1
+	text "!"
+	prompt
+	done
 
 WildMonDroppedItemBagFullText:
-        text "The wild #MON"
-        line "dropped @"
-        text_ram wStringBuffer1
-        text ","
-        para "but the BAG is"
-        line "full…"
-        prompt
-        done
-
-
+	text "The wild #MON"
+	line "dropped @"
+	text_ram wStringBuffer1
+	text ","
+	para "but the BAG is"
+	line "full…"
+	prompt
+	done
 
 CheckNuggetPokerusOnBattleStart::
 	ld a, [wPartyCount]
@@ -224,3 +236,56 @@ CheckNuggetPokerusOnBattleStart::
 	dec b
 	jr nz, .loop
 	ret
+
+RollWildItem::
+; Rolls a wild Pokémon's held item into `a`:
+; - 50% chance of no normal held item (falls back to 5% Berry if itemless)
+; - 45% chance of wBaseItem1, 5% chance of wBaseItem2
+; - 5% chance of a random Berry if both wBaseItem1 and wBaseItem2 are NO_ITEM
+	call BattleRandom
+	cp 50 percent
+	jr c, .check_fallback_berry
+
+	call BattleRandom
+	cp 10 percent + 1 ; 10% of 50% = 5% Item2
+	ld a, [wBaseItem1]
+	jr nc, .check_item1
+	ld a, [wBaseItem2]
+	ret
+
+.check_item1
+	and a
+	ret nz
+
+.check_fallback_berry
+	ld hl, wBaseItem1
+	ld a, [hli]
+	or [hl]
+	jr nz, .no_item
+
+	call BattleRandom
+	cp 5 percent
+	jr nc, .no_item
+
+	call BattleRandom
+	and %111
+	ld c, a
+	ld b, 0
+	ld hl, .WildFallbackBerries
+	add hl, bc
+	ld a, [hl]
+	ret
+
+.no_item
+	xor a
+	ret
+
+.WildFallbackBerries:
+	db ORAN_BERRY
+	db PECHA_BERRY
+	db CHERI_BERRY
+	db ASPEAR_BERRY
+	db RAWST_BERRY
+	db PERSIM_BERRY
+	db CHESTO_BERRY
+	db LEPPA_BERRY

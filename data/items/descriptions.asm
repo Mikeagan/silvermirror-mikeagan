@@ -502,8 +502,8 @@ CoinCaseDesc:
 	next "game coins.@"
 
 ItemfinderDesc:
-	db   "Checks for unseen"
-	next "items in the area.@"
+	db   "Wild #MON drop"
+	next "held items. (USE)@"
 
 PokeFluteDesc:               ;silvermirror
 	db   "Plays a tune that"
@@ -756,7 +756,7 @@ SpellTagDesc:
 ;RageCandyBarDesc:
 ;	db   "Restores #MON"
 ;	next "HP by 20.@"
-SilphScopeDesc:              ;silvermirror
+SilphScopeDesc:              ;silvermirror - acts like itemfinder.
 	db   "Able to reveal"
 	next "unseen things.@"
 

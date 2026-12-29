@@ -66,7 +66,7 @@ ItemEffects:
 	dw XItemEffect         ; X_SPEED
 	dw XItemEffect         ; X_SPECIAL
 	dw CoinCaseEffect      ; COIN_CASE
-	dw ItemfinderEffect    ; ITEMFINDER
+	dw ItemDropperEffect   ; ITEM_DROPPER (was ITEMFINDER)
 	dw PokeFluteEffect     ; POKE_FLUTE ; PokeFluteEffect ; POKE_FLUTE ; StatusHealingEffect
 	dw NoEffect            ; EXP_SHARE
 	dw OldRodEffect        ; OLD_ROD
@@ -2320,6 +2320,43 @@ UseRod:
 ItemfinderEffect:
 	farcall ItemFinder
 	ret
+	
+ItemDropperEffect:
+	ld de, EVENT_ITEM_DROPPER_OFF
+	ld b, CHECK_FLAG
+	call EventFlagAction
+	ld a, c
+	and a
+	jr nz, .turn_on
+
+; Currently ON -> Turn OFF
+	ld de, EVENT_ITEM_DROPPER_OFF
+	ld b, SET_FLAG
+	call EventFlagAction
+	ld de, SFX_SWITCH_POKEMON
+	call PlaySFX
+	ld hl, .TurnedOffText
+	jp PrintText
+
+.turn_on
+	ld de, EVENT_ITEM_DROPPER_OFF
+	ld b, RESET_FLAG
+	call EventFlagAction
+	ld de, SFX_GLASS_TING
+	call PlaySFX
+	ld hl, .TurnedOnText
+	jp PrintText
+
+.TurnedOnText:
+	text "Turned the"
+	line "ITEMDROPPER ON."
+	prompt
+
+.TurnedOffText:
+	text "Turned the"
+	line "ITEMDROPPER OFF."
+	prompt
+
 
 RestorePPEffect:
 	ld a, [wCurItem]

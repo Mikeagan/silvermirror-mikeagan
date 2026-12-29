@@ -6462,22 +6462,9 @@ LoadEnemyMon:
 ;    45% Item1
 ;     5% Item2
 
-; 50% chance of no hold item
-	call BattleRandom
-	cp 50 percent
-	ld a, NO_ITEM
-	jr c, .UpdateItem
-
-; From there, a 5% chance for Item2
-; Otherwise, it will be Item1
-	call BattleRandom
-	cp 10 percent + 1 ; 10% of 50% = 5% Item2
-	ld a, [wBaseItem1]
-	jr nc, .UpdateItem
-	ld a, [wBaseItem2]
+	farcall RollWildItem
 
 .UpdateItem:
-	ld [wEnemyMonItem], a
 
 ; prevent Dragon Scale until after HOF unless Gen2Mode
 	cp DRAGON_SCALE

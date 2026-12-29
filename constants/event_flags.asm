@@ -384,6 +384,7 @@
 	const EVENT_OPENED_ROCKET_HIDEOUT_B1F_LEFT_DOOR ;silvermirror+
 	const EVENT_ROCKET_HIDEOUT_B4F_COINS_HIDDEN     ;silvermirror+
 	const EVENT_GOT_ROCKET_HIDEOUT_B4F_COINS        ;silvermirror+
+	const EVENT_ITEM_DROPPER_OFF                    ;silvermirror+ (0 = ON, 1 = OFF)
 
 
 ; group used 216
