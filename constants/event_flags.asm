@@ -381,9 +381,13 @@
 ; still referenced but should be removed/replaced
 	const EVENT_RESTORED_POWER_TO_KANTO
 	const EVENT_SET_WHEN_FOUGHT_HO_OH
+	const EVENT_OPENED_ROCKET_HIDEOUT_B1F_LEFT_DOOR ;silvermirror+
+	const EVENT_ROCKET_HIDEOUT_B4F_COINS_HIDDEN     ;silvermirror+
+	const EVENT_GOT_ROCKET_HIDEOUT_B4F_COINS        ;silvermirror+
 
-; group used 215
-; running total 315
+
+; group used 216
+; running total 316
 
 	const_next 400
 ; Kanto people

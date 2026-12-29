@@ -9,9 +9,13 @@ RocketHideoutB1F_MapScripts:
 
 .RocketHideoutB1FDoorCallback:
 	checkevent EVENT_OPENED_ROCKET_HIDEOUT_B1F_DOOR
-	iffalse .DoorClosed
+	iffalse .CheckLeftDoor
 	changeblock 16, 14, $64 ; door open
-.DoorClosed
+.CheckLeftDoor:
+	checkevent EVENT_OPENED_ROCKET_HIDEOUT_B1F_LEFT_DOOR
+	iffalse .DoorClosed
+	changeblock 10, 14, $64 ; door open
+.DoorClosed:
 	endcallback
 
 TrainerRocketGruntM7:
@@ -65,8 +69,15 @@ RocketGruntF2AfterBattleText:
 TrainerRocketGruntM8:
 	trainer GRUNTM, GRUNTM_8, EVENT_BEAT_GRUNTM_8, RocketGruntM8SeenText, RocketGruntM8BeatenText, 0, .Script
 .Script:
-	endifjustbattled
-	jumptextfaceplayer RocketGruntM8AfterBattleText
+	checkevent EVENT_OPENED_ROCKET_HIDEOUT_B1F_LEFT_DOOR
+	iftrue .Skip
+	playsound SFX_ENTER_DOOR
+	changeblock 10, 14, $64 ; door open
+	reloadmappart
+	setevent EVENT_OPENED_ROCKET_HIDEOUT_B1F_LEFT_DOOR
+	waitsfx
+.Skip
+	jumptext RocketGruntM8AfterBattleText
 
 RocketGruntM8SeenText:
 	ntag "ROCKET:"
@@ -138,12 +149,12 @@ RocketGruntM10AfterBattleText:
 	cont "to see my BOSS!"
 	done
 
-
 RocketHideoutB1FLockedDoor:
-	conditional_event EVENT_BEAT_GIOVANNI, .RocketGrunt
+	conditional_event EVENT_OPENED_ROCKET_HIDEOUT_B1F_LEFT_DOOR, .RocketGrunt
 .RocketGrunt
 	turnobject ROCKETHIDEOUTB1F_DOOR_ROCKET, UP
 	jumptext RocketHideoutB1FDoorGruntText
+	
 RocketHideoutB1FDoorGruntText:
 	ntag "ROCKET:"
 	text "Huh? Who's there?"

@@ -4,11 +4,18 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
-## Version 42 (Silver Mirror v1.2.2) - December 28, 2026
+## Version 42 (Silver Mirror v1.2.2) - December 29, 2026
+- **Rocket Hideout B1F Left Door Unlock & B4F Max Coin Stash (`maps/RocketHideoutB1F.asm`, `maps/RocketHideoutB4F.asm`, `constants/event_flags.asm`)**:
+  - Updated **`TrainerRocketGruntM8`** on **Rocket Hideout B1F** (`(10, 15)`) to unlock the closed door at `(10, 14)` (`changeblock 10, 14, $64`, `EVENT_OPENED_ROCKET_HIDEOUT_B1F_LEFT_DOOR` at slot `315`) upon defeat and disabled `RocketHideoutB1FLockedDoor` once opened.
+  - Added a gold/brown Poké Ball (`PAL_NPC_BROWN`, `RocketHideoutB4FCoins` / `EVENT_GOT_ROCKET_HIDEOUT_B4F_COINS` at slot `316`) on Giovanni's desk at `(18, 4)` next to the Silph Scope on **Rocket Hideout B4F** that spawns after defeating Giovanni (`EVENT_BEAT_GIOVANNI_HIDEOUT`) and fills the player's **Coin Case** to **`MAX_COINS`**, leaving the item in place if the player has no Coin Case or is already at max coins.
+- **Page 2 Options Menu `Infinite Repel` Toggle (`constants/wram_constants.asm`, `engine/menus/options_menu.asm`, `engine/overworld/wildmons.asm`, `engine/items/item_effects.asm`)**:
+  - Added an **`Infinite Repel` (`ON` / `OFF`)** toggle (`INF_REPEL_OPT` on bit 2 of `wOptions3`, defaulting to `OFF`) on row 7 of **Page 2** of the Options menu (`Options_InfiniteRepel`).
+  - Updated **`CheckRepelEffect`** (`engine/overworld/wildmons.asm`) to continuously apply standard level-filtered wild encounter blocking whenever `INF_REPEL_OPT` is enabled, and updated **`UseRepel`** (`engine/items/item_effects.asm`) to block consumable Repel usage from the Bag (`"REPEL used earlier is still in effect"`) while `Infinite Repel` is `ON`.
 - **Safari Zone Double Session Option (`maps/SafariZoneEntrance.asm`, `engine/events/safari_zone/safari.asm`, `engine/menus/menu_2.asm`)**:
   - Added a session selection menu (`STANDARD ¥500` / `DOUBLE ¥1000` / `CANCEL`) to **`SafariZoneEntranceMainOfficerScript`** alongside updated Ranger dialogue (`SafariZoneEntranceMainOfficer_Text`).
   - Added **`GiveDoubleSafariBalls`** (`60` Safari Balls and `1000` steps for `¥1,000`) while keeping **`GiveSafariBalls`** (`30` Safari Balls and `500` steps for `¥500`).
   - Widened the Start Menu Safari status step display in **`StartMenu_PrintSafariZoneStatus`** (`hlcoord 15, 16`, `lb bc, 2, 4`) so `1000` steps renders cleanly on entry.
+
 
 ---
 

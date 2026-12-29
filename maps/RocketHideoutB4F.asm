@@ -2,6 +2,7 @@
 	const ROCKETHIDEOUTB4F_GIOVANNI
 	const ROCKETHIDEOUTB4F_LIFT_KEY
 	const ROCKETHIDEOUTB4F_SILPH_SCOPE
+	const ROCKETHIDEOUTB4F_COINS
 	const ROCKETHIDEOUTB4F_KEY_GRUNT
 	const ROCKETHIDEOUTB4F_ROCKETEXEC_M
 	const ROCKETHIDEOUTB4F_ROCKETEXEC_F
@@ -11,6 +12,14 @@ RocketHideoutB4F_MapScripts:
 
 	def_callbacks
 	callback MAPCALLBACK_TILES, .RocketHideoutB4FDoorCallback
+	callback MAPCALLBACK_OBJECTS, .RocketHideoutB4FCoinsCallback
+
+.RocketHideoutB4FCoinsCallback:
+	checkevent EVENT_BEAT_GIOVANNI_HIDEOUT
+	iftrue .ShowCoins
+	disappear ROCKETHIDEOUTB4F_COINS
+.ShowCoins:
+	endcallback
 
 .RocketHideoutB4FDoorCallback:
 	checkevent EVENT_OPENED_ROCKET_HIDEOUT_B4F_DOOR
@@ -38,6 +47,7 @@ TrainerRocketHideoutGiovanni:
 	setevent EVENT_OPENED_ROCKET_HIDEOUT_B4F_DOOR
 	changeblock 16, 12, $65 ; door open
 	appear ROCKETHIDEOUTB4F_SILPH_SCOPE
+	appear ROCKETHIDEOUTB4F_COINS
 	special FadeInQuickly
 	end
 
@@ -99,7 +109,58 @@ RocketHideoutB4FGotSilphScopeText:
 	line "the SILPH SCOPE!"
 	done
 
+RocketHideoutB4FCoins:
+	opentext
+	checkitem COIN_CASE
+	iffalse .NoCoinCase
+	checkcoins MAX_COINS - 1
+	ifequal HAVE_MORE, .CoinCaseFull
+	givecoins MAX_COINS
+	disappear ROCKETHIDEOUTB4F_COINS
+	setevent EVENT_GOT_ROCKET_HIDEOUT_B4F_COINS
+	writetext RocketHideoutB4FGotCoinsText
+	playsound SFX_ITEM
+	waitsfx
+	waitbutton
+	closetext
+	end
 
+.NoCoinCase:
+	writetext RocketHideoutB4FNoCoinCaseText
+	waitbutton
+	closetext
+	end
+
+.CoinCaseFull:
+	writetext RocketHideoutB4FCoinCaseFullText
+	waitbutton
+	closetext
+	end
+	
+RocketHideoutB4FGotCoinsText:
+	text "<PLAYER> found a"
+	line "stash of COINS!"
+
+	para "The COIN CASE is"
+	line "now full!"
+	done
+
+RocketHideoutB4FNoCoinCaseText:
+	text "<PLAYER> found a"
+	line "stash of COINS!"
+
+	para "But <PLAYER> has no"
+	line "COIN CASE!"
+	done
+
+RocketHideoutB4FCoinCaseFullText:
+	text "<PLAYER> found a"
+	line "stash of COINS!"
+
+	para "But the COIN CASE"
+	line "is already full!"
+	done
+	
 TrainerRocketGruntF3:
 	trainer GRUNTF, GRUNTF_3, EVENT_BEAT_GRUNTF_3, RocketGruntF3SeenText, RocketGruntF3BeatenText, 0, .Script
 .Script:
@@ -223,6 +284,7 @@ RocketHideoutB4F_MapEvents:
 	object_event 17,  3, SPRITE_GIOVANNI, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_TRAINER, 0, TrainerRocketHideoutGiovanni, EVENT_BEAT_GIOVANNI_HIDEOUT
 	object_event  2,  2, SPRITE_POKE_BALL, SPRITEMOVEDATA_STILL, 0, 0, -1, -1, 0, OBJECTTYPE_ITEMBALL, 0, RocketHideoutB4FLiftKey, EVENT_ROCKET_HIDEOUT_B4F_LIFT_KEY
 	object_event 17,  4, SPRITE_POKE_BALL, SPRITEMOVEDATA_STILL, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, RocketHideoutB4FSilphScope, EVENT_ROCKET_HIDEOUT_B4F_SILPH_SCOPE
+	object_event 18,  4, SPRITE_POKE_BALL, SPRITEMOVEDATA_STILL, 0, 0, -1, -1, PAL_NPC_BROWN, OBJECTTYPE_SCRIPT, 0, RocketHideoutB4FCoins, EVENT_GOT_ROCKET_HIDEOUT_B4F_COINS
 	object_event  3,  2, SPRITE_ROCKET_GIRL, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_TRAINER, 1, TrainerRocketGruntF3, EVENT_BEAT_GIOVANNI
 	object_event 18, 14, SPRITE_ROCKET_GIRL, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_TRAINER, 0, TrainerRocketExecutiveF1, EVENT_BEAT_GIOVANNI_HIDEOUT
 	object_event 15, 14, SPRITE_ROCKET, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_TRAINER, 0, TrainerRocketExecutiveM1, EVENT_BEAT_GIOVANNI_HIDEOUT
