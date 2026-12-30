@@ -791,7 +791,7 @@ ChooseWildEncounter:
 	ld [wBattleType], a
 
 .check_ghost_species
-	; Check if wild species is a Ghost Pokémon (GASTLY, HAUNTER, GENGAR, MISDREAVUS)
+	; Check if wild species is a Ghost Pokémon (GASTLY, HAUNTER, GENGAR, MISDREAVUS, MISMAGIUS)
 	ld a, b
 	cp GASTLY
 	jr z, .check_silph_scope
@@ -800,6 +800,8 @@ ChooseWildEncounter:
 	cp GENGAR
 	jr z, .check_silph_scope
 	cp MISDREAVUS
+	jr z, .check_silph_scope
+	cp MISMAGIUS
 	jr nz, .loadwildmon
 
 .check_silph_scope

@@ -398,6 +398,8 @@ MarkEnemyMonSeenAndCheckReveal::
 	cp GENGAR
 	jr z, .is_ghost
 	cp MISDREAVUS
+	jr z, .is_ghost
+	cp MISMAGIUS
 	ret nz
 
 .is_ghost
