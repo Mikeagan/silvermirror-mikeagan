@@ -115,11 +115,13 @@ DropWildMonHeldItem::
 	dec a
 	ret nz
 
-	; Require player to own ITEM_DROPPER
+	; Require player to own ITEM_DROPPER in wKeyItems
 	ld a, ITEM_DROPPER
 	ld [wCurItem], a
+	ld hl, wKeyItems
 	call CheckItem
 	ret nc
+
 
 	; Require ITEM_DROPPER to be toggled ON (EVENT_ITEM_DROPPER_OFF == 0)
 	ld de, EVENT_ITEM_DROPPER_OFF

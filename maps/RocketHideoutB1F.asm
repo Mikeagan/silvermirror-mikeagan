@@ -13,7 +13,11 @@ RocketHideoutB1F_MapScripts:
 	changeblock 16, 14, $64 ; door open
 .CheckLeftDoor:
 	checkevent EVENT_OPENED_ROCKET_HIDEOUT_B1F_LEFT_DOOR
+	iftrue .OpenLeftDoor
+	checkevent EVENT_BEAT_GRUNTM_8
 	iffalse .DoorClosed
+	setevent EVENT_OPENED_ROCKET_HIDEOUT_B1F_LEFT_DOOR
+.OpenLeftDoor:
 	changeblock 10, 14, $64 ; door open
 .DoorClosed:
 	endcallback

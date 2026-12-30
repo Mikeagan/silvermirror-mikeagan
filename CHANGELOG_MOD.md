@@ -4,13 +4,17 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
 
 ---
 
-## Version 42 (Silver Mirror v1.2.2) - December 29, 2026
-- **`ITEMDROPPER` Key Item & Wild Held-Item Drop Rework (`constants/item_constants.asm`, `constants/event_flags.asm`, `data/items/names.asm`, `data/items/descriptions.asm`, `data/items/attributes.asm`, `data/text/common_2.asm`, `engine/items/item_effects.asm`, `engine/battle/core.asm`, `engine/pokemon/health.asm`, `maps/Route11Gate2F.asm`)**:
+## Version 42 (Silver Mirror v1.2.2) - December 30, 2026
+- **`ITEMDROPPER` Key Item, Wild Held-Item HUD & Drop Rework (`constants/item_constants.asm`, `constants/event_flags.asm`, `data/items/names.asm`, `data/items/descriptions.asm`, `data/items/attributes.asm`, `data/text/common_2.asm`, `engine/items/item_effects.asm`, `engine/battle/core.asm`, `engine/pokemon/health.asm`, `maps/Route11Gate2F.asm`)**:
   - Replaced `ITEMFINDER` (item slot `35`) with **`ITEM_DROPPER`** (`"ITEMDROPPER"`, `ITEMMENU_CURRENT`) awarded by Oak's Aide on **Route 11 Gate 2F** after catching **20** Pokémon species (`EVENT_GOT_ITEMFINDER`), while keeping hidden-item detection dedicated to **`SILPH_SCOPE`** with updated `"SILPH SCOPE"` detector text (`_ItemfinderItemNearbyText`, `_ItemfinderNopeText`).
   - Added an `ON` / `OFF` toggle (`ItemDropperEffect` / `EVENT_ITEM_DROPPER_OFF` at slot `317`, defaulting to `ON`) so players can enable or disable wild held-item drops directly from the Key Items pocket.
-  - Gated **`DropWildMonHeldItem`** (`engine/pokemon/health.asm`) behind owning `ITEM_DROPPER` in `wKeyItems` with `EVENT_ITEM_DROPPER_OFF` cleared, and moved wild held-item rolling into **`RollWildItem`** (`engine/pokemon/health.asm`) with a **5% random 8-Berry fallback pool** (`ORAN_BERRY`, `PECHA_BERRY`, `CHERI_BERRY`, `ASPEAR_BERRY`, `RAWST_BERRY`, `PERSIM_BERRY`, `CHESTO_BERRY`, `LEPPA_BERRY`) for species with no natural held items.
-- **Rocket Hideout B1F Left Door Unlock & B4F Max Coin Stash (`maps/RocketHideoutB1F.asm`, `maps/RocketHideoutB4F.asm`, `constants/event_flags.asm`)**:
+  - Gated **`DropWildMonHeldItem`** (`engine/pokemon/health.asm`) behind owning `ITEM_DROPPER` in `wKeyItems` (`ld hl, wKeyItems` -> `CheckItem`) with `EVENT_ITEM_DROPPER_OFF` cleared, moved wild held-item rolling into **`RollWildItem`** (`engine/pokemon/health.asm`) with a **5% random 8-Berry fallback pool** (`ORAN_BERRY`, `PECHA_BERRY`, `CHERI_BERRY`, `ASPEAR_BERRY`, `RAWST_BERRY`, `PERSIM_BERRY`, `CHESTO_BERRY`, `LEPPA_BERRY`), and preserved natural wild held items (`DRAGON_SCALE`, `KINGS_ROCK`, `METAL_COAT`) across all game modes in `LoadEnemyMon.UpdateItem`.
+  - Updated **`DrawEnemyHUD`** (`engine/battle/core.asm`) to print the wild Pokémon's held item name at **`hlcoord 0, 4`** directly below the enemy HUD frame during wild battles, refreshing automatically if stolen (`Thief`) or consumed mid-battle and clearing cleanly on faint, capture, or switch via shared **`ClearEnemyHUDBox`**.
+- **Start Menu Clock Time-of-Day Display (`engine/menus/start_menu.asm`)**:
+  - Expanded the Start Menu clock box (`._DrawMenuClockTextBox`, `hlcoord 0, 0`) from height `1` to **`2`** (`lb bc, 2, 8`) and updated `.MenuClockText` to display full time-of-day labels (**`MORNING`**, **`DAY`**, **`EVENING`**, **`NIGHT`**) at **`hlcoord 1, 2`** directly beneath the clock using `MORN_HOUR`, `DAY_HOUR`, `EVE_HOUR`, and `NITE_HOUR`.
+- **Rocket Hideout B1F Left Door Unlock, Save Compatibility & B4F Max Coin Stash (`maps/RocketHideoutB1F.asm`, `maps/RocketHideoutB4F.asm`, `constants/event_flags.asm`)**:
   - Updated **`TrainerRocketGruntM8`** on **Rocket Hideout B1F** (`(10, 15)`) to unlock the closed door at `(10, 14)` (`changeblock 10, 14, $64`, `EVENT_OPENED_ROCKET_HIDEOUT_B1F_LEFT_DOOR` at slot `315`) upon defeat and disabled `RocketHideoutB1FLockedDoor` once opened.
+  - Updated **`.RocketHideoutB1FDoorCallback`** to check `EVENT_BEAT_GRUNTM_8` on map entry and automatically set `EVENT_OPENED_ROCKET_HIDEOUT_B1F_LEFT_DOOR` and open `(10, 14)`, preventing a closed door or invisible-Rocket dialogue on existing saves where `GRUNTM_8` was already defeated.
   - Added a gold/brown Poké Ball (`PAL_NPC_BROWN`, `RocketHideoutB4FCoins` / `EVENT_GOT_ROCKET_HIDEOUT_B4F_COINS` at slot `316`) on Giovanni's desk at `(18, 4)` next to the Silph Scope on **Rocket Hideout B4F** that spawns after defeating Giovanni (`EVENT_BEAT_GIOVANNI_HIDEOUT`) and fills the player's **Coin Case** to **`MAX_COINS`**, leaving the item in place if the player has no Coin Case or is already at max coins.
 - **Page 2 Options Menu `Infinite Repel` Toggle (`constants/wram_constants.asm`, `engine/menus/options_menu.asm`, `engine/overworld/wildmons.asm`, `engine/items/item_effects.asm`)**:
   - Added an **`Infinite Repel` (`ON` / `OFF`)** toggle (`INF_REPEL_OPT` on bit 2 of `wOptions3`, defaulting to `OFF`) on row 7 of **Page 2** of the Options menu (`Options_InfiniteRepel`).
@@ -19,8 +23,6 @@ All notable changes made to this fork of Pokémon Silver Mirror are documented b
   - Added a session selection menu (`STANDARD ¥500` / `DOUBLE ¥1000` / `CANCEL`) to **`SafariZoneEntranceMainOfficerScript`** alongside updated Ranger dialogue (`SafariZoneEntranceMainOfficer_Text`).
   - Added **`GiveDoubleSafariBalls`** (`60` Safari Balls and `1000` steps for `¥1,000`) while keeping **`GiveSafariBalls`** (`30` Safari Balls and `500` steps for `¥500`).
   - Widened the Start Menu Safari status step display in **`StartMenu_PrintSafariZoneStatus`** (`hlcoord 15, 16`, `lb bc, 2, 4`) so `1000` steps renders cleanly on entry.
-
-
 
 ---
 

@@ -294,19 +294,43 @@ StartMenu::
 ;
 ;.GetMenuAccountTextPointer:
 .MenuClockText:
-    push bc
-    push de
-    push hl
-    ldh a, [hHours]
-    ld b, a
-    ldh a, [hMinutes]
-    ld c, a
-    decoord 1, 1 ;1, 16
-    farcall PrintHoursMins
-    pop hl
-    pop de
-    pop bc
-    ret
+	push bc
+	push de
+	push hl
+	ldh a, [hHours]
+	ld b, a
+	ldh a, [hMinutes]
+	ld c, a
+	decoord 1, 1 ;1, 16
+	farcall PrintHoursMins
+
+	ldh a, [hHours]
+	ld de, .NightText
+	cp MORN_HOUR
+	jr c, .got_tod
+	ld de, .MornText
+	cp DAY_HOUR
+	jr c, .got_tod
+	ld de, .DayText
+	cp EVE_HOUR
+	jr c, .got_tod
+	ld de, .EveText
+	cp NITE_HOUR
+	jr c, .got_tod
+	ld de, .NightText
+.got_tod
+	hlcoord 1, 2
+	call PlaceString
+
+	pop hl
+	pop de
+	pop bc
+	ret
+
+.MornText:  db "MORNING@"
+.DayText:   db "DAY    @"
+.EveText:   db "EVENING@"
+.NightText: db "NIGHT  @"
 
 .GetMenuEmptyTextPointer:
 	ld e, a
@@ -441,7 +465,7 @@ endr
 	ret z
 	hlcoord 0, 0 ;0, 15
 ;	ld bc, 1, 8
-	ld b, 1
+	ld b, 2
 	ld c, 8
 	jp Textbox
 

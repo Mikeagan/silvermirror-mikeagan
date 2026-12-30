@@ -27,6 +27,32 @@ KantoGrassWildMonsChallenge:
 	db  5, HOOTHOOT   ;  4% chance
 	db  5, HOOTHOOT   ;  1% chance
 	end_grass_wildmons
+	
+;	def_grass_wildmons ROUTE_1 ;GEN2
+;	db 10 percent, 10 percent, 10 percent ; encounter rates: morn/day/nite
+;	; day
+;	db  2, MILTANK     ; 20% chance
+;	db  3, MILTANK     ; 20% chance
+;	db  3, MILTANK    ; 15% chance
+;	db  4, MILTANK     ; 10% chance
+;	db  2, MILTANK    ; 10% chance
+;	db  3, MILTANK    ; 10% chance
+;	db  4, MILTANK    ;  5% chance
+;	db  5, MILTANK     ;  5% chance
+;	db  2, MILTANK    ;  4% chance
+;	db  4, MILTANK    ;  1% chance
+;	; nite
+;	db  2, MILTANK    ; 20% chance
+;	db  3, MILTANK    ; 20% chance
+;	db  4, MILTANK    ; 15% chance
+;	db  2, MILTANK   ; 10% chance
+;	db  3, MILTANK   ; 10% chance
+;	db  3, MILTANK   ; 10% chance
+;	db  4, MILTANK   ;  5% chance
+;	db  4, MILTANK   ;  5% chance
+;	db  5, MILTANK   ;  4% chance
+;	db  5, MILTANK   ;  1% chance
+;	end_grass_wildmons
 
 ;	def_grass_wildmons ROUTE_2_SOUTH ;GEN2
 ;	db 10 percent, 10 percent, 10 percent ; encounter rates: morn/day/nite

@@ -31,28 +31,28 @@ KantoGrassWildMons:
 	;FOR TESTING
 ;	def_grass_wildmons ROUTE_1 ;GEN1
 ;	db 10 percent, 10 percent, 10 percent ; encounter rates: morn/day/nite
-;	; day
-;	db  5, PIDGEY     ; 20% chance
-;	db  5, PIDGEY     ; 20% chance
-;	db  5, PIDGEY     ; 15% chance
-;	db  5, PIDGEY     ; 10% chance
-;	db  5, PIDGEY    ; 10% chance
-;	db  5, PIDGEY    ; 10% chance
-;	db  5, PIDGEY    ;  5% chance
-;	db  5, PIDGEY     ;  5% chance
-;	db  5, PIDGEY     ;  4% chance
-;	db  5, PIDGEY     ;  1% chance
-;	; nite
-;	db  5, PIDGEY    ; 20% chance
-;	db  5, PIDGEY    ; 20% chance
-;	db  5, PIDGEY    ; 15% chance
-;	db  5, PIDGEY    ; 10% chance
-;	db  5, PIDGEY     ; 10% chance
-;	db  5, PIDGEY     ; 10% chance
-;	db  5, PIDGEY     ;  5% chance
-;	db  5, PIDGEY    ;  5% chance
-;	db  5, PIDGEY    ;  4% chance
-;	db  5, PIDGEY    ;  1% chance
+	; day
+;	db  55, MILTANK     ; 20% chance
+;	db  55, MILTANK     ; 20% chance
+;	db  55, MILTANK     ; 15% chance
+;	db  55, MILTANK     ; 10% chance
+;	db  55, MILTANK    ; 10% chance
+;	db  55, MILTANK    ; 10% chance
+;	db  55, MILTANK    ;  5% chance
+;	db  55, MILTANK     ;  5% chance
+;	db  55, MILTANK     ;  4% chance
+;	db  55, MILTANK     ;  1% chance
+	; nite
+;	db  55, MILTANK    ; 20% chance
+;	db  55, MILTANK    ; 20% chance
+;	db  55, MILTANK    ; 15% chance
+;	db  55, MILTANK    ; 10% chance
+;	db  55, MILTANK     ; 10% chance
+;	db  55, MILTANK     ; 10% chance
+;	db  55, MILTANK     ;  5% chance
+;	db  55, MILTANK    ;  5% chance
+;	db  55, MILTANK    ;  4% chance
+;	db  55, MILTANK    ;  1% chance
 ;	end_grass_wildmons
 
 ;	def_grass_wildmons ROUTE_2_SOUTH ;GEN1

@@ -2187,9 +2187,7 @@ DoubleSwitch:
 	cp USING_EXTERNAL_CLOCK
 	jr z, .player_1
 	call ClearSprites
-	hlcoord 1, 0
-	lb bc, 4, 10
-	call ClearBox
+	call ClearEnemyHUDBox
 	call PlayerPartyMonEntrance
 	ld a, $1
 	call EnemyPartyMonEntrance
@@ -2296,6 +2294,14 @@ FaintYourPokemon:
 	ld hl, BattleText_MonFainted
 	jp StdBattleTextbox
 
+ClearEnemyHUDBox:
+	hlcoord 1, 0
+	lb bc, 4, 10
+	call ClearBox
+	hlcoord 0, 4
+	lb bc, 1, 12
+	jp ClearBox
+
 FaintEnemyPokemon:
 	call WaitSFX
 	ld de, SFX_KINESIS
@@ -2303,9 +2309,7 @@ FaintEnemyPokemon:
 	call EnemyMonFaintedAnimation
 	ld de, SFX_FAINT
 	call PlaySFX
-	hlcoord 1, 0
-	lb bc, 4, 10
-	call ClearBox
+	call ClearEnemyHUDBox
 	ld hl, BattleText_EnemyMonFainted
 	jp StdBattleTextbox
 
@@ -3597,9 +3601,7 @@ ClearEnemyMonBox:
 	ldh [hBGMapMode], a
 	call ExitMenu
 	call ClearSprites
-	hlcoord 1, 0
-	lb bc, 4, 10
-	call ClearBox
+	call ClearEnemyHUDBox
 	call WaitBGMap
 	jp FinishBattleAnim
 
@@ -4828,6 +4830,9 @@ DrawEnemyHUD:
 	hlcoord 1, 0
 	lb bc, 4, 11
 	call ClearBox
+	hlcoord 0, 4
+	lb bc, 1, 12
+	call ClearBox
 
 	farcall DrawEnemyHUDBorder
 
@@ -4960,6 +4965,20 @@ DrawEnemyHUD:
 	hlcoord 2, 2
 	ld b, 0
 	call DrawBattleHPBar
+
+	; Display held item for wild Pokémon only
+	ld a, [wBattleMode]
+	dec a ; WILD_BATTLE == 1
+	ret nz
+	ld a, [wEnemyMonItem]
+	and a
+	ret z
+
+	ld [wNamedObjectIndex], a
+	call GetItemName
+	hlcoord 0, 4
+	ld de, wStringBuffer1
+	call PlaceString
 	ret
 
 UpdateEnemyHPPal:
@@ -6465,27 +6484,6 @@ LoadEnemyMon:
 	farcall RollWildItem
 
 .UpdateItem:
-
-; prevent Dragon Scale until after HOF unless Gen2Mode
-	cp DRAGON_SCALE
-	ld b, HEART_SCALE
-	jr z, .Check_Gen2_HOF
-
-	cp KINGS_ROCK
-;	ld b, HEART_SCALE
-	jr z, .Check_Gen2_HOF
-
-	cp METAL_COAT
-	ld b, IRON_PLATE
-	jr nz, .finished
-
-.Check_Gen2_HOF
-	ld a, [wChallengeMode]
-	and a
-	jp nz, .finished ; nz is active
-
-;	xor a
-	ld a, b
 	ld [wEnemyMonItem], a
 .finished
 
@@ -8661,9 +8659,10 @@ BattleIntro:
 	hlcoord 9, 7
 	lb bc, 5, 11
 	call ClearBox
-	hlcoord 1, 0
-	lb bc, 4, 10
-	call ClearBox
+	call ClearEnemyHUDBox
+;	hlcoord 1, 0
+;	lb bc, 4, 10
+;	call ClearBox
 	call ClearSprites
 	ld a, [wBattleMode]
 	cp WILD_BATTLE
