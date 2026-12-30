@@ -240,35 +240,49 @@ CheckNuggetPokerusOnBattleStart::
 	ret
 
 RollWildItem::
-; Rolls a wild Pokémon's held item into `a`:
+; Rolls a wild Pokémon's held item and writes it directly to [wEnemyMonItem]
+; (also returned in `a` and `b`, since ReturnFarCall restores `a` from before farcall):
 ; - 50% chance of no normal held item (falls back to 5% Berry if itemless)
 ; - 45% chance of wBaseItem1, 5% chance of wBaseItem2
 ; - 5% chance of a random Berry if both wBaseItem1 and wBaseItem2 are NO_ITEM
+
+	; Save current WRAM bank and switch to the bank holding wBaseItem1/wBaseItem2
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBaseItem1)
+	ldh [rSVBK], a
+
+	; 50% chance to skip normal held items (checks Berry fallback if itemless)
 	call BattleRandom
 	cp 50 percent
 	jr c, .check_fallback_berry
 
+	; Remaining 50%: 10% chance (5% overall) for wBaseItem2, 90% (45% overall) for wBaseItem1
 	call BattleRandom
 	cp 10 percent + 1 ; 10% of 50% = 5% Item2
 	ld a, [wBaseItem1]
 	jr nc, .check_item1
 	ld a, [wBaseItem2]
-	ret
+	jr .got_item
 
 .check_item1
+	; If wBaseItem1 is non-zero, use it; if NO_ITEM (0), check Berry fallback
 	and a
-	ret nz
+	jr nz, .got_item
 
 .check_fallback_berry
+	; Only roll a fallback Berry if both wBaseItem1 and wBaseItem2 are NO_ITEM (0)
 	ld hl, wBaseItem1
 	ld a, [hli]
 	or [hl]
 	jr nz, .no_item
 
+	; 5% chance to hold a random Berry from the 8-Berry table below
 	call BattleRandom
 	cp 5 percent
 	jr nc, .no_item
 
+	; Pick a random index from 0..7 (%000..%111) in .WildFallbackBerries
 	call BattleRandom
 	and %111
 	ld c, a
@@ -276,10 +290,19 @@ RollWildItem::
 	ld hl, .WildFallbackBerries
 	add hl, bc
 	ld a, [hl]
-	ret
+	jr .got_item
 
 .no_item
-	xor a
+	xor a ; NO_ITEM (0)
+
+.got_item
+	; Preserve rolled item in `b` while restoring the previous WRAM bank
+	ld b, a
+	pop af
+	ldh [rSVBK], a
+	ld a, b
+	; Write directly to wEnemyMonItem so ReturnFarCall cannot overwrite `a`
+	ld [wEnemyMonItem], a
 	ret
 
 .WildFallbackBerries:

@@ -6456,32 +6456,22 @@ LoadEnemyMon:
 ; In a wild battle, we pull from the item slots in BaseData
 
 ; Force Item1
-; Only used for Snorlax encounters to force held item, 
-; Which is irrelevant due to "Force Item2" below.
 	ld a, [wBattleType]
 	cp BATTLETYPE_FORCEITEM
 	ld a, [wBaseItem1]
 	jr z, .UpdateItem
 
-; Force Item2 if Item2=Item1
+; Force Item2 if Item2=Item1 (and not NO_ITEM)
+	and a
+	jr z, .RollRandomItem
 	ld b, a
 	ld a, [wBaseItem2]
 	cp b
 	jr z, .UpdateItem
 
-;; Force Ho-oh's hold item
-;	ld a, [wBattleType]
-;	cp BATTLETYPE_HO_OH
-;	ld a, [wBaseItem1]
-;	jr z, .UpdateItem
-
-; Failing that, it's all up to chance
-;  Effective chances:
-;    50% None
-;    45% Item1
-;     5% Item2
-
+.RollRandomItem:
 	farcall RollWildItem
+	jr .finished
 
 .UpdateItem:
 	ld [wEnemyMonItem], a
