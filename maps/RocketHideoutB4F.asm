@@ -101,12 +101,20 @@ RocketHideoutB4FSilphScope:
 	playsound SFX_KEY_ITEM
 	waitsfx
 	itemnotify
+	writetext RocketHideoutB4FSilphScopeNoteText
+	waitbutton
 	closetext
 	end
 
 RocketHideoutB4FGotSilphScopeText:
 	text "<PLAYER> found"
 	line "the SILPH SCOPE!"
+	done
+
+RocketHideoutB4FSilphScopeNoteText:
+	text "It can identify"
+	line "ghosts and detect"
+	cont "hidden items!"
 	done
 
 RocketHideoutB4FCoins:

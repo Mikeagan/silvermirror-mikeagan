@@ -757,8 +757,8 @@ SpellTagDesc:
 ;	db   "Restores #MON"
 ;	next "HP by 20.@"
 SilphScopeDesc:              ;silvermirror - acts like itemfinder.
-	db   "Able to reveal"
-	next "unseen things.@"
+	db   "Reveals ghosts and"
+	next "hidden items.@"
 
 GSBallDesc:
 	db   "A mysterious BALL.@"

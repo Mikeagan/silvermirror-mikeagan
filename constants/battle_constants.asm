@@ -107,7 +107,8 @@ DEF SPDSPCDV_SHINYF EQU $EF
 	const BATTLETYPE_SAFARI
 	const BATTLETYPE_SAFARI_FISH
 	const BATTLETYPE_SAFARI_TREE
-	const BATTLETYPE_NO_CATCH ;silvermirror+
+	const BATTLETYPE_NO_CATCH 	;silvermirror+
+	const BATTLETYPE_GHOST		;silvermirror+
 
 ; BattleVarPairs indexes (see home/battle_vars.asm)
 	const_def

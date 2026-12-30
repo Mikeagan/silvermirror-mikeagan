@@ -200,6 +200,8 @@ PokeBallEffect:
 	jr z, .room_in_party
 	cp BATTLETYPE_NO_CATCH       ;silvermirror+
 	jp z, UseBallInNoCatchBattle ;silvermirror+
+	cp BATTLETYPE_GHOST	         ;silvermirror+
+	jp z, UseBallInNoCatchBattle ;silvermirror+
 
 	ld a, [wPartyCount]
 	cp PARTY_LENGTH

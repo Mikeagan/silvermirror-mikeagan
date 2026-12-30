@@ -4827,12 +4827,9 @@ DrawEnemyHUD:
 	xor a
 	ldh [hBGMapMode], a
 
-	hlcoord 1, 0
-	lb bc, 4, 11
-	call ClearBox
-	hlcoord 0, 4
-	lb bc, 1, 12
-	call ClearBox
+	call ClearEnemyHUDBox
+	hlcoord 11, 0
+	ld [hl], " "
 
 	farcall DrawEnemyHUDBorder
 
@@ -4966,20 +4963,13 @@ DrawEnemyHUD:
 	ld b, 0
 	call DrawBattleHPBar
 
-	; Display held item for wild Pokémon only
-	ld a, [wBattleMode]
-	dec a ; WILD_BATTLE == 1
+	; Display held item for wild Pokémon only (hide if unidentified GHOST)
+	farcall GetWildEnemyHeldItemName
+	dec b
 	ret nz
-	ld a, [wEnemyMonItem]
-	and a
-	ret z
-
-	ld [wNamedObjectIndex], a
-	call GetItemName
 	hlcoord 0, 4
 	ld de, wStringBuffer1
-	call PlaceString
-	ret
+	jp PlaceString
 
 UpdateEnemyHPPal:
 	ld hl, wEnemyHPPal
@@ -6453,23 +6443,6 @@ LoadEnemyMon:
 	jr .UpdateItem
 
 .WildItem:
-; In a wild battle, we pull from the item slots in BaseData
-
-; Force Item1
-	ld a, [wBattleType]
-	cp BATTLETYPE_FORCEITEM
-	ld a, [wBaseItem1]
-	jr z, .UpdateItem
-
-; Force Item2 if Item2=Item1 (and not NO_ITEM)
-	and a
-	jr z, .RollRandomItem
-	ld b, a
-	ld a, [wBaseItem2]
-	cp b
-	jr z, .UpdateItem
-
-.RollRandomItem:
 	farcall RollWildItem
 	jr .finished
 
@@ -6873,19 +6846,20 @@ LoadEnemyMon:
 	and a
 	ret z
 
-; Update enemy nickname
+; Update enemy nickname (or set "GHOST" if unidentified)
+	ld a, [wBattleType]
+	cp BATTLETYPE_GHOST
+	jr nz, .normal_enemy_name
+	farcall SetupGhostEnemyName
+	jr .skip_pokedex_seen
+
+.normal_enemy_name
 	ld hl, wStringBuffer1
 	ld de, wEnemyMonNickname
 	ld bc, MON_NAME_LENGTH
 	call CopyBytes
-
-; Saw this mon
-	ld a, [wTempEnemyMonSpecies]
-	dec a
-	ld c, a
-	ld b, SET_FLAG
-	ld hl, wPokedexSeen
-	predef SmallFarFlagAction
+	farcall MarkEnemyMonSeenAndCheckReveal
+.skip_pokedex_seen
 
 	ld hl, wEnemyMonStats
 	ld de, wEnemyStats
@@ -8572,6 +8546,10 @@ GetEnemyMonFrontpic:
 	jr nz, GetEnemyMonFrontpic_DoAnim
 
 DropEnemySub:
+	farcall LoadGhostPicIfUnidentified
+	dec b
+	ret z
+
 	ld a, [wCurPartySpecies]
 	push af
 	ld a, [wEnemyMonSpecies]
@@ -8780,6 +8758,10 @@ InitEnemyWildmon:
 	ld a, [wUnownLetter]
 	ld [wFirstUnownSeen], a
 .skip_unown
+	farcall LoadGhostPicIfUnidentified
+	dec b
+	ret z
+
 	ld de, vTiles2
 	predef GetAnimatedFrontpic
 	xor a
@@ -8789,6 +8771,7 @@ InitEnemyWildmon:
 	lb bc, 7, 7
 	predef PlaceGraphic
 	ret
+
 
 ;FillEnemyMovesFromMoveIndicesBuffer: ; unreferenced
 ;	ld hl, wEnemyMonMoves
@@ -9699,6 +9682,10 @@ BattleStartMessage:
 	call Call_PlayBattleAnim
 
 .not_shiny
+	ld a, [wBattleType]
+	cp BATTLETYPE_GHOST
+	jr z, .skip_cry
+
 	farcall CheckSleepingTreeMon
 	jr c, .skip_cry
 
@@ -9752,6 +9739,8 @@ BattleStartMessage:
 	farcall BattleStart_TrainerHuds
 	pop hl
 	call StdBattleTextbox
+
+	farcall PrintSilphScopeRevealIfNeeded
 
 	call IsMobileBattle2
 	ret nz

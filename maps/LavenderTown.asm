@@ -102,7 +102,27 @@ LavenderTownRockSmashMovement:
 	step_end
 
 LavenderTownSilphScopeSign:
-	jumptext LavenderTownSilphScopeSignText
+;THIS IS TO TEST THE SILPH SCOPE
+;	opentext
+;	checkitem SILPH_SCOPE
+;	iffalse .GiveTestSilphScope
+;	takeitem SILPH_SCOPE
+;	writetext .TookSilphScopeText
+;	waitbutton
+;	closetext
+;	end
+
+;.GiveTestSilphScope:
+;	verbosegiveitem SILPH_SCOPE
+;	closetext
+;	end
+
+;.TookSilphScopeText:
+;	text "TEST: Removed"
+;	line "SILPH SCOPE!"
+;	done
+;END THIS IS TO TEST THE SILPH SCOPE 
+	jumptext LavenderTownSilphScopeSignText ;THIS GETS COMMENTED DURRING TESTING
 LavenderTownSilphScopeSignText:
 	text "New SILPH SCOPE!"
 
@@ -168,7 +188,7 @@ LavenderTown_MapEvents:
 	def_coord_events
 
 	def_bg_events
-;	bg_event  9,  3, BGEVENT_READ, LavenderTownSilphScopeSign
+	bg_event  9,  3, BGEVENT_READ, LavenderTownSilphScopeSign
 	bg_event 15,  7, BGEVENT_READ, LavenderTownPokemonTowerSign
 	bg_event  5,  9, BGEVENT_READ, LavenderTownPokemonHouseSign
 	bg_event  9,  5, BGEVENT_READ, LavenderTownSign

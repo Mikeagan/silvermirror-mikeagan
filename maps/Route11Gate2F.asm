@@ -104,7 +104,13 @@ Route11Gate2FOaksAideItemfinderExplainText:
 	para "You can also use"
 	line "it from your BAG"
 	cont "to turn it ON/OFF."
+
+	para "If you're looking"
+	line "for hidden items,"
+	cont "try using a SILPH"
+	roll "SCOPE instead!"
 	done
+
 
 Route11Gate2FBinoculars:
 	checkevent EVENT_ROUTE_12_SNORLAX

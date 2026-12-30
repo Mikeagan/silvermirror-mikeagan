@@ -115,10 +115,10 @@ DropWildMonHeldItem::
 	dec a
 	ret nz
 
-	; Require player to own ITEM_DROPPER in wKeyItems
+	; Require player to own ITEM_DROPPER
 	ld a, ITEM_DROPPER
 	ld [wCurItem], a
-	ld hl, wKeyItems
+	ld hl, wNumItems
 	call CheckItem
 	ret nc
 
@@ -242,8 +242,10 @@ CheckNuggetPokerusOnBattleStart::
 RollWildItem::
 ; Rolls a wild Pokémon's held item and writes it directly to [wEnemyMonItem]
 ; (also returned in `a` and `b`, since ReturnFarCall restores `a` from before farcall):
-; - 50% chance of no normal held item (falls back to 5% Berry if itemless)
-; - 45% chance of wBaseItem1, 5% chance of wBaseItem2
+; - Forces wBaseItem1 when wBattleType == BATTLETYPE_FORCEITEM
+; - Forces wBaseItem1/2 (100%) when wBaseItem1 == wBaseItem2 and non-zero
+; - Otherwise: 50% chance of no normal held item (falls back to 5% Berry if itemless),
+;   45% chance of wBaseItem1, 5% chance of wBaseItem2
 ; - 5% chance of a random Berry if both wBaseItem1 and wBaseItem2 are NO_ITEM
 
 	; Save current WRAM bank and switch to the bank holding wBaseItem1/wBaseItem2
@@ -252,6 +254,21 @@ RollWildItem::
 	ld a, BANK(wBaseItem1)
 	ldh [rSVBK], a
 
+	; Force Item1 when BATTLETYPE_FORCEITEM is set
+	ld a, [wBattleType]
+	cp BATTLETYPE_FORCEITEM
+	ld a, [wBaseItem1]
+	jr z, .got_item
+
+	; Force item 100% when wBaseItem1 == wBaseItem2 (and not NO_ITEM)
+	and a
+	jr z, .roll_random
+	ld b, a
+	ld a, [wBaseItem2]
+	cp b
+	jr z, .got_item
+
+.roll_random
 	; 50% chance to skip normal held items (checks Berry fallback if itemless)
 	call BattleRandom
 	cp 50 percent
@@ -314,3 +331,108 @@ RollWildItem::
 	db PERSIM_BERRY
 	db CHESTO_BERRY
 	db LEPPA_BERRY
+
+
+LoadGhostPicIfUnidentified::
+	ld b, 0
+	ld a, [wBattleType]
+	cp BATTLETYPE_GHOST
+	ret nz
+	ld hl, PokemonGhostPic
+	ld de, vTiles2
+	lb bc, BANK(PokemonGhostPic), 7 * 7
+	predef DecompressGet2bpp
+	xor a
+	ldh [hGraphicStartTile], a
+	hlcoord 12, 0
+	lb bc, 7, 7
+	predef PlaceGraphic
+	ld b, 1
+	ret
+
+SetupGhostEnemyName::
+	ld hl, .GhostName
+	ld de, wEnemyMonNickname
+	ld bc, 6
+	jp CopyBytes
+
+.GhostName:
+	db "GHOST@"
+
+MarkEnemyMonSeenAndCheckReveal::
+	; Check if already seen before marking it seen
+	ld a, [wTempEnemyMonSpecies]
+	dec a
+	ld c, a
+	ld b, CHECK_FLAG
+	ld hl, wPokedexSeen
+	predef SmallFarFlagAction
+	push bc ; save previous seen state in c (0 = unseen)
+
+	; Now mark species as seen in wPokedexSeen
+	ld a, [wTempEnemyMonSpecies]
+	dec a
+	ld c, a
+	ld b, SET_FLAG
+	ld hl, wPokedexSeen
+	predef SmallFarFlagAction
+
+	pop bc
+	ld a, c
+	and a
+	ret nz ; already seen before
+
+	; Queue reveal message only in wild battles with SILPH_SCOPE for Ghost species
+	ld a, [wBattleMode]
+	dec a
+	ret nz
+	ld a, [wBattleType]
+	cp BATTLETYPE_GHOST
+	ret z
+
+	ld a, [wTempEnemyMonSpecies]
+	cp GASTLY
+	jr z, .is_ghost
+	cp HAUNTER
+	jr z, .is_ghost
+	cp GENGAR
+	jr z, .is_ghost
+	cp MISDREAVUS
+	ret nz
+
+.is_ghost
+	ld a, SILPH_SCOPE
+	ld [wCurItem], a
+	ld hl, wNumItems
+	call CheckItem
+	ret nc
+
+	ld a, 1
+	ld [wPlayerCharging], a
+	ret
+
+PrintSilphScopeRevealIfNeeded::
+	ld a, [wPlayerCharging]
+	and a
+	ret z
+	xor a
+	ld [wPlayerCharging], a
+	ld hl, SilphScopeUnveiledText
+	jp StdBattleTextbox
+
+
+GetWildEnemyHeldItemName::
+	ld b, 0
+	ld a, [wBattleMode]
+	dec a
+	ret nz
+	ld a, [wBattleType]
+	cp BATTLETYPE_GHOST
+	ret z
+	ld a, [wEnemyMonItem]
+	and a
+	ret z
+	ld [wNamedObjectIndex], a
+	call GetItemName
+	ld b, 1
+	ret
