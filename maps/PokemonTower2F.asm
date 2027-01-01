@@ -131,6 +131,10 @@ PokemonTower2FMediumText:
 	para "A SILPH SCOPE"
 	line "might be able to"
 	cont "unmask it."
+
+	para "They say it can"
+	line "even detect hidden"
+	cont "items nearby!"
 	done
 
 PokemonTower2FRivalLeavesDownMovement:

@@ -193,9 +193,9 @@ StartMenu_PrintSafariZoneStatus:
 ;	call PlaceString
 
 ; time(steps) amount
-	hlcoord 16, 16 ;1, 2
+	hlcoord 15, 16 ;1, 2
 	ld de, wSafariTimeRemaining
-	lb bc, 2, 3
+	lb bc, 2, 4
 	call PrintNum
 
 	pop af

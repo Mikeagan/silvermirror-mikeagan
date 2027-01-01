@@ -1542,3 +1542,20 @@ WokeUpOpponentText:
 ;	line "left today!"
 ;	done
 
+GhostTooScaredToMoveText::
+	text_ram wBattleMonNickname
+	text " is too"
+	line "scared to move!"
+	prompt
+
+UnidentifiedGhostTurnText::
+	text "The GHOST can't be"
+	line "identified!"
+	prompt
+
+SilphScopeUnveiledText::
+	text "The SILPH SCOPE"
+	line "unveiled the"
+	cont "ghost's identity!"
+	prompt
+

@@ -783,6 +783,39 @@ ChooseWildEncounter:
 	jr z, .nowildbattle
 
 .done
+	; Reset leftover BATTLETYPE_GHOST from a previous wild encounter
+	ld a, [wBattleType]
+	cp BATTLETYPE_GHOST
+	jr nz, .check_ghost_species
+	xor a ; BATTLETYPE_NORMAL
+	ld [wBattleType], a
+
+.check_ghost_species
+	; Check if wild species is a Ghost Pokémon (GASTLY, HAUNTER, GENGAR, MISDREAVUS, MISMAGIUS)
+	ld a, b
+	cp GASTLY
+	jr z, .check_silph_scope
+	cp HAUNTER
+	jr z, .check_silph_scope
+	cp GENGAR
+	jr z, .check_silph_scope
+	cp MISDREAVUS
+	jr z, .check_silph_scope
+	cp MISMAGIUS
+	jr nz, .loadwildmon
+
+.check_silph_scope
+	push bc
+	ld a, SILPH_SCOPE
+	ld [wCurItem], a
+	ld hl, wNumItems
+	call CheckItem
+	pop bc
+	ld a, BATTLETYPE_NORMAL
+	jr c, .set_ghost_battletype ; Player owns SILPH_SCOPE -> normal encounter
+	ld a, BATTLETYPE_GHOST
+.set_ghost_battletype
+	ld [wBattleType], a
 	jr .loadwildmon
 
 .nowildbattle
@@ -798,13 +831,19 @@ ChooseWildEncounter:
 	xor a
 	ret
 
+
 INCLUDE "data/wild/probabilities.asm"
 
 CheckRepelEffect::
+; If Infinite Repel is enabled in Options, treat Repel as active.
+	ld a, [wOptions3]
+	bit INF_REPEL_OPT, a
+	jr nz, .repel_active
 ; If there is no active Repel, there's no need to be here.
 	ld a, [wRepelEffect]
 	and a
 	jr z, .encounter
+.repel_active
 ; Get the first Pokemon in your party that isn't fainted.
 	ld hl, wPartyMon1HP
 	ld bc, PARTYMON_STRUCT_LENGTH - 1

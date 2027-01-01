@@ -20,8 +20,9 @@ DEF NUM_PAGE1_OPTIONS EQU const_value ; 9
 	const OPT_NICKNAMES     ; $84
 	const OPT_CHEAP_ITEMS   ; $85
 	const OPT_MYSTERY_GIFT  ; $86
-	const OPT_PAGE2_CANCEL  ; $87
-DEF NUM_PAGE2_ITEMS EQU 8
+	const OPT_INF_REPEL     ; $87
+	const OPT_PAGE2_CANCEL  ; $88
+DEF NUM_PAGE2_ITEMS EQU 9
 
 _Option:
 	call ClearJoypad
@@ -135,6 +136,13 @@ Options_DrawPage:
 	xor a
 	ldh [hJoyLast], a
 	call Options_MysteryGift
+	
+	ld a, OPT_INF_REPEL
+	ld [wJumptableIndex], a
+	xor a
+	ldh [hJoyLast], a
+	call Options_InfiniteRepel
+
 
 	ld a, OPT_PAGE2_PREV ; start cursor at row 1: PAGE 2/2 (PREV)
 	ld [wJumptableIndex], a
@@ -177,8 +185,8 @@ StringOptionsPage2:
 	db "        :<LF>"
 	db "Mystery Gift<LF>"
 	db "        :<LF>"
-	db "<LF>"
-	db "<LF>"
+	db "Infinite Repel<LF>"
+	db "        :<LF>"
 	db "CONFIRM@"
 
 
@@ -221,8 +229,8 @@ GetOptionPointer:
 	dw Options_Nicknames
 	dw Options_CheapItems
 	dw Options_MysteryGift
+	dw Options_InfiniteRepel
 	dw Options_Cancel
-
 
 Options_NextPage:
 	ldh a, [hJoyPressed]
@@ -937,6 +945,45 @@ Options_MysteryGift:
 
 .Once:      db "ONCE    @"
 .Unlimited: db "INFINITE@"
+
+Options_InfiniteRepel:
+	ld hl, wOptions3
+	ldh a, [hJoyPressed]
+	bit D_LEFT_F, a
+	jr nz, .LeftPressed
+	bit D_RIGHT_F, a
+	jr z, .NonePressed
+	bit INF_REPEL_OPT, [hl]
+	jr nz, .ToggleOff
+	jr .ToggleOn
+
+.LeftPressed:
+	bit INF_REPEL_OPT, [hl]
+	jr z, .ToggleOn
+	jr .ToggleOff
+
+.NonePressed:
+	bit INF_REPEL_OPT, [hl]
+	jr nz, .ToggleOn
+	jr .ToggleOff
+
+.ToggleOn:
+	set INF_REPEL_OPT, [hl]
+	ld de, .On
+	jr .Display
+
+.ToggleOff:
+	res INF_REPEL_OPT, [hl]
+	ld de, .Off
+
+.Display:
+	hlcoord 11, 15 ; Page 2 row 15
+	call PlaceString
+	and a
+	ret
+
+.On:  db "ON @"
+.Off: db "OFF@"
 
 Options_Cancel:
 	ldh a, [hJoyPressed]

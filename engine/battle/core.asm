@@ -2187,9 +2187,7 @@ DoubleSwitch:
 	cp USING_EXTERNAL_CLOCK
 	jr z, .player_1
 	call ClearSprites
-	hlcoord 1, 0
-	lb bc, 4, 10
-	call ClearBox
+	call ClearEnemyHUDBox
 	call PlayerPartyMonEntrance
 	ld a, $1
 	call EnemyPartyMonEntrance
@@ -2296,6 +2294,14 @@ FaintYourPokemon:
 	ld hl, BattleText_MonFainted
 	jp StdBattleTextbox
 
+ClearEnemyHUDBox:
+	hlcoord 1, 0
+	lb bc, 4, 10
+	call ClearBox
+	hlcoord 0, 4
+	lb bc, 1, 12
+	jp ClearBox
+
 FaintEnemyPokemon:
 	call WaitSFX
 	ld de, SFX_KINESIS
@@ -2303,9 +2309,7 @@ FaintEnemyPokemon:
 	call EnemyMonFaintedAnimation
 	ld de, SFX_FAINT
 	call PlaySFX
-	hlcoord 1, 0
-	lb bc, 4, 10
-	call ClearBox
+	call ClearEnemyHUDBox
 	ld hl, BattleText_EnemyMonFainted
 	jp StdBattleTextbox
 
@@ -3597,9 +3601,7 @@ ClearEnemyMonBox:
 	ldh [hBGMapMode], a
 	call ExitMenu
 	call ClearSprites
-	hlcoord 1, 0
-	lb bc, 4, 10
-	call ClearBox
+	call ClearEnemyHUDBox
 	call WaitBGMap
 	jp FinishBattleAnim
 
@@ -4825,9 +4827,9 @@ DrawEnemyHUD:
 	xor a
 	ldh [hBGMapMode], a
 
-	hlcoord 1, 0
-	lb bc, 4, 11
-	call ClearBox
+	call ClearEnemyHUDBox
+	hlcoord 11, 0
+	ld [hl], " "
 
 	farcall DrawEnemyHUDBorder
 
@@ -4960,7 +4962,14 @@ DrawEnemyHUD:
 	hlcoord 2, 2
 	ld b, 0
 	call DrawBattleHPBar
-	ret
+
+	; Display held item for wild Pokémon only (hide if unidentified GHOST)
+	farcall GetWildEnemyHeldItemName
+	dec b
+	ret nz
+	hlcoord 0, 4
+	ld de, wStringBuffer1
+	jp PlaceString
 
 UpdateEnemyHPPal:
 	ld hl, wEnemyHPPal
@@ -6434,71 +6443,10 @@ LoadEnemyMon:
 	jr .UpdateItem
 
 .WildItem:
-; In a wild battle, we pull from the item slots in BaseData
-
-; Force Item1
-; Only used for Snorlax encounters to force held item, 
-; Which is irrelevant due to "Force Item2" below.
-	ld a, [wBattleType]
-	cp BATTLETYPE_FORCEITEM
-	ld a, [wBaseItem1]
-	jr z, .UpdateItem
-
-; Force Item2 if Item2=Item1
-	ld b, a
-	ld a, [wBaseItem2]
-	cp b
-	jr z, .UpdateItem
-
-;; Force Ho-oh's hold item
-;	ld a, [wBattleType]
-;	cp BATTLETYPE_HO_OH
-;	ld a, [wBaseItem1]
-;	jr z, .UpdateItem
-
-; Failing that, it's all up to chance
-;  Effective chances:
-;    50% None
-;    45% Item1
-;     5% Item2
-
-; 50% chance of no hold item
-	call BattleRandom
-	cp 50 percent
-	ld a, NO_ITEM
-	jr c, .UpdateItem
-
-; From there, a 5% chance for Item2
-; Otherwise, it will be Item1
-	call BattleRandom
-	cp 10 percent + 1 ; 10% of 50% = 5% Item2
-	ld a, [wBaseItem1]
-	jr nc, .UpdateItem
-	ld a, [wBaseItem2]
+	farcall RollWildItem
+	jr .finished
 
 .UpdateItem:
-	ld [wEnemyMonItem], a
-
-; prevent Dragon Scale until after HOF unless Gen2Mode
-	cp DRAGON_SCALE
-	ld b, HEART_SCALE
-	jr z, .Check_Gen2_HOF
-
-	cp KINGS_ROCK
-;	ld b, HEART_SCALE
-	jr z, .Check_Gen2_HOF
-
-	cp METAL_COAT
-	ld b, IRON_PLATE
-	jr nz, .finished
-
-.Check_Gen2_HOF
-	ld a, [wChallengeMode]
-	and a
-	jp nz, .finished ; nz is active
-
-;	xor a
-	ld a, b
 	ld [wEnemyMonItem], a
 .finished
 
@@ -6898,19 +6846,20 @@ LoadEnemyMon:
 	and a
 	ret z
 
-; Update enemy nickname
+; Update enemy nickname (or set "GHOST" if unidentified)
+	ld a, [wBattleType]
+	cp BATTLETYPE_GHOST
+	jr nz, .normal_enemy_name
+	farcall SetupGhostEnemyName
+	jr .skip_pokedex_seen
+
+.normal_enemy_name
 	ld hl, wStringBuffer1
 	ld de, wEnemyMonNickname
 	ld bc, MON_NAME_LENGTH
 	call CopyBytes
-
-; Saw this mon
-	ld a, [wTempEnemyMonSpecies]
-	dec a
-	ld c, a
-	ld b, SET_FLAG
-	ld hl, wPokedexSeen
-	predef SmallFarFlagAction
+	farcall MarkEnemyMonSeenAndCheckReveal
+.skip_pokedex_seen
 
 	ld hl, wEnemyMonStats
 	ld de, wEnemyStats
@@ -8597,6 +8546,10 @@ GetEnemyMonFrontpic:
 	jr nz, GetEnemyMonFrontpic_DoAnim
 
 DropEnemySub:
+	farcall LoadGhostPicIfUnidentified
+	dec b
+	ret z
+
 	ld a, [wCurPartySpecies]
 	push af
 	ld a, [wEnemyMonSpecies]
@@ -8674,9 +8627,10 @@ BattleIntro:
 	hlcoord 9, 7
 	lb bc, 5, 11
 	call ClearBox
-	hlcoord 1, 0
-	lb bc, 4, 10
-	call ClearBox
+	call ClearEnemyHUDBox
+;	hlcoord 1, 0
+;	lb bc, 4, 10
+;	call ClearBox
 	call ClearSprites
 	ld a, [wBattleMode]
 	cp WILD_BATTLE
@@ -8804,6 +8758,10 @@ InitEnemyWildmon:
 	ld a, [wUnownLetter]
 	ld [wFirstUnownSeen], a
 .skip_unown
+	farcall LoadGhostPicIfUnidentified
+	dec b
+	ret z
+
 	ld de, vTiles2
 	predef GetAnimatedFrontpic
 	xor a
@@ -8813,6 +8771,7 @@ InitEnemyWildmon:
 	lb bc, 7, 7
 	predef PlaceGraphic
 	ret
+
 
 ;FillEnemyMovesFromMoveIndicesBuffer: ; unreferenced
 ;	ld hl, wEnemyMonMoves
@@ -9723,6 +9682,10 @@ BattleStartMessage:
 	call Call_PlayBattleAnim
 
 .not_shiny
+	ld a, [wBattleType]
+	cp BATTLETYPE_GHOST
+	jr z, .skip_cry
+
 	farcall CheckSleepingTreeMon
 	jr c, .skip_cry
 
@@ -9776,6 +9739,8 @@ BattleStartMessage:
 	farcall BattleStart_TrainerHuds
 	pop hl
 	call StdBattleTextbox
+
+	farcall PrintSilphScopeRevealIfNeeded
 
 	call IsMobileBattle2
 	ret nz

@@ -58,7 +58,7 @@
 	const X_SPEED      ; 32
 	const X_SPECIAL    ; 33
 	const COIN_CASE    ; 34
-	const ITEMFINDER   ; 35
+	const ITEM_DROPPER ; 35 (was ITEMFINDER)
 	const POKE_FLUTE   ; 36
 	const EXP_SHARE    ; 37
 	const OLD_ROD      ; 38

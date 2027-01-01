@@ -667,7 +667,7 @@ UnownZBackpic:       INCBIN "gfx/pokemon/unown_z/back7.2bpp.lz"
 EggPic:              INCBIN "gfx/pokemon/egg/front.animated.2bpp.lz"
 KabutopsFossilPic:   INCBIN "gfx/trainers/kabutops_fossil.2bpp.lz"
 AerodactylFossilPic: INCBIN "gfx/trainers/aerodactyl_fossil.2bpp.lz"
-PokemonGhostPic:     INCBIN "gfx/trainers/pokemon_ghost.2bpp.lz"
+PokemonGhostPic::    INCBIN "gfx/trainers/pokemon_ghost.2bpp.lz"
 MissingnoFrontPic:   INCBIN "gfx/pokemon/missingno/front.animated.2bpp.lz" ;missingno
 MissingnoBackPic:    INCBIN "gfx/pokemon/missingno/back7.2bpp.lz" ;missingno
 PokemonProfPic:      INCBIN "gfx/trainers/oak.2bpp.lz"

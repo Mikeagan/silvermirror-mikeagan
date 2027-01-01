@@ -5,10 +5,22 @@ DoPlayerTurn:
 	and a ; BATTLEPLAYERACTION_USEMOVE?
 	ret nz
 
-	jr DoTurn
+	ld a, [wBattleType]
+	cp BATTLETYPE_GHOST
+	jr nz, DoTurn
+	ld hl, GhostTooScaredToMoveText
+	jp StdBattleTextbox
 
 DoEnemyTurn:
 	call SetEnemyTurn
+
+	ld a, [wBattleType]
+	cp BATTLETYPE_GHOST
+	jr nz, .not_ghost
+	ld hl, UnidentifiedGhostTurnText
+	jp StdBattleTextbox
+
+.not_ghost
 
 	ld a, [wLinkMode]
 	and a
@@ -7251,3 +7263,4 @@ SandstormSpDefBoost:
 	ld b, h
 	ld c, l
 	ret
+	

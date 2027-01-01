@@ -61,8 +61,14 @@ SafariZoneEntranceMainOfficerScript:
 	opentext
 	writetext SafariZoneEntranceMainOfficer_Text
 	special PlaceMoneyTopRight
-	yesorno
-	iffalse .SafariZoneEntranceMainOfficer_Declined
+	loadmenu .SafariSessionMenuHeader
+	verticalmenu
+	closewindow
+	ifequal 1, .StandardSession
+	ifequal 2, .DoubleSession
+	jump .SafariZoneEntranceMainOfficer_Declined
+
+.StandardSession:
 	readvar VAR_BOXSPACE
 	ifequal 0, .BoxFull
 	checkmoney YOUR_MONEY, 500
@@ -76,11 +82,31 @@ SafariZoneEntranceMainOfficerScript:
 	writetext SafariZoneEntranceReceivedBalls_Text
 	playsound SFX_ITEM
 	waitsfx
+	special GiveSafariBalls
+	jump .EnterSafariSession
+
+.DoubleSession:
+	readvar VAR_BOXSPACE
+	ifequal 0, .BoxFull
+	checkmoney YOUR_MONEY, 1000
+	ifequal HAVE_LESS, .NotEnoughMoney
+	setflag ENGINE_SAFARI_ZONE
+	playsound SFX_TRANSACTION
+	takemoney YOUR_MONEY, 1000
+	special PlaceMoneyTopRight
+	writetext SafariZoneEntranceMainOfficer_DoubleText3
+	promptbutton
+	writetext SafariZoneEntranceReceivedDoubleBalls_Text
+	playsound SFX_ITEM
+	waitsfx
+	callasm GiveDoubleSafariBalls
+	; fallthrough
+
+.EnterSafariSession:
 	writetext SafariZoneEntranceMainOfficer_Text4
 	waitbutton
 	closetext
 	setscene SCENE_SAFARIZONEENTRANCE_LEAVE_SAFARI_EARLY
-	special GiveSafariBalls
 	scall .SafariZoneEntrance_EnterSafari
 	playsound SFX_ENTER_DOOR
 	special FadeOutPalettes
@@ -106,6 +132,20 @@ SafariZoneEntranceMainOfficerScript:
 	setevent EVENT_SAFARI_ZONE_ENTRANCE_OFFICER_SAFARI_GAME_NOT_ACTIVE
 	clearevent EVENT_SAFARI_ZONE_ENTRANCE_OFFICER_SAFARI_GAME_ACTIVE
 	end
+
+.SafariSessionMenuHeader:
+	db MENU_BACKUP_TILES ; flags
+	menu_coords 0, 4, 16, 11
+	dw .MenuData
+	db 1 ; default option
+
+.MenuData:
+	db STATICMENU_CURSOR ; flags
+	db 3 ; items
+	db "STANDARD ¥500@"
+	db "DOUBLE   ¥1000@"
+	db "CANCEL@"
+
 
 .BoxFull:
 	writetext SafariZoneBoxFullText
@@ -298,14 +338,16 @@ SafariZoneEntranceMainOfficer_Text:
 	ntag "RANGER:"
 	text "Welcome to the"
 	line "SAFARI ZONE!"
-	
-	para "For just ¥500,"
-	line "you can catch all"
-	cont "the #MON you"
-	roll "want in the park!"
-	
-	para "Would you like to"
-	line "play?"
+
+	para "Pick a STANDARD or"
+	line "DOUBLE session to"
+	cont "catch all the"
+	roll "#MON you want"
+	roll "in the park!"
+
+	para "Which session"
+	line "would you like"
+	cont "to play?"
 	done
 
 SafariZoneEntranceMainOfficer_Text2:
@@ -363,6 +405,21 @@ SafariZoneEntranceReceivedBalls_Text:
 	line "30 SAFARI BALLs."
 	done
 
+SafariZoneEntranceMainOfficer_DoubleText3:
+	ntag "RANGER:"
+	text "That'll be ¥1000"
+	line "please!"
+
+	para "We only allow the"
+	line "use of our SAFARI"
+	cont "BALLs here."
+	done
+
+SafariZoneEntranceReceivedDoubleBalls_Text:
+	text "<PLAYER> received"
+	line "60 SAFARI BALLs."
+	done
+	
 SafariZoneEntranceMainOfficer_NotEnoughMoneyText:
 	ntag "RANGER:"
 	text "Oh dear, you don't"

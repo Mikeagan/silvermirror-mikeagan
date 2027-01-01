@@ -26,7 +26,7 @@ Route11Gate2FOaksAideScript:
 	ifless 20, .NotEnough
 	writetext Route11Gate2FOaksAideCongratsText
 	promptbutton
-	verbosegiveitem ITEMFINDER
+	verbosegiveitem ITEM_DROPPER
 	iffalse .BagFull
 	setevent EVENT_GOT_ITEMFINDER
 .GotItemfinder
@@ -54,7 +54,7 @@ Route11Gate2FOaksAideAskPokemonText:
 	line "kinds of #MON,"
 	cont "I'm supposed to"
 	roll "give you an"
-	cont "ITEMFINDER!"
+	cont "ITEM DROPPER!"
 
 	para "So, <PLAYER>! Have"
 	line "you caught at"
@@ -91,18 +91,26 @@ Route11Gate2FOaksAideCongratsText:
 
 Route11Gate2FOaksAideItemfinderExplainText:
 	ntag "AIDE:"
-	text "There are items on"
-	line "the ground that"
-	cont "can't be seen."
+	text "Wild #MON often"
+	line "hold items or"
+	cont "BERRIES."
 
-	para "ITEMFINDER will"
-	line "detect an item"
-	cont "close to you."
+	para "With the ITEM"
+	line "DROPPER in your"
+	cont "BAG, defeated wild"
+	roll "#MON drop what"
+	cont "they're holding!"
 
-	para "It can't pinpoint"
-	line "it, so you have"
-	cont "to look yourself!"
+	para "You can also use"
+	line "it from your BAG"
+	cont "to turn it ON/OFF."
+
+	para "If you're looking"
+	line "for hidden items,"
+	cont "try using a SILPH"
+	roll "SCOPE instead!"
 	done
+
 
 Route11Gate2FBinoculars:
 	checkevent EVENT_ROUTE_12_SNORLAX

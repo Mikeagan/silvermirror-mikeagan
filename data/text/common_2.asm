@@ -634,9 +634,7 @@ _WhitedOutToTrainerText:: ;silvermirror
 	done
 
 _ItemfinderItemNearbyText::
-	text "Yes! @"
-	text_ram wStringBuffer2
-	text_start
+	text "Yes! SILPH SCOPE"
 	line "indicates there's"
 	cont "an item nearby."
 	prompt
@@ -647,9 +645,7 @@ _ItemfinderItemNearbyText::
 ;	prompt
 
 _ItemfinderNopeText::
-	text "Nope! @"
-	text_ram wStringBuffer2
-	text_start
+	text "Nope! SILPH SCOPE"
 	line "isn't responding."
 	prompt
 ;

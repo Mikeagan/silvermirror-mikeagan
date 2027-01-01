@@ -52,7 +52,7 @@ ItemNames::
 	li "X SPEED"
 	li "X SPECIAL"
 	li "COIN CASE"
-	li "ITEMFINDER"
+	li "ITEMDROPPER" ; "ITEMFINDER"
 	li "POKéFLUTE"    ; VWF can't print "#FLUTE"
 	li "EXP.SHARE"
 	li "OLD ROD"
